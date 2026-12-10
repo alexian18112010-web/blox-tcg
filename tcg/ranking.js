@@ -51,6 +51,15 @@
     return '<div class="stat"><span>' + label + "</span><b>" + value + "</b></div>";
   }
 
+  function titleTag(entry) {
+    const label = entry && entry.titleName ? String(entry.titleName) : "";
+    return label ? '<span class="rank__title">' + esc(label) + "</span>" : "";
+  }
+
+  function profileLink(name) {
+    return "#/joueur/" + encodeURIComponent(name);
+  }
+
   function podiumHTML(list) {
     if (list.length < 3) return "";
     const order = [list[1], list[0], list[2]];
@@ -66,6 +75,7 @@
             '<span class="rank__medal">' + place + "</span>" +
             '<span class="rank__av" style="--av:' + color(entry.name) + '">' + esc(initial(entry.name)) + "</span>" +
             "<b>" + esc(entry.name) + "</b>" +
+            titleTag(entry) +
             '<span class="rank__podscore">' + wins + " duel" + (wins > 1 ? "s" : "") + " gagné" + (wins > 1 ? "s" : "") + "</span>" +
             "</article>"
           );
@@ -84,7 +94,9 @@
         return (
           "<tr" + (me ? ' class="is-me"' : "") + ">" +
           '<td class="rank__pos"><span class="rank__n">' + (index + 1) + "</span></td>" +
-          '<td><span class="rank__who"><span class="rank__av" style="--av:' + color(entry.name) + '">' + esc(initial(entry.name)) + "</span><b class=\"rank__name\">" + esc(entry.name) + "</b>" + (me ? '<span class="rank__me">toi</span>' : "") + "</span></td>" +
+          '<td><span class="rank__who"><span class="rank__av" style="--av:' + color(entry.name) + '">' + esc(initial(entry.name)) + "</span>" +
+          '<a class="rank__name" href="' + profileLink(entry.name) + '">' + esc(entry.name) + "</a>" +
+          titleTag(entry) + (me ? '<span class="rank__me">toi</span>' : "") + "</span></td>" +
           '<td><b class="rank__num">' + num(entry.pvpWins) + '</b><small class="rank__small">' + pvpLosses + " perdu" + (pvpLosses > 1 ? "s" : "") + "</small></td>" +
           '<td><b class="rank__num">' + num(entry.wins) + '</b><small class="rank__small">' + losses + " défaite" + (losses > 1 ? "s" : "") + "</small></td>" +
           '<td class="rank__wide">' + num(entry.cards) + " / " + TCG_SET.total + "</td>" +
@@ -195,8 +207,138 @@
     if (event.target.closest("[data-rank-retry]")) load();
   });
 
+  /* ---------------- profil public ---------------- */
+
+  let profile = null;
+  let profileError = "";
+  let profileWanted = "";
+  let profileBusy = false;
+
+  function since(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "date inconnue";
+    return date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  }
+
+  function profileBody() {
+    if (profileError) {
+      return (
+        '<div class="empty"><p>' + esc(profileError) + "</p>" +
+        '<a class="btn btn--ghost btn--sm" href="#/classement">Retour au classement</a></div>'
+      );
+    }
+    if (!profile) return '<p class="rank__loading">Chargement du profil…</p>';
+    const p = profile;
+    const duels = num(p.pvpWins) + num(p.pvpLosses);
+    const rate = duels ? Math.round((num(p.pvpWins) / duels) * 100) : 0;
+    const solo = num(p.wins) + num(p.losses);
+    const team = (p.team || []).map((id) => TCG_BY_ID[id]).filter(Boolean);
+    const rarities = Object.keys(TCG_RARITIES)
+      .map((key) => ({ key, name: TCG_RARITIES[key].name, color: TCG_RARITIES[key].color, n: num(p.rarities && p.rarities[key]) }))
+      .filter((row) => row.n > 0);
+    return (
+      '<div class="profile__id">' +
+      '<span class="profile__av" style="--av:' + color(p.name) + '">' + esc(initial(p.name)) + "</span>" +
+      "<div><h2>" + esc(p.name) + "</h2>" +
+      (p.titleName ? '<span class="titlebadge">' + esc(p.titleName) + "</span>" : '<span class="profile__notitle">Aucun titre choisi</span>') +
+      "<p>Rang #" + num(p.rank) + " sur " + num(p.total) + " · membre depuis le " + since(p.createdAt) + "</p></div>" +
+      "</div>" +
+      '<div class="profile__stats">' +
+      kpi("Duels gagnés", num(p.pvpWins)) +
+      kpi("Taux de victoire", rate + " %") +
+      kpi("Combats solo", solo) +
+      kpi("Cartes", num(p.cards) + " / " + TCG_SET.total) +
+      kpi("Boosters ouverts", num(p.packsOpened)) +
+      kpi("Tix", num(p.coins)) +
+      "</div>" +
+      '<div class="profile__team"><h2>Son équipe</h2>' +
+      (team.length
+        ? '<div class="profile__cards">' + team.map((card) => '<div class="card-cell">' + TCGUI.card(card) + "</div>").join("") + "</div>"
+        : '<p class="profile__none">Équipe non définie.</p>') +
+      "</div>" +
+      '<div class="profile__rar"><h2>Sa collection</h2>' +
+      (rarities.length
+        ? '<ul class="profile__rarlist">' +
+          rarities
+            .map(
+              (row) =>
+                '<li><i style="background:' + row.color + '"></i>' + esc(row.name) + " <b>" + row.n + "</b></li>"
+            )
+            .join("") +
+          "</ul>"
+        : '<p class="profile__none">Aucune carte pour le moment.</p>') +
+      "</div>"
+    );
+  }
+
+  function paintProfile() {
+    const body = document.querySelector("[data-profile-body]");
+    const nameEl = document.querySelector("[data-profile-name]");
+    const subEl = document.querySelector("[data-profile-sub]");
+    if (nameEl && profile) nameEl.textContent = profile.name;
+    if (subEl && profile) {
+      subEl.textContent = profile.titleName
+        ? "Titre : " + profile.titleName
+        : "Ce joueur n'a pas encore choisi de titre.";
+    }
+    if (body) body.innerHTML = profileBody();
+  }
+
+  function loadProfile(name) {
+    if (!window.TCGApi || typeof TCGApi.player !== "function") {
+      profileError = "Le profil est indisponible.";
+      paintProfile();
+      return;
+    }
+    profileWanted = name;
+    profileBusy = true;
+    profile = null;
+    profileError = "";
+    paintProfile();
+    TCGApi.player(name)
+      .then((player) => {
+        profileBusy = false;
+        if (profileWanted !== name) return;
+        profile = player;
+        paintProfile();
+      })
+      .catch((err) => {
+        profileBusy = false;
+        if (profileWanted !== name) return;
+        profileError = err.message || "Ce profil est introuvable.";
+        paintProfile();
+      });
+  }
+
+  function profileView(name) {
+    profile = null;
+    profileError = "";
+    profileWanted = name || "";
+    return (
+      '<header class="page-head wrap">' +
+      '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><a href="#/classement">Classement</a><span>/</span><span>' +
+      esc(name || "Profil") + "</span></p>" +
+      '<div class="page-head__row"><div><h1 data-profile-name>' + esc(name || "Profil") + "</h1>" +
+      '<p data-profile-sub>Profil du joueur</p></div>' +
+      '<a class="btn btn--ghost btn--sm" href="#/classement">' + icon("trophy") + " Classement</a></div></header>" +
+      '<div class="wrap profile"><section class="profile__panel" data-profile-body>' +
+      '<p class="rank__loading">Chargement du profil…</p></section></div>'
+    );
+  }
+
+  function mountProfile(name) {
+    if (!name) {
+      profileError = "Choisis un joueur dans le classement.";
+      paintProfile();
+      return;
+    }
+    loadProfile(name);
+  }
+
   window.TCGRanking = {
     view: view,
-    mount: mount
+    mount: mount,
+    profileView: profileView,
+    mountProfile: mountProfile
   };
 })();

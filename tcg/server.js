@@ -32,6 +32,52 @@ const START_COINS = 350;
 const REFUNDS = { commune: 15, rare: 40, epique: 90, legendaire: 200, mythique: 400 };
 const RARITY_ORDER = { commune: 1, rare: 2, epique: 3, legendaire: 4, mythique: 5 };
 
+/* ---------------- titres de profil ---------------- */
+
+function mythicCount(account) {
+  return (Array.isArray(account.owned) ? account.owned : []).filter((id) => TCG_BY_ID[id] && TCG_BY_ID[id].rarity === "mythique").length;
+}
+
+const TITLES = [
+  { id: "rookie", name: "Nouveau joueur", how: "Crée ton compte", test: () => true },
+  { id: "collectionneur", name: "Collectionneur", how: "Possède 50 cartes", test: (a) => (a.owned || []).length >= 50 },
+  { id: "completiste", name: "Complétiste", how: "Possède les " + TCG_CARDS.length + " cartes", test: (a) => (a.owned || []).length >= TCG_CARDS.length },
+  { id: "duelliste", name: "Duelliste", how: "Gagne 10 duels", test: (a) => (Number(a.pvpWins) || 0) >= 10 },
+  { id: "gladiateur", name: "Gladiateur", how: "Gagne 25 duels", test: (a) => (Number(a.pvpWins) || 0) >= 25 },
+  { id: "veteran", name: "Vétéran", how: "Gagne 50 combats solo", test: (a) => (Number(a.wins) || 0) >= 50 },
+  { id: "mytho", name: "Chasseur de mythes", how: "Possède 5 cartes mythiques", test: (a) => mythicCount(a) >= 5 },
+  { id: "banquier", name: "Banquier", how: "Garde 2 000 tix", test: (a) => (Number(a.coins) || 0) >= 2000 },
+  { id: "fidele", name: "Fidèle", how: "Ouvre 30 boosters", test: (a) => (Number(a.packsOpened) || 0) >= 30 }
+];
+
+function titleInfo(id) {
+  return TITLES.find((title) => title.id === id) || null;
+}
+
+function titleUnlocked(account, id) {
+  const title = titleInfo(id);
+  return !!title && !!account && title.test(account);
+}
+
+function titleLabel(account) {
+  const id = account && account.title;
+  if (!id || !titleUnlocked(account, id)) return "";
+  return titleInfo(id).name;
+}
+
+function titleList(account) {
+  return TITLES.map((title) => ({ id: title.id, name: title.name, how: title.how, unlocked: !!account && title.test(account) }));
+}
+
+function rankedUsers() {
+  return Object.values(db.users).sort(
+    (a, b) =>
+      (Number(b.pvpWins) || 0) - (Number(a.pvpWins) || 0) ||
+      (Number(b.wins) || 0) - (Number(a.wins) || 0) ||
+      String(a.name).localeCompare(String(b.name), "fr")
+  );
+}
+
 const MAX_BOOSTERS = 6;
 const BOOSTER_INTERVAL = 60 * 60 * 1000;
 const SKIP_COST = 200;
@@ -92,6 +138,13 @@ async function ensureFiles() {
       delete account.freePacks;
       migrated = true;
     }
+    if (typeof account.title !== "string") {
+      account.title = "";
+      migrated = true;
+    } else if (account.title && !titleUnlocked(account, account.title)) {
+      account.title = "";
+      migrated = true;
+    }
   }
   if (migrated) await saveDb();
 }
@@ -136,7 +189,9 @@ function adminRow(account) {
     pvpLosses: Number(account.pvpLosses) || 0,
     packsOpened: Number(account.packsOpened) || 0,
     gifts: Array.isArray(account.gifts) ? account.gifts.length : 0,
-    createdAt: account.createdAt
+    createdAt: account.createdAt,
+    title: account.title || "",
+    titleName: titleLabel(account)
   };
 }
 
@@ -168,6 +223,9 @@ function publicUser(user) {
     packsOpened: user.packsOpened,
     gifts: Array.isArray(user.gifts) ? user.gifts.length : 0,
     createdAt: user.createdAt,
+    title: user.title || "",
+    titleName: titleLabel(user),
+    titles: titleList(user),
     admin: isAdmin(user)
   };
 }
@@ -610,6 +668,7 @@ async function handleApi(request, url) {
       pvpWins: 0,
       pvpLosses: 0,
       packsOpened: 0,
+      title: "",
       createdAt: new Date().toISOString(),
       lastSoloAt: 0
     };
@@ -697,14 +756,52 @@ async function handleApi(request, url) {
     return json({ user: publicUser(user), reward });
   }
 
+  if (request.method === "POST" && url.pathname === "/api/profile/title") {
+    if (!user) return json({ error: "Connecte-toi pour choisir un titre." }, 401);
+    const body = await readBody(request);
+    const id = body && body.title != null ? String(body.title) : "";
+    if (id && !titleInfo(id)) return json({ error: "Ce titre n'existe pas." }, 400);
+    if (id && !titleUnlocked(user, id)) return json({ error: "Ce titre n'est pas encore débloqué." }, 400);
+    user.title = id;
+    await saveDb();
+    return json({ user: publicUser(user) });
+  }
+
+  if (request.method === "GET" && url.pathname.startsWith("/api/players/")) {
+    const wanted = decodeURIComponent(url.pathname.slice("/api/players/".length));
+    const account = findByName(wanted);
+    if (!account) return json({ error: "Joueur introuvable." }, 404);
+    const list = rankedUsers();
+    const rank = list.indexOf(account) + 1;
+    const rarities = {};
+    (Array.isArray(account.owned) ? account.owned : []).forEach((id) => {
+      const card = TCG_BY_ID[id];
+      if (!card) return;
+      rarities[card.rarity] = (rarities[card.rarity] || 0) + 1;
+    });
+    return json({
+      player: {
+        name: account.name,
+        title: account.title || "",
+        titleName: titleLabel(account),
+        wins: Number(account.wins) || 0,
+        losses: Number(account.losses) || 0,
+        pvpWins: Number(account.pvpWins) || 0,
+        pvpLosses: Number(account.pvpLosses) || 0,
+        cards: (account.owned || []).length,
+        coins: Number(account.coins) || 0,
+        packsOpened: Number(account.packsOpened) || 0,
+        createdAt: account.createdAt,
+        rank,
+        total: list.length,
+        rarities,
+        team: (Array.isArray(account.team) ? account.team : []).filter((id) => TCG_BY_ID[id])
+      }
+    });
+  }
+
   if (request.method === "GET" && url.pathname === "/api/leaderboard") {
-    const top = Object.values(db.users)
-      .sort(
-        (a, b) =>
-          (Number(b.pvpWins) || 0) - (Number(a.pvpWins) || 0) ||
-          (Number(b.wins) || 0) - (Number(a.wins) || 0) ||
-          String(a.name).localeCompare(String(b.name), "fr")
-      )
+    const top = rankedUsers()
       .slice(0, 50)
       .map((account) => {
         const row = adminRow(account);

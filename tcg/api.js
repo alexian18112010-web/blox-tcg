@@ -184,6 +184,17 @@
     return request("/api/admin/grant", { method: "POST", body: payload });
   }
 
+  async function saveTitle(title) {
+    const data = await request("/api/profile/title", { method: "POST", body: { title } });
+    if (data.user) setUser(data.user);
+    return data;
+  }
+
+  async function player(name) {
+    const data = await request("/api/players/" + encodeURIComponent(name));
+    return data.player || null;
+  }
+
   async function gifts() {
     return request("/api/gifts");
   }
@@ -219,6 +230,8 @@
     leaderboardFull: leaderboardFull,
     adminOverview: adminOverview,
     adminGrant: adminGrant,
+    saveTitle: saveTitle,
+    player: player,
     gifts: gifts,
     openGift: openGift,
     openAllGifts: openAllGifts,

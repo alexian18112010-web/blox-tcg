@@ -477,6 +477,38 @@
     return date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   }
 
+  function titlesHTML(current) {
+    const list = Array.isArray(current.titles) ? current.titles : [];
+    if (!list.length) return "";
+    const off = '<button type="button" class="titlepick' + (current.title ? "" : " is-on") + '" data-title-pick="" aria-pressed="' + (!current.title) + '">' +
+      '<span class="titlepick__name">Aucun titre</span><span class="titlepick__how">Rester discret</span></button>';
+    return (
+      off +
+      list
+        .map((title) => {
+          const on = current.title === title.id;
+          return (
+            '<button type="button" class="titlepick' + (on ? " is-on" : "") + (title.unlocked ? "" : " is-locked") + '" data-title-pick="' + title.id + '" aria-pressed="' + on + '"' +
+            (title.unlocked ? "" : " disabled") + ">" +
+            '<span class="titlepick__name">' + esc(title.name) + "</span>" +
+            '<span class="titlepick__how">' + (title.unlocked ? (on ? "Titre affiché" : "Débloqué") : esc(title.how)) + "</span>" +
+            "</button>"
+          );
+        })
+        .join("")
+    );
+  }
+
+  function chooseTitle(id) {
+    if (!window.TCGApi || typeof TCGApi.saveTitle !== "function") return;
+    TCGApi.saveTitle(id)
+      .then(() => {
+        toast(id ? "Titre enregistré." : "Titre retiré.");
+        if (app() && typeof app().refreshKeepScroll === "function") app().refreshKeepScroll();
+      })
+      .catch((error) => toast(error.message || "Impossible de changer de titre."));
+  }
+
   function accountView() {
     const current = user();
     if (!current) return "";
@@ -496,7 +528,9 @@
       '<section class="account__card">' +
       '<div class="account__avatar" style="--av:' + (app() ? app().avatarColor(current.name) : "#2F4BFF") + '"><span>' + esc(current.name.slice(0, 1).toUpperCase()) + "</span></div>" +
       '<div class="account__id"><p class="panel__label">Joueur</p><h2>' + esc(current.name) + "</h2>" +
-      "<p>Membre depuis le " + memberSince(current.createdAt) + " · compte local</p></div>" +
+      "<p>Membre depuis le " + memberSince(current.createdAt) + " · compte local</p>" +
+      (current.titleName ? '<span class="titlebadge">' + esc(current.titleName) + "</span>" : "") +
+      "</div>" +
       '<div class="account__coins">' + tixLogo() + ' <b data-user-coins>' + current.coins + "</b><span>tix</span></div>" +
       "</section>" +
       '<div class="account__stats">' +
@@ -507,6 +541,14 @@
       '<div class="stat"><span>Duels gagnés</span><b>' + current.pvpWins + "</b></div>" +
       '<div class="stat"><span>Duels perdus</span><b>' + current.pvpLosses + "</b></div>" +
       "</div>" +
+      '<section class="account__panel account__panel--title">' +
+      '<div class="account__panel-head"><div><p class="panel__label">Profil</p><h2>Titre affiché</h2></div>' +
+      '<a class="btn btn--ghost btn--sm" href="#/joueur/' + encodeURIComponent(current.name) + '">Voir mon profil</a></div>' +
+      '<p class="account__note">' +
+      (current.titleName ? "Ton titre apparaît sous ton pseudo, ici et dans le classement." : "Choisis un titre : les autres joueurs le verront dans le classement et sur ton profil.") +
+      "</p>" +
+      '<div class="titles">' + titlesHTML(current) + "</div>" +
+      "</section>" +
       '<section class="account__panel">' +
       '<div class="account__panel-head"><div><p class="panel__label">Progression</p><h2>Collection</h2></div><span class="count">' + owned + " / " + TCG_CARDS.length + "</span></div>" +
       '<div class="progress"><i style="width:' + Math.round((owned / TCG_CARDS.length) * 100) + '%"></i></div>' +
@@ -571,6 +613,12 @@
     }
     if (event.target.closest("[data-account-logout]")) {
       logout();
+      return;
+    }
+    const titlePick = event.target.closest("[data-title-pick]");
+    if (titlePick) {
+      if (titlePick.disabled) return;
+      chooseTitle(titlePick.dataset.titlePick || "");
     }
   });
 

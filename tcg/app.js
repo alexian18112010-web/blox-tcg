@@ -936,6 +936,7 @@
       compte: "Mon compte — Blox TCG",
       combat: "Combat — Blox TCG",
       classement: "Classement — Blox TCG",
+      joueur: "Profil — Blox TCG",
       cadeau: "Cadeaux — Blox TCG",
       admin: "Administration — Blox TCG",
       regles: "Règles — Blox TCG"
@@ -945,7 +946,8 @@
 
   function render() {
     const hash = (location.hash || "#/").replace(/^#\/?/, "");
-    const route = hash.split("/")[0] || "home";
+    const segments = hash.split("/");
+    const route = segments[0] || "home";
     closeCard();
     closeSheet();
     const routeChanged = route !== lastRoute;
@@ -994,6 +996,10 @@
     } else if (route === "classement") {
       main.innerHTML = window.TCGRanking ? TCGRanking.view() : '<p class="wrap">Classement indisponible.</p>';
       if (window.TCGRanking) TCGRanking.mount();
+    } else if (route === "joueur") {
+      const who = decodeURIComponent(segments.slice(1).join("/"));
+      main.innerHTML = window.TCGRanking && TCGRanking.profileView ? TCGRanking.profileView(who) : '<p class="wrap">Profil indisponible.</p>';
+      if (window.TCGRanking && TCGRanking.mountProfile) TCGRanking.mountProfile(who);
     } else if (route === "cadeau") {
       main.innerHTML = window.TCGGifts ? TCGGifts.view() : '<p class="wrap">Cadeaux indisponibles.</p>';
       if (window.TCGGifts) TCGGifts.mount();
