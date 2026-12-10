@@ -1,0 +1,604 @@
+/* Blox TCG — connexion, boutique et compte. */
+
+(function () {
+  "use strict";
+
+  const icon = function (name) {
+    return window.TCGUI ? TCGUI.icon(name) : "";
+  };
+
+  function tixLogo() {
+    return window.TCGUI && TCGUI.tix ? TCGUI.tix() : icon("coin");
+  }
+
+  function esc(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function app() {
+    return window.TCGApp || null;
+  }
+
+  function user() {
+    return window.TCGApi ? TCGApi.state.user : null;
+  }
+
+  function packs() {
+    return window.TCGApi ? TCGApi.state.packs : [];
+  }
+
+  function toast(message) {
+    const api = app();
+    if (api && typeof api.toast === "function") api.toast(message);
+  }
+
+  let packBusy = false;
+  let shopBusy = false;
+  let packDialog = null;
+  let packBody = null;
+
+  function getPackDialog() {
+    if (!packDialog) packDialog = document.getElementById("pack-modal");
+    if (!packBody) packBody = document.getElementById("pack-body");
+    return packDialog;
+  }
+
+  /* ---------------- connexion ---------------- */
+
+  function authView(mode) {
+    const signup = mode !== "login";
+    return (
+      '<div class="wrap auth">' +
+      '<section class="auth__pitch">' +
+      '<p class="hero__badge"><span class="badge-dot"></span> Comptes · boosters · duels en ligne</p>' +
+      "<h1>Entre dans<br><em>l'arène.</em></h1>" +
+      "<p class=\"auth__lede\">Crée ton compte, reçois six cartes et six boosters, puis compose ton équipe de trois jeux. Gagne des tix et défie d'autres joueurs.</p>" +
+      '<ul class="auth__list">' +
+      "<li>" + icon("check") + " 6 cartes offertes</li>" +
+      "<li>" + icon("check") + " 6 boosters Lobby offerts</li>" +
+      "<li>" + icon("check") + " Duels privés entre comptes</li>" +
+      "</ul>" +
+      '<div class="auth__deck" aria-hidden="true">' +
+      ["blox-fruits", "doors", "piggy"]
+        .map(
+          (id, index) =>
+            '<span class="auth__mini auth__mini--' + (index + 1) + '">' + TCG_ART.svg(TCG_BY_ID[id]) + "<b>" + TCG_BY_ID[id].name + "</b></span>"
+        )
+        .join("") +
+      "</div>" +
+      '<p class="auth__legal">Projet de fan, non affilié à Roblox. Pas d\'email, pas de publicité.</p>' +
+      "</section>" +
+      '<section class="auth__panel">' +
+      '<div class="auth__tabs" role="tablist" aria-label="Connexion ou création de compte">' +
+      '<button type="button" class="auth__tab' + (signup ? " is-on" : "") + '" data-auth-mode="signup" role="tab" aria-selected="' + signup + '">Créer un compte</button>' +
+      '<button type="button" class="auth__tab' + (!signup ? " is-on" : "") + '" data-auth-mode="login" role="tab" aria-selected="' + !signup + '">Se connecter</button>' +
+      "</div>" +
+      "<h2>" + (signup ? "Nouveau joueur" : "Bon retour") + "</h2>" +
+      '<p class="auth__sub">' + (signup ? "Choisis un pseudo et un mot de passe. C'est tout." : "Retrouve ta collection, ton équipe et tes tix.") + "</p>" +
+      '<form class="auth__form" data-auth-form data-mode="' + (signup ? "signup" : "login") + '">' +
+      '<label class="field"><span>Pseudo</span><input name="name" type="text" required minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" autocomplete="username" placeholder="Ex. BloxFan" ' + (signup ? "autofocus" : "") + "></label>" +
+      '<label class="field"><span>Mot de passe</span><input name="password" type="password" required minlength="4" maxlength="72" autocomplete="' + (signup ? "new-password" : "current-password") + '" placeholder="4 caractères minimum"></label>' +
+      '<p class="auth__error" data-auth-error hidden></p>' +
+      '<button type="submit" class="btn btn--primary btn--lg auth__submit" data-auth-submit>' +
+      (signup ? icon("sparkles") + " Créer mon compte" : icon("arrow") + " Se connecter") +
+      "</button>" +
+      "</form>" +
+      '<p class="auth__switch">' +
+      (signup ? "Déjà un compte ?" : "Pas encore de compte ?") +
+      ' <button type="button" class="link" data-auth-mode="' + (signup ? "login" : "signup") + '">' + (signup ? "Se connecter" : "Créer un compte") + "</button></p>" +
+      '<div class="auth__perks"><span>' + icon("lock") + " Compte local</span><span>" + icon("box") + " 6 boosters offerts</span><span>" + icon("users") + " Duels privés</span></div>" +
+      "</section>" +
+      "</div>"
+    );
+  }
+
+  function showAuthError(message) {
+    const error = document.querySelector("[data-auth-error]");
+    if (!error) return;
+    error.textContent = message || "";
+    error.hidden = !message;
+  }
+
+  async function handleAuthSubmit(event) {
+    const form = event.target.closest("[data-auth-form]");
+    if (!form) return;
+    event.preventDefault();
+    if (!window.TCGApi) {
+      showAuthError("Le serveur de comptes n'est pas disponible.");
+      return;
+    }
+    const mode = form.dataset.mode === "login" ? "login" : "signup";
+    const name = form.querySelector('[name="name"]').value.trim();
+    const password = form.querySelector('[name="password"]').value;
+    const button = form.querySelector("[data-auth-submit]");
+    if (!name || !password) {
+      showAuthError("Remplis ton pseudo et ton mot de passe.");
+      return;
+    }
+    if (password.length < 4) {
+      showAuthError("Le mot de passe doit faire au moins 4 caractères.");
+      return;
+    }
+    showAuthError("");
+    if (button) {
+      button.disabled = true;
+      button.dataset.original = button.innerHTML;
+      button.innerHTML = '<span class="spinner"></span> ' + (mode === "signup" ? "Création…" : "Connexion…");
+    }
+    try {
+      const account = mode === "signup" ? await TCGApi.signup(name, password) : await TCGApi.login(name, password);
+      toast(mode === "signup" ? "Compte créé · 6 cartes + 6 boosters offerts !" : "Content de te revoir, " + account.name + " !");
+      if (app()) app().go("#/");
+    } catch (error) {
+      showAuthError(error.message || "Impossible de créer ce compte.");
+      if (button) {
+        button.disabled = false;
+        button.innerHTML = button.dataset.original;
+      }
+    }
+  }
+
+  /* ---------------- boosters ---------------- */
+
+  function maxBoosters() {
+    return (window.TCGApi && TCGApi.state.maxBoosters) || 6;
+  }
+
+  function countdownText(ms) {
+    return window.TCGApp ? TCGApp.formatCountdown(ms) : "";
+  }
+
+  function skipCost() {
+    return (window.TCGApi && TCGApi.state.skipCost) || 200;
+  }
+
+  function packCard(pack) {
+    const current = user();
+    if (!current) return "";
+    const max = maxBoosters();
+    const stock = Math.min(Math.max(0, Number(current.boosters) || 0), max);
+    const full = stock >= max;
+    const nextIn = Math.max(0, (Number(current.nextBoosterAt) || 0) - Date.now());
+    const guarantee = TCG_RARITIES[pack.guarantee] || TCG_RARITIES.rare;
+    return (
+      '<article class="pack pack--hero" style="--pack:' + pack.accent + '">' +
+      '<div class="pack__art pack__art--photo">' +
+      '<img class="pack__photo" src="assets/booster-pack.png" alt="Booster Lobby" width="440" height="592" loading="lazy" decoding="async">' +
+      "</div>" +
+      '<div class="pack__body">' +
+      '<span class="tag tag--blue">' + icon("box") + " Booster unique</span>" +
+      "<h2>" + esc(pack.name) + "</h2>" +
+      '<p class="pack__tagline">' + esc(pack.tagline) + "</p>" +
+      '<div class="pack__meta"><span>' + pack.count + " cartes</span><span>" + guarantee.name + " minimum</span><span>Gratuit</span></div>" +
+      '<div class="booster-stockline"><b>' + stock + " / " + max + "</b> boosters prêts</div>" +
+      TCGUI.boosterSlots(current, max) +
+      '<ul class="pack__odds">' +
+      pack.odds
+        .map(
+          (odd) =>
+            '<li><i style="background:' + odd.color + '"></i><span>' + esc(odd.label) + "</span><b>" + odd.chance + " %</b></li>"
+        )
+        .join("") +
+      "</ul>" +
+      '<div class="pack__foot">' +
+      '<div class="pack__price"><b class="is-free">Gratuit</b><span>1 par heure</span></div>' +
+      '<button type="button" class="btn btn--primary" data-pack-buy="' + pack.id + '"' + (stock ? "" : " disabled") + ">" +
+      (stock ? "Ouvrir le booster" : "Réserve vide") +
+      "</button></div>" +
+      '<p class="pack__timer">' + icon("hourglass") +
+      (full ? " Réserve pleine · ouvre un booster" : " Prochain booster dans <b data-booster-countdown>" + countdownText(nextIn) + "</b>") +
+      "</p></div></article>"
+    );
+  }
+
+  function boostersView() {
+    const current = user();
+    if (!current) return "";
+    const catalog = packs();
+    const owned = current.owned.length;
+    const max = maxBoosters();
+    const stock = Math.min(Math.max(0, Number(current.boosters) || 0), max);
+    return (
+      '<header class="page-head wrap">' +
+      '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Boosters</span></p>' +
+      '<div class="page-head__row"><div><h1>Boosters</h1><p>Un seul booster, gratuit. Six en réserve maximum, un nouveau toutes les heures.</p></div>' +
+      '<div class="page-head__side"><span class="coinbalance">' + tixLogo() + " <b data-user-coins>" + current.coins + "</b> tix</span>" +
+      '<span class="count"><b>' + stock + " / " + max + "</b> boosters</span>" +
+      '<a class="btn btn--ghost btn--sm" href="#/collection">Ma collection</a></div></div></header>' +
+      '<div class="wrap shop">' +
+      '<div class="shop__progress">' +
+      '<div class="shop__progress-copy"><p class="panel__label">Ta collection</p><b>' + owned + " / " + TCG_CARDS.length + " cartes</b></div>" +
+      '<div class="progress"><i style="width:' + Math.round((owned / TCG_CARDS.length) * 100) + '%"></i></div>' +
+      '<p class="shop__progress-note">' + (owned < TCG_CARDS.length ? TCG_CARDS.length - owned + " cartes à trouver" : "Collection complète, bravo !") + "</p></div>" +
+      (catalog.length
+        ? '<div class="packgrid packgrid--single">' + catalog.map(packCard).join("") + "</div>"
+        : '<div class="empty"><p>Le booster est indisponible. Recharge la page.</p></div>') +
+      '<div class="shop__note">' +
+      '<span class="shop__note-ico">' + icon("bulb") + "</span>" +
+      "<div><b>Comment ça marche ?</b><p>Chaque booster Lobby contient 10 cartes, dont une rare minimum. Une carte déjà possédée est transformée en tix : 15, 40, 90, 200 ou 400 selon sa rareté. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil. La boutique permet de passer l'attente d'un booster pour " + skipCost() + " tix.</p></div>" +
+      "</div></div>"
+    );
+  }
+
+  function shopView() {
+    const current = user();
+    if (!current) return "";
+    const max = maxBoosters();
+    const stock = Math.min(Math.max(0, Number(current.boosters) || 0), max);
+    const full = stock >= max;
+    const nextIn = Math.max(0, (Number(current.nextBoosterAt) || 0) - Date.now());
+    const cost = skipCost();
+    const canBuy = !full && current.coins >= cost;
+    const missing = Math.max(0, cost - current.coins);
+    return (
+      '<header class="page-head wrap">' +
+      '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Boutique</span></p>' +
+      '<div class="page-head__row"><div><h1>Boutique</h1><p>Dépense tes tix pour gagner du temps.</p></div>' +
+      '<div class="page-head__side"><span class="coinbalance">' + tixLogo() + " <b data-user-coins>" + current.coins + "</b> tix</span>" +
+      '<span class="count"><b>' + stock + " / " + max + "</b> boosters</span></div></div></header>" +
+      '<div class="wrap shopboutique">' +
+      '<section class="offer">' +
+      '<div class="offer__art"><img src="assets/booster-pack.png" alt="Booster Lobby" width="440" height="592" loading="lazy" decoding="async"></div>' +
+      '<div class="offer__body">' +
+      '<span class="tag tag--blue">' + icon("hourglass") + " Boosters</span>" +
+      "<h2>Passer le temps d'un booster</h2>" +
+      '<p class="offer__txt">Ton prochain booster arrive tout de suite. Tu gardes ta réserve de six.</p>' +
+      '<div class="offer__state"><span><b>' + stock + " / " + max + "</b> prêts</span>" +
+      "<span>" + (full ? "Réserve pleine" : "Prochain dans <b data-booster-countdown>" + countdownText(nextIn) + "</b>") + "</span></div>" +
+      '<div class="offer__foot"><div class="offer__price"><b>' + cost + "</b><span>tix</span></div>" +
+      '<button type="button" class="btn btn--primary" data-shop-skip' + (canBuy ? "" : " disabled") + ">" +
+      icon("bolt") + " " + (full ? "Réserve pleine" : missing ? "Pas assez de tix" : "Passer le temps") + "</button></div>" +
+      '<p class="offer__note">' +
+      (full ? "Ouvre un booster pour libérer une place." : missing ? "Il te manque " + missing + " tix. Gagne-en en combat." : "Un clic demande une confirmation avant de payer " + cost + " tix.") +
+      "</p></div></section>" +
+      '<p class="shopboutique__legal">Les tix se gagnent en combat solo et en duel. Aucun achat réel.</p>' +
+      "</div>"
+    );
+  }
+
+  async function buySkipBooster() {
+    if (shopBusy || !window.TCGApi) return;
+    shopBusy = true;
+    try {
+      await TCGApi.skipBoosterWait();
+      toast("Booster prêt ! Il t'attend sur l'accueil.");
+    } catch (error) {
+      if (error.data && error.data.user) TCGApi.setUser(error.data.user);
+      toast(error.message || "Impossible de passer le temps.");
+    } finally {
+      shopBusy = false;
+      if (app() && typeof app().refreshKeepScroll === "function") app().refreshKeepScroll();
+    }
+  }
+
+  function openPack(packId) {
+    if (packBusy || !window.TCGApi) return;
+    const pack = packs().find((item) => item.id === packId) || packs()[0];
+    const current = user();
+    if (!pack || !current) return;
+    if ((Number(current.boosters) || 0) < 1) {
+      toast("Ton prochain booster n'est pas encore prêt.");
+      return;
+    }
+    const dialog = getPackDialog();
+    if (!dialog) return;
+    packBusy = true;
+    packBody.innerHTML =
+      '<div class="packopen"><div class="packopen__art packopen__art--photo"><img src="assets/booster-pack.png" alt="" aria-hidden="true"><i class="packopen__pulse"></i></div>' +
+      '<p class="packopen__k">Ouverture du ' + esc(pack.name) + "…</p>" +
+      '<p class="packopen__hint">Les cartes arrivent.</p></div>';
+    if (!dialog.open) dialog.showModal();
+
+    const wait = new Promise((resolve) => setTimeout(resolve, 750));
+    Promise.all([TCGApi.openPack(), wait])
+      .then(([data]) => {
+        packBusy = false;
+        startReveal(pack, data);
+      })
+      .catch((error) => {
+        packBusy = false;
+        if (error.data && error.data.user && window.TCGApi) TCGApi.setUser(error.data.user);
+        packBody.innerHTML =
+          '<div class="packopen packopen--error"><p class="packopen__k">Booster impossible</p>' +
+          "<p>" + esc(error.message || "Réessaie dans un instant.") + "</p>" +
+          '<button type="button" class="btn btn--primary" data-close-pack>Fermer</button></div>';
+      });
+  }
+
+  let reveal = null;
+  let revealDown = null;
+
+  function revealHTML(pack, data) {
+    const cards = data.cards || [];
+    const current = data.user || user();
+    return (
+      '<div class="reveal" data-reveal>' +
+      '<div class="reveal__head">' +
+      '<p class="reveal__k">' + esc(pack.name) + " · " + cards.length + " cartes</p>" +
+      '<span class="reveal__count" data-reveal-count aria-live="polite">1 / ' + cards.length + "</span>" +
+      "</div>" +
+      '<div class="reveal__stage" data-reveal-stage role="button" tabindex="0" aria-label="Voir la carte suivante">' +
+      cards
+        .map((entry, index) => {
+          const card = TCG_BY_ID[entry.id];
+          const rarity = TCG_RARITIES[card.rarity];
+          return (
+            '<div class="reveal__card' + (index === 0 ? " is-top" : "") + '" data-reveal-card="' + index + '" style="--rc:' + rarity.color + '">' +
+            '<span class="reveal__badge ' + (entry.isNew ? "is-new" : "is-dup") + '">' +
+            (entry.isNew ? "Nouvelle" : "Doublon · +" + entry.refund + " tix") + "</span>" +
+            TCGUI.card(card) +
+            "</div>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      '<p class="reveal__hint">' + icon("arrow") + " Clique ou glisse pour voir la suivante</p>" +
+      '<div class="reveal__foot">' +
+      '<button type="button" class="btn btn--ghost btn--sm" data-reveal-all>Tout révéler</button>' +
+      '<span class="reveal__coins">' + tixLogo() + " <b>" + current.coins + "</b> tix</span>" +
+      "</div></div>"
+    );
+  }
+
+  function startReveal(pack, data) {
+    reveal = { pack, data, index: 0, busy: false };
+    packBody.innerHTML = revealHTML(pack, data);
+    const stage = packBody.querySelector("[data-reveal-stage]");
+    const cards = packBody.querySelectorAll("[data-reveal-card]");
+    if (!stage || !cards.length) return;
+    stage.addEventListener("pointerdown", (event) => {
+      revealDown = { x: event.clientX, y: event.clientY };
+    });
+    stage.addEventListener("pointercancel", () => {
+      revealDown = null;
+    });
+    stage.addEventListener("pointerup", (event) => {
+      if (!revealDown) return;
+      const dx = event.clientX - revealDown.x;
+      const dy = event.clientY - revealDown.y;
+      revealDown = null;
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) nextReveal(dx < 0 ? -1 : 1);
+      else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) nextReveal(1);
+    });
+    stage.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        nextReveal(1);
+      }
+    });
+  }
+
+  function nextReveal(dir) {
+    if (!reveal || reveal.busy) return;
+    const state = reveal;
+    const cards = packBody.querySelectorAll("[data-reveal-card]");
+    const current = cards[state.index];
+    if (!current) return;
+    state.busy = true;
+    current.classList.add(dir < 0 ? "is-out-left" : "is-out-right");
+    setTimeout(() => {
+      if (reveal !== state) return;
+      current.classList.remove("is-top", "is-out-left", "is-out-right");
+      current.classList.add("is-gone");
+      state.index += 1;
+      const next = cards[state.index];
+      if (!next) {
+        state.busy = false;
+        showPackSummary(state.pack, state.data);
+        return;
+      }
+      next.classList.add("is-top");
+      const count = packBody.querySelector("[data-reveal-count]");
+      if (count) count.textContent = state.index + 1 + " / " + state.data.cards.length;
+      state.busy = false;
+    }, 230);
+  }
+
+  function showPackSummary(pack, data) {
+    reveal = null;
+    const current = data.user || user();
+    const newCount = data.cards.filter((card) => card.isNew).length;
+    const refunded = data.refunded || 0;
+    packBody.innerHTML =
+      '<div class="packopened">' +
+      '<p class="packopened__k">' + esc(pack.name) + ' · ouvert</p>' +
+      "<h2>" + newCount + " nouvelle" + (newCount > 1 ? "s" : "") + " carte" + (newCount > 1 ? "s" : "") + "</h2>" +
+      '<p class="packopened__sub">' + (refunded > 0 ? "Doublons transformés en " + refunded + " tix." : "Toutes les cartes rejoignent ta collection.") + "</p>" +
+      (window.matchMedia("(max-width: 620px)").matches
+        ? '<div class="packgrid packgrid--mini">' +
+          data.cards
+            .map((entry) => {
+              const card = TCG_BY_ID[entry.id];
+              const rarity = TCG_RARITIES[card.rarity];
+              return (
+                '<div class="minicard" style="--rc:' + rarity.color + '">' +
+                '<span class="minicard__flag ' + (entry.isNew ? "is-new" : "is-dup") + '">' +
+                (entry.isNew ? "NEW" : "+" + entry.refund) + "</span>" +
+                '<span class="minicard__art">' + TCG_ART.svg(card) + "</span>" +
+                '<span class="minicard__name">' + card.name + "</span>" +
+                '<span class="minicard__rar">' + rarity.name + "</span>" +
+                "</div>"
+              );
+            })
+            .join("") +
+          "</div>"
+        : '<div class="packgrid packgrid--cards">' +
+          data.cards
+            .map((entry, index) => {
+              const card = TCG_BY_ID[entry.id];
+              const rarity = TCG_RARITIES[card.rarity];
+              return (
+                '<div class="packcard packcard--' + card.rarity + '" style="--i:' + index + ";--rc:" + rarity.color + '">' +
+                '<span class="packcard__badge ' + (entry.isNew ? "is-new" : "is-dup") + '">' +
+                (entry.isNew ? "Nouvelle" : "Doublon · +" + entry.refund + " tix") + "</span>" +
+                TCGUI.card(card) +
+                "</div>"
+              );
+            })
+            .join("") +
+          "</div>") +
+      '<div class="packopened__foot">' +
+      '<span class="packopened__coins">' + tixLogo() + " <b>" + current.coins + "</b> tix · <b>" + current.boosters + "</b> boosters</span>" +
+      '<button type="button" class="btn btn--primary" data-close-pack>Continuer</button>' +
+      "</div>" +
+      '<p class="packopened__next">' +
+      (current.boosters >= maxBoosters()
+        ? "Réserve pleine."
+        : "Prochain booster dans <b data-booster-countdown>" + countdownText(Math.max(0, (Number(current.nextBoosterAt) || 0) - Date.now())) + "</b>") +
+      "</p></div>";
+  }
+
+  function closePack() {
+    if (packBusy) return;
+    reveal = null;
+    const dialog = getPackDialog();
+    if (dialog && dialog.open) dialog.close();
+    if (packBody) packBody.innerHTML = "";
+  }
+
+  function handleClosePack() {
+    if (packBusy) return;
+    closePack();
+    const route = document.body.dataset.route;
+    if (!app() || (route !== "home" && route !== "boosters" && route !== "compte")) return;
+    if (typeof app().refreshKeepScroll === "function") app().refreshKeepScroll();
+    else app().refresh();
+  }
+
+  /* ---------------- compte ---------------- */
+
+  function memberSince(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "un jour";
+    return date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  }
+
+  function accountView() {
+    const current = user();
+    if (!current) return "";
+    const owned = current.owned.length;
+    const played = current.wins + current.losses;
+    return (
+      '<header class="page-head wrap">' +
+      '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Compte</span></p>' +
+      '<div class="page-head__row"><div><h1>Mon compte</h1><p>Ta collection, tes tix et tes résultats, au même endroit.</p></div>' +
+      '<div class="page-head__side">' +
+      '<button type="button" class="btn btn--ghost btn--sm" data-theme-toggle aria-pressed="false">' +
+      '<svg class="icon theme-toggle__moon" aria-hidden="true"><use href="#i-moon"></use></svg>' +
+      '<svg class="icon theme-toggle__sun" aria-hidden="true"><use href="#i-sun"></use></svg>' +
+      '<span data-theme-label>Mode sombre</span></button>' +
+      '<button type="button" class="btn btn--ghost btn--sm" data-account-logout>' + icon("logout") + " Se déconnecter</button></div></div></header>" +
+      '<div class="wrap account">' +
+      '<section class="account__card">' +
+      '<div class="account__avatar" style="--av:' + (app() ? app().avatarColor(current.name) : "#2F4BFF") + '"><span>' + esc(current.name.slice(0, 1).toUpperCase()) + "</span></div>" +
+      '<div class="account__id"><p class="panel__label">Joueur</p><h2>' + esc(current.name) + "</h2>" +
+      "<p>Membre depuis le " + memberSince(current.createdAt) + " · compte local</p></div>" +
+      '<div class="account__coins">' + tixLogo() + ' <b data-user-coins>' + current.coins + "</b><span>tix</span></div>" +
+      "</section>" +
+      '<div class="account__stats">' +
+      '<div class="stat"><span>Cartes possédées</span><b>' + owned + " / " + TCG_CARDS.length + "</b></div>" +
+      '<div class="stat"><span>Boosters ouverts</span><b>' + current.packsOpened + "</b></div>" +
+      '<div class="stat"><span>Victoires solo</span><b>' + current.wins + "</b></div>" +
+      '<div class="stat"><span>Défaites solo</span><b>' + current.losses + "</b></div>" +
+      '<div class="stat"><span>Duels gagnés</span><b>' + current.pvpWins + "</b></div>" +
+      '<div class="stat"><span>Duels perdus</span><b>' + current.pvpLosses + "</b></div>" +
+      "</div>" +
+      '<section class="account__panel">' +
+      '<div class="account__panel-head"><div><p class="panel__label">Progression</p><h2>Collection</h2></div><span class="count">' + owned + " / " + TCG_CARDS.length + "</span></div>" +
+      '<div class="progress"><i style="width:' + Math.round((owned / TCG_CARDS.length) * 100) + '%"></i></div>' +
+      '<p class="account__note">' + (owned < TCG_CARDS.length ? "Ouvre des boosters pour trouver les " + (TCG_CARDS.length - owned) + " cartes manquantes." : "Tu possèdes les 26 cartes de la Série Lobby. Bien joué !") + "</p>" +
+      '<div class="account__actions"><a class="btn btn--primary" href="#/boosters">' + icon("box") + " Ouvrir un booster</a>" +
+      '<a class="btn btn--ghost" href="#/collection">Voir ma collection</a>' +
+      '<a class="btn btn--ghost" href="#/jouer">' + icon("swords") + " Combat</a>" +
+      '<a class="btn btn--ghost" href="#/classement">' + icon("trophy") + " Classement</a>" +
+      '<a class="btn btn--ghost" href="#/cadeau">' + icon("gift") + " Cadeaux</a>" +
+      '<a class="btn btn--ghost" href="#/boutique">' + icon("shop") + " Boutique</a>" +
+      (current.admin ? '<a class="btn btn--lime" href="#/admin">' + icon("shield") + " Administration</a>" : "") +
+      "</div>" +
+      "</section>" +
+      '<section class="account__panel account__panel--tips"><p class="panel__label">' + icon("bulb") + " Astuce</p>" +
+      '<p>' + (current.boosters > 0
+        ? "Tu as " + current.boosters + " booster" + (current.boosters > 1 ? "s" : "") + " prêt" + (current.boosters > 1 ? "s" : "") + ". Ouvre-les depuis l'accueil ou la page Boosters."
+        : "Ta réserve se recharge : un booster gratuit arrive chaque heure, six maximum.") + "</p>" +
+      '<p class="account__played">' + played + " combat" + (played > 1 ? "s" : "") + " solo terminé" + (played > 1 ? "s" : "") + ".</p></section>" +
+      "</div>"
+    );
+  }
+
+  async function logout() {
+    if (!window.TCGApi) return;
+    await TCGApi.logout();
+    toast("Tu es déconnecté. À bientôt !");
+    if (app()) app().go("#/");
+  }
+
+  /* ---------------- événements ---------------- */
+
+  document.addEventListener("click", (event) => {
+    const mode = event.target.closest("[data-auth-mode]");
+    if (mode) {
+      if (app()) app().setAuthMode(mode.dataset.authMode);
+      return;
+    }
+    const buy = event.target.closest("[data-pack-buy]");
+    if (buy) {
+      openPack(buy.dataset.packBuy);
+      return;
+    }
+    const skip = event.target.closest("[data-shop-skip]");
+    if (skip) {
+      if (skip.disabled) return;
+      if (skip.dataset.armed !== "1") {
+        skip.dataset.armed = "1";
+        skip.classList.add("is-armed");
+        skip.innerHTML = icon("check") + " Confirmer · " + skipCost() + " tix";
+        return;
+      }
+      buySkipBooster();
+      return;
+    }
+    if (event.target.closest("[data-reveal-all]")) {
+      if (reveal) showPackSummary(reveal.pack, reveal.data);
+      return;
+    }
+    if (event.target.closest("[data-close-pack]")) {
+      handleClosePack();
+      return;
+    }
+    if (event.target.closest("[data-account-logout]")) {
+      logout();
+    }
+  });
+
+  document.addEventListener("submit", handleAuthSubmit);
+
+  document.addEventListener("click", (event) => {
+    const dialog = getPackDialog();
+    if (dialog && dialog.open && event.target === dialog) handleClosePack();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const dialog = getPackDialog();
+    if (!dialog || !dialog.open) return;
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    if (packBusy) return;
+    handleClosePack();
+  });
+
+  document.addEventListener("DOMContentLoaded", getPackDialog);
+
+  window.TCGAccount = {
+    authView: authView,
+    boostersView: boostersView,
+    shopView: shopView,
+    accountView: accountView,
+    openPack: openPack,
+    closePack: closePack
+  };
+})();

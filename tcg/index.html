@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blox TCG — le TCG des jeux Roblox</title>
+  <meta name="description" content="Blox TCG : un jeu de cartes fan-made où 26 jeux Roblox s'affrontent. Compte, équipe, boosters, collection et duels en ligne.">
+  <meta name="theme-color" content="#F3F5FF">
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem("roblox-arena-theme");
+        if (theme !== "dark" && theme !== "light") {
+          theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Mono:wght@400;500&family=Figtree:wght@400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="ui.css?v=18">
+  <link rel="stylesheet" href="theme.css?v=18">
+</head>
+<body>
+  <a class="skip" href="#main">Aller au contenu</a>
+  <div class="bg" aria-hidden="true"></div>
+
+  <header class="topbar" id="topbar">
+    <div class="topbar__in wrap">
+      <a class="logo" href="#/" aria-label="Blox TCG, accueil">
+        <span class="logo__brick" aria-hidden="true"><i></i><i></i></span>
+        <span class="logo__word">Blox <b>TCG</b></span>
+      </a>
+      <nav class="nav" aria-label="Navigation principale">
+        <a class="nav__home" href="#/" data-route="home"><span class="nav__sphere" aria-hidden="true"><svg class="icon"><use href="#i-home"></use></svg></span>Accueil</a>
+        <a href="#/jouer" data-route="jouer" data-auth-link>Combat</a>
+        <a href="#/collection" data-route="collection">Cartes</a>
+        <a href="#/boutique" data-route="boutique" data-auth-link>Boutique</a>
+        <a href="#/equipe" data-route="equipe" data-auth-link>Équipe</a>
+        <a href="#/classement" data-route="classement">Classement</a>
+        <a href="#/regles" data-route="regles">Règles</a>
+      </nav>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Activer le mode sombre" aria-pressed="false" title="Mode sombre">
+        <svg class="icon theme-toggle__moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+        <svg class="icon theme-toggle__sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+      </button>
+      <div class="topbar__account" id="chrome-account"></div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1"></main>
+
+  <nav class="bottomnav" id="bottomnav" aria-label="Navigation rapide" hidden></nav>
+
+  <footer class="foot">
+    <div class="wrap foot__in">
+      <div class="foot__brand">
+        <a class="logo logo--foot" href="#/" aria-label="Blox TCG, accueil">
+          <span class="logo__brick" aria-hidden="true"><i></i><i></i></span>
+          <span class="logo__word">Blox <b>TCG</b></span>
+        </a>
+        <p>Le jeu de cartes fan-made des univers Roblox. 26 cartes, des boosters à ouvrir, une équipe à composer et des duels entre joueurs.</p>
+      </div>
+      <nav class="foot__nav" aria-label="Pied de page">
+        <a href="#/collection">Les cartes</a>
+        <a href="#/boutique">Boutique</a>
+        <a href="#/jouer">Combat</a>
+        <a href="#/classement">Classement</a>
+        <a href="#/regles">Règles</a>
+      </nav>
+      <p class="foot__legal">Projet de fan, non affilié à Roblox Corporation. Les noms et vignettes des jeux appartiennent à leurs créateurs. Cartes et illustrations de secours originales.</p>
+    </div>
+  </footer>
+
+  <dialog id="card-modal" class="modal" aria-label="Détail de la carte">
+    <div class="modal__panel">
+      <button class="modal__close" type="button" data-close-modal aria-label="Fermer la fenêtre">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+      <div id="modal-body" class="modal__body"></div>
+    </div>
+  </dialog>
+
+  <dialog id="pack-modal" class="modal packmodal" aria-label="Ouverture du booster">
+    <div class="modal__panel">
+      <button class="modal__close" type="button" data-close-pack aria-label="Fermer la fenêtre">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+      <div id="pack-body" class="modal__body"></div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/></symbol>
+    <symbol id="i-swords" viewBox="0 0 24 24"><path d="M4 20 19 5"/><path d="M15 5h4v4"/><path d="M4 16v4h4"/><path d="M8 12l4 4"/><path d="M12 8l4 4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6Z"/></symbol>
+    <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M5 20V11a7 7 0 0 1 14 0v9l-2.5-2-2.5 2-2-2-2 2L5 20Z"/><circle cx="9.5" cy="11" r="1"/><circle cx="14.5" cy="11" r="1"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 24 24"><path d="M14 4l6 6-8 8H6v-6Z"/><path d="M14 4l6 6"/><path d="M6 16h2v2H6Z"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8Z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20C7 16.5 4 13.6 4 9.8A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.8c0 3.8-3 6.7-8 10.2Z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 5 14h5l-1 8 8-12h-5l1-8Z"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c3.9 0 6-2.6 6-6 0-3-2-5.4-3.6-7.6C13.2 5.8 13 4 13 2c-3 2-4 4-4 6 0 1 .4 2 .4 2L7 8c-1 1.6-2 3.6-2 6 0 3.8 3 7 7 7Z"/><path d="M12 21c-1.6 0-3-1.3-3-3 0-1.6 1-3 3-4 2 1 3 2.4 3 4 0 1.7-1.4 3-3 3Z"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v14"/><path d="m6 12 6 6 6-6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 10h16v10H4Z"/><path d="M3 6h18v4H3Z"/><path d="M12 6v14"/><path d="M12 6c-1.5-3-6-3-6 0M12 6c1.5-3 6-3 6 0"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15"/><path d="m13 6 6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5"/><path d="m11 6-6 6 6 6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7Z"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 6.5"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M9 21h6M10 17h4v4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z"/></symbol>
+    <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12"/><path d="M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M8 14.5a6 6 0 1 1 8 0c-.7.6-1 1.4-1 2.5h-6c0-1.1-.3-1.9-1-2.5Z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5.5a3.5 3.5 0 0 1 0 7M17 14.5a5.5 5.5 0 0 1 4.5 5.5"/></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><rect x="7" y="4" width="11" height="15" rx="2"/><path d="M17 7h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M8.5 9.5h5.2a2 2 0 0 1 0 4h-3.4a2 2 0 0 0 0 4h5.2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4-8 4Z"/><path d="M4 8v8l8 4 8-4V8"/><path d="M12 12v8"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 5H5v14h5"/><path d="M14 8l4 4-4 4M18 12H9"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h5v-6h3v6h5V9.5"/></symbol>
+    <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4.5 9h15l-1.2 11H5.7Z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.6 4.6 6 6M18 18l1.4 1.4M19.4 4.6 18 6M6 18l-1.4 1.4"/></symbol>
+  </svg>
+
+  <script src="theme.js?v=18"></script>
+  <script src="data.js?v=18"></script>
+  <script src="game-images.js?v=18"></script>
+  <script src="art.js?v=18"></script>
+  <script src="engine.js?v=18"></script>
+  <script src="cards-ui.js?v=18"></script>
+  <script src="api.js?v=18"></script>
+  <script src="battle.js?v=18"></script>
+  <script src="pvp.js?v=18"></script>
+  <script src="account.js?v=18"></script>
+  <script src="ranking.js?v=18"></script>
+  <script src="admin.js?v=18"></script>
+  <script src="gifts.js?v=18"></script>
+  <script src="app.js?v=18"></script>
+</body>
+</html>

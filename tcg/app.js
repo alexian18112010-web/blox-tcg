@@ -1,0 +1,1209 @@
+/* Blox TCG — coquille, navigation, comptes et pages du jeu. */
+
+(function () {
+  "use strict";
+
+  const main = document.getElementById("main");
+  const dialog = document.getElementById("card-modal");
+  const modalBody = document.getElementById("modal-body");
+  const toastEl = document.getElementById("toast");
+  const topbar = document.getElementById("topbar");
+  const chromeAccount = document.getElementById("chrome-account");
+  const bottomnav = document.getElementById("bottomnav");
+
+  const AUTH_ROUTES = { jouer: 1, boosters: 1, boutique: 1, equipe: 1, compte: 1, combat: 1, admin: 1, cadeau: 1 };
+  const AVATAR_COLORS = ["#2F4BFF", "#FF5A3C", "#0EA5E9", "#8B5CF6", "#10B981", "#EC4899", "#F59E0B"];
+
+  const state = {
+    user: null,
+    team: [],
+    family: "all",
+    rarity: "all",
+    ownedFilter: "all",
+    q: "",
+    authMode: "signup"
+  };
+
+  let modalCardId = null;
+  let toastTimer = null;
+  let teamSaveTimer = null;
+  let keepScroll = false;
+  const icon = TCGUI.icon;
+
+  /* ---------------- petits outils ---------------- */
+
+  function esc(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function normalize(value) {
+    return String(value)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+  }
+
+  function toast(message) {
+    if (!toastEl) return;
+    toastEl.textContent = message;
+    toastEl.classList.add("is-on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("is-on"), 3000);
+  }
+
+  function avatarColor(name) {
+    let hash = 0;
+    for (let i = 0; i < String(name).length; i += 1) hash = (hash * 31 + String(name).charCodeAt(i)) >>> 0;
+    return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+  }
+
+  function initial(name) {
+    return String(name || "?").slice(0, 1).toUpperCase();
+  }
+
+  function ownedSet() {
+    return new Set(state.user ? state.user.owned : []);
+  }
+
+  function isOwned(id) {
+    return !state.user || state.user.owned.indexOf(id) !== -1;
+  }
+
+  function ownedCards() {
+    if (!state.user) return [];
+    const owned = ownedSet();
+    return TCG_CARDS.filter((card) => owned.has(card.id)).sort((a, b) => a.no.localeCompare(b.no));
+  }
+
+  function syncUser(user) {
+    const previous = state.user;
+    state.user = user || null;
+    if (!user) {
+      clearTimeout(teamSaveTimer);
+      teamSaveTimer = null;
+      state.team = [];
+      return;
+    }
+    const owned = new Set(user.owned || []);
+    if (previous && previous.name === user.name && state.team.length) {
+      state.team = state.team.filter((id) => owned.has(id)).slice(0, 3);
+      return;
+    }
+    const team = Array.isArray(user.team) ? user.team.filter((id) => owned.has(id)) : [];
+    state.team = Array.from(new Set(team)).slice(0, 3);
+  }
+
+  function coinsNow() {
+    return state.user ? state.user.coins : 0;
+  }
+
+  /* ---------------- chrome ---------------- */
+
+  function setNav(route) {
+    const navRoute = route === "combat" ? "jouer" : route === "boosters" ? "boutique" : route;
+    document.querySelectorAll(".nav a[data-route]").forEach((link) => {
+      if (link.dataset.route === navRoute) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    if (!bottomnav) return;
+    bottomnav.querySelectorAll("a[data-route]").forEach((link) => {
+      if (link.dataset.route === navRoute) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+  }
+
+  function paintBottomNav() {
+    if (!bottomnav) return;
+    if (!state.user) {
+      bottomnav.hidden = true;
+      bottomnav.innerHTML = "";
+      document.body.classList.remove("has-bottom-nav");
+      return;
+    }
+    bottomnav.hidden = false;
+    document.body.classList.add("has-bottom-nav");
+    const items = [
+      { route: "jouer", href: "#/jouer", label: "Combat", icon: "swords" },
+      { route: "collection", href: "#/collection", label: "Cartes", icon: "cards" },
+      { route: "home", href: "#/", label: "Accueil", icon: "home", home: true },
+      { route: "boutique", href: "#/boutique", label: "Boutique", icon: "shop" },
+      { route: "equipe", href: "#/equipe", label: "Équipe", icon: "users" }
+    ];
+    const moreRoutes = ["classement", "regles", "compte", "admin", "cadeau"];
+    const moreActive = moreRoutes.indexOf(document.body.dataset.route) !== -1;
+    bottomnav.innerHTML =
+      items
+        .map((item) => {
+          const route = document.body.dataset.route;
+          const active =
+            route === item.route ||
+            (item.route === "jouer" && route === "combat") ||
+            (item.route === "boutique" && route === "boosters");
+          if (item.home) {
+            return (
+              '<a class="bottomnav__home" href="' + item.href + '" data-route="home"' + (active ? ' aria-current="page"' : "") + ' aria-label="Accueil">' +
+              '<span class="bottomnav__sphere">' + icon("home") + "</span>" +
+              '<span class="bottomnav__label">' + item.label + "</span></a>"
+            );
+          }
+          return (
+            '<a href="' + item.href + '" data-route="' + item.route + '"' + (active ? ' aria-current="page"' : "") + ">" +
+            icon(item.icon) +
+            "<span>" + item.label + "</span></a>"
+          );
+        })
+        .join("") +
+      '<button type="button" class="bottomnav__more' + (moreActive ? " is-on" : "") + '" data-sheet-open aria-label="Plus de pages" aria-expanded="false"' + (moreActive ? ' aria-current="page"' : "") + ">" +
+      '<span class="bottomnav__plus">' + icon("plus") + "</span><span>Plus</span></button>";
+  }
+
+  /* ---------------- petite page « plus » (mobile) ---------------- */
+
+  let navSheet = null;
+  let sheetTimer = null;
+  let lastRoute = "";
+  let sheetReturn = null;
+
+  function sheetHTML() {
+    const user = state.user;
+    if (!user) return "";
+    const stock = Number(user.boosters) || 0;
+    return (
+      '<div class="sheet__backdrop" data-sheet-close></div>' +
+      '<div class="sheet__panel" role="dialog" aria-modal="true" aria-label="Plus de pages">' +
+      '<span class="sheet__grab" aria-hidden="true"></span>' +
+      '<div class="sheet__head">' +
+      '<span class="sheet__av" style="--av:' + avatarColor(user.name) + '">' + esc(initial(user.name)) + "</span>" +
+      '<div class="sheet__id"><b>' + esc(user.name) + "</b><span>" + coinsNow() + " tix · " + stock + " booster" + (stock > 1 ? "s" : "") + "</span></div>" +
+      '<button type="button" class="sheet__close" data-sheet-close aria-label="Fermer">' + icon("close") + "</button>" +
+      "</div>" +
+      '<nav class="sheet__links">' +
+      '<a href="#/classement">' + icon("trophy") + "<span>Classement</span>" + icon("arrow") + "</a>" +
+      '<a href="#/cadeau">' + icon("gift") + "<span>Cadeaux</span>" + (Number(user.gifts) ? '<b class="sheet__badge">' + user.gifts + "</b>" : "") + icon("arrow") + "</a>" +
+      '<a href="#/regles">' + icon("book") + "<span>Règles</span>" + icon("arrow") + "</a>" +
+      '<a href="#/compte">' + icon("user") + "<span>Mon compte</span>" + icon("arrow") + "</a>" +
+      (user.admin ? '<a href="#/admin">' + icon("shield") + "<span>Administration</span>" + icon("arrow") + "</a>" : "") +
+      "</nav></div>"
+    );
+  }
+
+  function ensureSheet() {
+    if (navSheet) return navSheet;
+    navSheet = document.createElement("div");
+    navSheet.className = "sheet";
+    navSheet.id = "nav-sheet";
+    navSheet.hidden = true;
+    document.body.appendChild(navSheet);
+    return navSheet;
+  }
+
+  function openSheet() {
+    if (!state.user) return;
+    sheetReturn = document.activeElement;
+    const sheet = ensureSheet();
+    sheet.innerHTML = sheetHTML();
+    sheet.hidden = false;
+    clearTimeout(sheetTimer);
+    void sheet.offsetWidth;
+    sheet.classList.add("is-open");
+    document.body.classList.add("sheet-open");
+    const more = document.querySelector("[data-sheet-open]");
+    if (more) more.setAttribute("aria-expanded", "true");
+    const close = sheet.querySelector(".sheet__close");
+    if (close) close.focus({ preventScroll: true });
+  }
+
+  function closeSheet() {
+    if (!navSheet || navSheet.hidden) return;
+    navSheet.classList.remove("is-open");
+    document.body.classList.remove("sheet-open");
+    const more = document.querySelector("[data-sheet-open]");
+    if (more) more.setAttribute("aria-expanded", "false");
+    clearTimeout(sheetTimer);
+    sheetTimer = setTimeout(() => {
+      if (navSheet) navSheet.hidden = true;
+    }, 260);
+    const back = sheetReturn && sheetReturn.isConnected ? sheetReturn : document.querySelector("[data-sheet-open]");
+    sheetReturn = null;
+    if (back && typeof back.focus === "function") back.focus({ preventScroll: true });
+  }
+
+  function paintChrome() {
+    document.querySelectorAll("[data-auth-link]").forEach((link) => {
+      link.hidden = !state.user;
+    });
+    if (chromeAccount) {
+      if (state.user) {
+        const giftCount = Number(state.user.gifts) || 0;
+        document.body.classList.toggle("has-gift", giftCount > 0);
+        chromeAccount.innerHTML =
+          (giftCount
+            ? '<a class="giftchip" href="#/cadeau" title="' + giftCount + " cadeau" + (giftCount > 1 ? "x" : "") + ' à ouvrir" aria-label="' + giftCount + " cadeau" + (giftCount > 1 ? "x" : "") + ' à ouvrir">' + icon("gift") + "<b>" + giftCount + "</b></a>"
+            : "") +
+          (state.user.admin
+            ? '<a class="adminchip" href="#/admin" title="Administration" aria-label="Administration">' + icon("shield") + "</a>"
+            : "") +
+          '<a class="coinpill" href="#/boutique" title="' + coinsNow() + ' tix · ouvrir la boutique">' +
+          (TCGUI.tix ? TCGUI.tix() : icon("coin")) + "<b>" + coinsNow() + "</b></a>" +
+          '<a class="avatar" href="#/compte" style="--av:' + avatarColor(state.user.name) + '" aria-label="Mon compte : ' + esc(state.user.name) + '">' +
+          "<span>" + esc(initial(state.user.name)) + "</span></a>";
+      } else {
+        document.body.classList.remove("has-gift");
+        chromeAccount.innerHTML = '<a class="btn btn--primary btn--sm" href="#/connexion">Connexion</a>';
+      }
+    }
+    if (state.user) {
+      document.querySelectorAll("[data-user-coins]").forEach((el) => {
+        el.textContent = coinsNow();
+      });
+    }
+    paintBottomNav();
+    setNav(document.body.dataset.route || "home");
+  }
+
+  /* ---------------- cartes ---------------- */
+
+  function openCell(card) {
+    const locked = !!state.user && !isOwned(card.id);
+    return (
+      '<div class="card-cell' + (locked ? " is-locked" : "") + '">' +
+      TCGUI.card(card) +
+      (locked ? '<span class="card-lock">' + icon("lock") + " Dans un booster</span>" : "") +
+      '<button class="card-cell__hit" type="button" data-open-card="' + card.id + '" aria-label="Voir la carte ' + esc(card.name) + '"></button>' +
+      "</div>"
+    );
+  }
+
+  function pickCell(card) {
+    return (
+      '<div class="pick" data-pick-cell="' + card.id + '">' +
+      TCGUI.card(card) +
+      '<span class="pick__mark" hidden></span>' +
+      '<button class="pick__hit" type="button" data-pick="' + card.id + '" aria-pressed="false" aria-label="Choisir ' + esc(card.name) + '"></button>' +
+      "</div>"
+    );
+  }
+
+  function fanHTML(ids, note) {
+    return (
+      '<div class="fan">' +
+      ids
+        .map(
+          (id, index) =>
+            '<div class="fan__item fan__item--' + (index + 1) + '">' +
+            TCGUI.card(TCG_BY_ID[id]) +
+            '<button class="card-cell__hit" type="button" data-open-card="' + id + '" aria-label="Voir la carte ' + esc(TCG_BY_ID[id].name) + '"></button>' +
+            "</div>"
+        )
+        .join("") +
+      "</div>" +
+      '<p class="fan__note">' + note + "</p>"
+    );
+  }
+
+  /* ---------------- accueil visiteur ---------------- */
+
+  function guestHomeView() {
+    const fan = ["blox-fruits", "doors", "piggy"];
+    return (
+      '<section class="hero">' +
+      '<div class="wrap hero__wrap">' +
+      '<div class="hero__copy">' +
+      '<p class="hero__badge"><span class="badge-dot"></span> Comptes · boosters · duels en ligne</p>' +
+      '<h1 class="hero__title"><span class="hero__l1">Blox</span><span class="hero__l2">TCG</span></h1>' +
+      '<p class="hero__lede">Les jeux que tu connais deviennent des cartes. Crée ton compte, reçois six cartes et six boosters, compose ton équipe de trois jeux et défie l\'IA ou un autre joueur.</p>' +
+      '<div class="hero__cta">' +
+      '<a class="btn btn--primary btn--lg" href="#/connexion">' + icon("sparkles") + " Créer mon compte</a>" +
+      '<a class="btn btn--ghost btn--lg" href="#/collection">Explorer les cartes</a>' +
+      "</div>" +
+      '<p class="hero__alt">Déjà un compte ? <a href="#/connexion">Se connecter</a></p>' +
+      '<dl class="hero__facts">' +
+      "<div><dt>Cartes</dt><dd>" + TCG_CARDS.length + "</dd></div>" +
+      "<div><dt>Familles</dt><dd>" + Object.keys(TCG_FAMILIES).length + "</dd></div>" +
+      "<div><dt>Attaques</dt><dd>" + TCG_CARDS.length * 2 + "</dd></div>" +
+      "</dl>" +
+      "</div>" +
+      '<div class="hero__fan">' + fanHTML(fan, "Série Lobby · 26 cartes, 6 familles") + "</div>" +
+      "</div>" +
+      "</section>" +
+      '<div class="strip" aria-label="Quelques jeux présents">' +
+      '<div class="wrap strip__in">' +
+      TCG_CARDS.slice(0, 11).map((card) => "<span>" + card.name + "</span>").join('<i aria-hidden="true"></i>') +
+      '<i aria-hidden="true"></i><span class="strip__more">+ 15 autres</span>' +
+      "</div></div>" +
+      '<section class="how wrap">' +
+      '<div class="sec-head"><div><h2>Un duel en trois temps</h2><p>Deux équipes de trois jeux. Une carte active de chaque côté. Le premier qui met les trois cartes adverses KO gagne.</p></div>' +
+      '<a class="sec-link" href="#/regles">Lire les règles ' + icon("arrow") + "</a></div>" +
+      '<ol class="steps">' +
+      '<li><span class="steps__n steps__n--1">1</span><div><h3>Ouvre des boosters</h3><p>Chaque compte démarre avec six cartes et six boosters. Un nouveau booster arrive chaque heure, jusqu\'à six en réserve.</p></div></li>' +
+      '<li><span class="steps__n steps__n--2">2</span><div><h3>Compose ton équipe</h3><p>Choisis trois jeux parmi les cartes de ta collection. Chaque carte a ses PV, son passif et deux attaques.</p></div></li>' +
+      '<li><span class="steps__n steps__n--3">3</span><div><h3>Défie un joueur</h3><p>Affronte l\'IA pour gagner des tix, ou défie un joueur connecté.</p></div></li>' +
+      "</ol></section>" +
+      '<section class="featured wrap">' +
+      '<div class="sec-head"><div><h2>Trois cartes pour commencer</h2><p>Des attaques simples, un passif solide, et assez de PV pour tenir un tour.</p></div>' +
+      '<a class="sec-link" href="#/collection">Voir les 26 cartes ' + icon("arrow") + "</a></div>" +
+      '<div class="grid grid--three">' + fan.map((id) => openCell(TCG_BY_ID[id])).join("") + "</div>" +
+      "</section>"
+    );
+  }
+
+  /* ---------------- accueil connecté ---------------- */
+
+  function teamFanCards() {
+    if (state.team.length === 3) return state.team.slice();
+    const owned = ownedCards().slice(0, 3).map((card) => card.id);
+    return owned.length ? owned : ["blox-fruits", "doors", "piggy"];
+  }
+
+  function rewardText() {
+    return "+40 tix par victoire solo · +75 par duel gagné";
+  }
+
+  function formatCountdown(ms) {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    if (total <= 0) return "bientôt";
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    if (h > 0) return h + " h " + String(m).padStart(2, "0") + " min";
+    return m + " min " + String(s).padStart(2, "0") + " s";
+  }
+
+  function boosterShelfHTML() {
+    const user = state.user;
+    if (!user) return "";
+    const max = (window.TCGApi && TCGApi.state.maxBoosters) || 6;
+    const stock = Math.min(Math.max(0, Number(user.boosters) || 0), max);
+    const full = stock >= max;
+    const nextIn = Math.max(0, (Number(user.nextBoosterAt) || 0) - Date.now());
+    const dots = Array.from({ length: max }, (_, i) => '<i class="' + (i < stock ? "is-on" : "") + '"></i>').join("");
+    return (
+      '<div class="boostershelf' + (stock ? "" : " is-empty") + '">' +
+      '<div class="boostershelf__head">' +
+      '<div><p class="panel__label">Tes boosters</p><h2>' +
+      (stock ? (stock > 1 ? stock + " boosters prêts" : "1 booster prêt") : "Ta réserve se recharge") +
+      "</h2></div>" +
+      "</div>" +
+      '<div class="boostershelf__body">' +
+      '<button type="button" class="boosterbig' + (stock ? " is-ready" : "") + '" data-pack-buy="lobby"' + (stock ? "" : " disabled") + ' aria-label="' + (stock ? "Ouvrir un booster" : "Aucun booster prêt") + '">' +
+      '<img src="assets/booster-pack.png" alt="" width="440" height="592" decoding="async">' +
+      '<span class="boosterbig__tag">' + (stock ? "Ouvrir" : icon("lock") + " Vide") + "</span>" +
+      "</button>" +
+      '<div class="boostershelf__meta">' +
+      '<p class="boosterdots__label"><b>' + stock + "</b> booster" + (stock > 1 ? "s" : "") + " sur <b>" + max + "</b></p>" +
+      '<div class="boosterdots" role="img" aria-label="' + stock + " boosters prêts sur " + max + '">' + dots + "</div>" +
+      '<p class="boostershelf__hint">' + (full ? "Réserve pleine. Ouvre un booster." : "Un nouveau booster chaque heure.") + "</p>" +
+      "</div></div>" +
+      '<div class="boostershelf__foot">' +
+      '<button type="button" class="btn btn--primary" data-pack-buy="lobby"' + (stock ? "" : " disabled") + ">" +
+      icon("box") + " " + (stock ? "Ouvrir un booster" : "Réserve vide") + "</button>" +
+      '<span class="boostershelf__timer">' + icon("hourglass") +
+      (full ? " Réserve pleine" : " Prochain dans <b data-booster-countdown>" + formatCountdown(nextIn) + "</b>") +
+      "</span></div></div>"
+    );
+  }
+
+  function dashboardView() {
+    const user = state.user;
+    const owned = user.owned.length;
+    const teamNote = state.team.length === 3 ? "Ton équipe · 3 / 3" : "Complète ton équipe";
+    const fanIds = teamFanCards();
+    const missingCards = TCG_CARDS.filter((card) => !isOwned(card.id));
+    const missing = missingCards.slice(0, 3);
+    const teaser = missing.length ? missing : ownedCards().slice(0, 3);
+
+    return (
+      '<section class="hero hero--dash">' +
+      '<div class="wrap hero__wrap">' +
+      '<div class="hero__copy">' +
+      '<p class="hero__badge"><span class="badge-dot"></span> Série Lobby · Saison 1</p>' +
+      '<h1 class="hero__title hero__title--dash"><span class="hero__hello">Salut,</span> ' + esc(user.name) + ".</h1>" +
+      '<p class="hero__lede">Ton équipe est prête. Tes boosters sont juste là : ouvre-en un, complète ta collection et défie un joueur connecté.</p>' +
+      boosterShelfHTML() +
+      '<dl class="hero__facts hero__facts--dash">' +
+      '<div><dt>Tix</dt><dd data-user-coins>' + user.coins + "</dd></div>" +
+      "<div><dt>Cartes</dt><dd>" + owned + " / " + TCG_CARDS.length + "</dd></div>" +
+      "<div><dt>Victoires</dt><dd>" + user.wins + "</dd></div>" +
+      "<div><dt>Duels</dt><dd>" + user.pvpWins + "</dd></div>" +
+      "</dl>" +
+      "</div>" +
+      '<div class="hero__fan">' +
+      fanHTML(fanIds, teamNote + ' · <a href="#/equipe">Modifier</a>') +
+      "</div></div></section>" +
+      '<section class="modes wrap">' +
+      '<div class="sec-head"><div><h2>Choisis ton terrain</h2><p>Un booster gratuit arrive chaque heure. Gagne des tix en combat et complète les 26 cartes.</p></div>' +
+      '<span class="rewardchip">' + (TCGUI.tix ? TCGUI.tix() : icon("coin")) + " " + rewardText() + "</span></div>" +
+      '<div class="modes__grid">' +
+      '<article class="modecard modecard--solo">' +
+      '<div class="modecard__head"><span class="tag tag--blue">' + icon("swords") + ' Solo</span><span class="modecard__stat">' + user.wins + " victoires</span></div>" +
+      "<h2>Combat solo</h2>" +
+      '<p class="modecard__txt">Affronte une IA avec ton équipe. Une victoire rapporte 40 tix, une défaite 12.</p>' +
+      '<div class="modecard__foot"><a class="btn btn--primary" href="#/jouer">Lancer un combat</a><a class="modecard__link" href="#/regles">Comment jouer</a></div>' +
+      "</article>" +
+      '<article class="modecard modecard--online">' +
+      '<div class="modecard__head"><span class="tag tag--pink">' + icon("users") + ' En ligne</span><span class="modecard__stat">' + user.pvpWins + " duels gagnés</span></div>" +
+      "<h2>Duel entre joueurs</h2>" +
+      '<p class="modecard__txt">Défie un joueur connecté. Un clic et le serveur te trouve un adversaire. Chacun joue avec sa collection.</p>' +
+      '<div class="modecard__foot"><a class="btn btn--primary" href="#/jouer">Défier quelqu\'un</a><a class="modecard__link" href="#/classement">Voir le classement</a></div>' +
+      "</article>" +
+      "</div></section>" +
+      '<section class="teaser wrap">' +
+      '<div class="teaser__panel">' +
+      '<div class="teaser__copy"><p class="teaser__k">' + icon("cards") + " Ta collection</p><h2>" + owned + " cartes sur " + TCG_CARDS.length + "</h2>" +
+      '<p>' + (missingCards.length ? "Il te reste " + missingCards.length + " carte" + (missingCards.length > 1 ? "s" : "") + " à trouver dans les boosters." : "Tu as toutes les cartes de la série !") + "</p>" +
+      '<div class="progress"><i style="width:' + Math.round((owned / TCG_CARDS.length) * 100) + '%"></i></div>' +
+      '<a class="btn btn--ghost btn--sm" href="#/collection">Voir ma collection ' + icon("arrow") + "</a></div>" +
+      '<div class="teaser__cards">' + teaser.map((card) => openCell(card)).join("") + "</div>" +
+      "</div></section>" +
+      '<div class="strip" aria-label="Quelques jeux présents"><div class="wrap strip__in">' +
+      TCG_CARDS.slice(0, 9).map((card) => "<span>" + card.name + "</span>").join('<i aria-hidden="true"></i>') +
+      "</div></div>"
+    );
+  }
+
+  /* ---------------- collection ---------------- */
+
+  function filteredCards() {
+    const query = normalize(state.q.trim());
+    return TCG_CARDS.filter((card) => {
+      if (state.ownedFilter === "owned" && !isOwned(card.id)) return false;
+      if (state.ownedFilter === "missing" && isOwned(card.id)) return false;
+      if (state.family !== "all" && card.family !== state.family) return false;
+      if (state.rarity !== "all" && card.rarity !== state.rarity) return false;
+      if (!query) return true;
+      return normalize(card.name + " " + card.tagline + " " + TCG_FAMILIES[card.family].name).indexOf(query) !== -1;
+    }).sort((a, b) => a.no.localeCompare(b.no));
+  }
+
+  function familyChips() {
+    const all = '<button type="button" class="chip' + (state.family === "all" ? " is-on" : "") + '" data-family-filter="all" aria-pressed="' + (state.family === "all") + '">Toutes</button>';
+    return (
+      all +
+      Object.keys(TCG_FAMILIES)
+        .map((key) => {
+          const family = TCG_FAMILIES[key];
+          return (
+            '<button type="button" class="chip chip--dot' + (state.family === key ? " is-on" : "") + '" data-family-filter="' + key + '" aria-pressed="' + (state.family === key) + '" style="--dot:' + family.color + '">' +
+            '<i aria-hidden="true"></i>' + family.name + "</button>"
+          );
+        })
+        .join("")
+    );
+  }
+
+  function rarityChips() {
+    const all = '<button type="button" class="chip' + (state.rarity === "all" ? " is-on" : "") + '" data-rarity-filter="all" aria-pressed="' + (state.rarity === "all") + '">Toutes</button>';
+    return (
+      all +
+      Object.keys(TCG_RARITIES)
+        .map((key) => {
+          const rarity = TCG_RARITIES[key];
+          return (
+            '<button type="button" class="chip chip--dot' + (state.rarity === key ? " is-on" : "") + '" data-rarity-filter="' + key + '" aria-pressed="' + (state.rarity === key) + '" style="--dot:' + rarity.color + '">' +
+            '<i aria-hidden="true"></i>' + rarity.name + "</button>"
+          );
+        })
+        .join("")
+    );
+  }
+
+  function ownedChips() {
+    if (!state.user) return "";
+    const items = [
+      { key: "all", label: "Toutes", count: TCG_CARDS.length },
+      { key: "owned", label: "Possédées", count: state.user.owned.length },
+      { key: "missing", label: "À trouver", count: TCG_CARDS.length - state.user.owned.length }
+    ];
+    return (
+      '<div class="ownedchips" role="group" aria-label="Filtrer par possession">' +
+      items
+        .map(
+          (item) =>
+            '<button type="button" class="chip chip--owned' + (state.ownedFilter === item.key ? " is-on" : "") + '" data-owned-filter="' + item.key + '" aria-pressed="' + (state.ownedFilter === item.key) + '">' +
+            item.label + " <b>" + item.count + "</b></button>"
+        )
+        .join("") +
+      "</div>"
+    );
+  }
+
+  function collectionView() {
+    const owned = state.user ? state.user.owned.length : 0;
+    return (
+      '<header class="page-head wrap">' +
+      '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Cartes</span></p>' +
+      '<div class="page-head__row"><div><h1>Les 26 cartes</h1>' +
+      "<p>" + (state.user
+        ? "Ta collection et le catalogue complet. Les cartes grisées se trouvent dans les boosters."
+        : "Six familles, cinq raretés. Clique sur une carte pour lire son passif et ses attaques complètes.") + "</p></div>" +
+      '<div class="page-head__side">' +
+      (state.user ? '<span class="collection-owned">' + icon("check") + " <b>" + owned + "</b> / " + TCG_CARDS.length + " possédées</span>" : "") +
+      (state.user ? '<a class="btn btn--primary btn--sm" href="#/boosters">' + icon("box") + " Ouvrir un booster</a>" : '<a class="btn btn--primary btn--sm" href="#/connexion">Créer mon compte</a>') +
+      "</div></div></header>" +
+      '<div class="wrap collection">' +
+      (ownedChips() || "") +
+      '<div class="toolbar">' +
+      '<label class="search"><span class="sr-only">Rechercher un jeu</span>' + icon("search") +
+      '<input id="card-search" type="search" placeholder="Rechercher un jeu…" autocomplete="off" value="' + esc(state.q) + '"></label>' +
+      '<div class="filters">' +
+      '<div class="filter" role="group" aria-label="Filtrer par famille"><span class="filter__k">Famille</span><div class="chips">' + familyChips() + "</div></div>" +
+      '<div class="filter" role="group" aria-label="Filtrer par rareté"><span class="filter__k">Rareté</span><div class="chips">' + rarityChips() + "</div></div>" +
+      "</div></div>" +
+      '<div class="grid" id="collection-grid"></div>' +
+      '<div class="empty" id="collection-empty" hidden><p>Aucune carte ne correspond. Essaie un autre mot ou efface les filtres.</p>' +
+      '<button type="button" class="btn btn--ghost btn--sm" data-reset-filters>Effacer les filtres</button></div>' +
+      "</div>"
+    );
+  }
+
+  function paintCollection() {
+    const grid = document.getElementById("collection-grid");
+    if (!grid) return;
+    const list = filteredCards();
+    grid.innerHTML = list.map(openCell).join("");
+    const empty = document.getElementById("collection-empty");
+    if (empty) empty.hidden = list.length > 0;
+    document.querySelectorAll("[data-family-filter]").forEach((button) => {
+      const on = button.dataset.familyFilter === state.family;
+      button.classList.toggle("is-on", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
+    document.querySelectorAll("[data-rarity-filter]").forEach((button) => {
+      const on = button.dataset.rarityFilter === state.rarity;
+      button.classList.toggle("is-on", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
+    document.querySelectorAll("[data-owned-filter]").forEach((button) => {
+      const on = button.dataset.ownedFilter === state.ownedFilter;
+      button.classList.toggle("is-on", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  /* ---------------- équipe ---------------- */
+
+  function slotHTML(id, index) {
+    if (!id) {
+      return (
+        '<div class="slot slot--empty">' +
+        '<span class="slot__n">' + (index + 1) + "</span>" +
+        '<span class="slot__plus">' + icon("plus") + "</span>" +
+        "<span>Choisis un jeu</span>" +
+        "</div>"
+      );
+    }
+    const card = TCG_BY_ID[id];
+    const family = TCG_FAMILIES[card.family];
+    return (
+      '<article class="slot slot--full" style="--tc:' + family.color + ';--tcs:' + family.soft + '">' +
+      '<span class="slot__n">' + (index + 1) + "</span>" +
+      '<span class="slot__art">' + TCG_ART.svg(card) + "</span>" +
+      '<span class="slot__txt"><b>' + card.name + "</b><span>" + family.name + " · " + card.hp + " PV</span></span>" +
+      '<button type="button" class="slot__x" data-team-remove="' + card.id + '" aria-label="Retirer ' + esc(card.name) + '">' + icon("close") + "</button>" +
+      "</article>"
+    );
+  }
+
+  function teamView() {
+    const owned = ownedCards();
+    return (
+      '<header class="page-head wrap">' +
+      '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Équipe</span></p>' +
+      '<div class="page-head__row"><div><h1>Compose ton équipe</h1><p>Choisis trois cartes de ta collection. Ton équipe est enregistrée sur ton compte.</p></div>' +
+      '<span class="count"><b id="team-count">' + state.team.length + " / 3</b> cartes</span></div></header>" +
+      '<div class="wrap team-page">' +
+      '<div class="team__bar"><div class="slots" id="team-slots"></div>' +
+      '<div class="team__actions">' +
+      '<button type="button" class="btn btn--ghost btn--sm" data-team-random>' + icon("dice") + " Équipe aléatoire</button>" +
+      '<button type="button" class="btn btn--primary" data-team-fight disabled>Commencer le combat ' + icon("arrow") + "</button>" +
+      "</div></div>" +
+      '<div class="pool-head"><div><h2>Ta collection · ' + owned.length + " cartes</h2><p>Clique sur une carte possédée pour l'ajouter ou la retirer.</p></div>" +
+      (owned.length < TCG_CARDS.length ? '<a class="sec-link" href="#/boosters">Débloquer des cartes ' + icon("arrow") + "</a>" : "") + "</div>" +
+      (owned.length
+        ? '<div class="grid" id="team-grid">' + owned.map(pickCell).join("") + "</div>"
+        : '<div class="empty"><p>Tu n\'as pas encore de carte.</p><a class="btn btn--primary" href="#/boosters">Ouvrir un booster</a></div>') +
+      "</div>"
+    );
+  }
+
+  function paintTeam() {
+    const slots = document.getElementById("team-slots");
+    if (!slots) return;
+    slots.innerHTML = [0, 1, 2].map((i) => slotHTML(state.team[i], i)).join("");
+    document.querySelectorAll("[data-pick]").forEach((button) => {
+      const id = button.dataset.pick;
+      const card = TCG_BY_ID[id];
+      const index = state.team.indexOf(id);
+      const cell = button.closest(".pick");
+      if (cell) {
+        cell.classList.toggle("is-picked", index >= 0);
+        const mark = cell.querySelector(".pick__mark");
+        if (mark) {
+          mark.hidden = index < 0;
+          mark.textContent = index >= 0 ? String(index + 1) : "";
+        }
+      }
+      button.setAttribute("aria-pressed", String(index >= 0));
+      button.setAttribute("aria-label", (index >= 0 ? "Retirer " : "Choisir ") + card.name);
+    });
+    const count = document.getElementById("team-count");
+    if (count) count.textContent = state.team.length + " / 3";
+    const fight = document.querySelector("[data-team-fight]");
+    if (fight) fight.disabled = state.team.length !== 3;
+  }
+
+  function saveTeam() {
+    if (!state.user) return;
+    clearTimeout(teamSaveTimer);
+    teamSaveTimer = setTimeout(() => {
+      teamSaveTimer = null;
+      if (!state.user || !window.TCGApi) return;
+      const team = state.team.slice();
+      TCGApi.saveTeam(team).catch((error) => toast(error.message || "L'équipe n'a pas pu être enregistrée."));
+    }, 200);
+  }
+
+  function toggleTeam(id) {
+    if (!isOwned(id)) {
+      toast("Cette carte n'est pas encore dans ta collection.");
+      return { locked: true };
+    }
+    const index = state.team.indexOf(id);
+    if (index !== -1) {
+      state.team.splice(index, 1);
+      saveTeam();
+      return { removed: true };
+    }
+    if (state.team.length >= 3) return { full: true };
+    state.team.push(id);
+    saveTeam();
+    return { added: true };
+  }
+
+  function handlePick(id) {
+    const card = TCG_BY_ID[id];
+    if (!card) return;
+    const result = toggleTeam(id);
+    if (result.full) {
+      toast("Ton équipe est complète (3/3). Retire une carte d'abord.");
+      return;
+    }
+    if (result.locked) return;
+    if (document.querySelector(".team-page")) paintTeam();
+    toast(result.added ? card.name + " rejoint ton équipe." : card.name + " retiré de l'équipe.");
+  }
+
+  function randomOwnedTeam(exclude) {
+    const pool = ownedCards().filter((card) => !exclude || exclude.indexOf(card.id) === -1);
+    const copy = pool.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    const picked = (exclude || []).slice();
+    copy.forEach((card) => {
+      if (picked.length < 3) picked.push(card.id);
+    });
+    return picked.slice(0, 3);
+  }
+
+  function ensureTeam() {
+    if (!state.user) {
+      toast("Connecte-toi pour jouer.");
+      return false;
+    }
+    if (state.team.length !== 3) {
+      toast("Choisis trois cartes dans ton équipe.");
+      location.hash = "#/equipe";
+      return false;
+    }
+    return true;
+  }
+
+  function startSolo() {
+    if (!ensureTeam()) return;
+    TCGBattle.start(state.team.slice(), TCGBattle.randomTeam(state.team));
+  }
+
+  /* ---------------- jouer ---------------- */
+
+  function playView() {
+    const user = state.user;
+    const ready = state.team.length === 3;
+    return (
+      '<header class="page-head wrap">' +
+      '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Jouer</span></p>' +
+      '<div class="page-head__row"><div><h1>Combat</h1><p>Ton équipe, un adversaire, et des tix à gagner. Choisis ton mode.</p></div>' +
+      '<div class="page-head__links"><a class="count" href="#/classement">' + icon("trophy") + ' Classement</a><a class="count" href="#/regles">Règles du jeu ' + icon("arrow") + "</a></div></div></header>" +
+      '<div class="wrap play">' +
+      '<div class="play__team"><div class="play__team-head"><p class="panel__label">Ton équipe</p><a class="sec-link" href="#/equipe">Modifier ' + icon("arrow") + "</a></div>" +
+      '<div class="slots" id="play-slots">' + [0, 1, 2].map((i) => slotHTML(state.team[i], i)).join("") + "</div>" +
+      (ready ? "" : '<p class="play__warn">' + icon("lock") + ' Il te manque des cartes dans ton équipe. <a href="#/equipe">Complète-la</a> avant de jouer.</p>') +
+      "</div>" +
+      '<div class="modes__grid modes__grid--play">' +
+      '<article class="modecard modecard--solo">' +
+      '<div class="modecard__head"><span class="tag tag--blue">' + icon("swords") + ' Solo</span><span class="modecard__stat">' + user.wins + " victoires</span></div>" +
+      "<h2>Combat solo</h2>" +
+      '<p class="modecard__txt">Affronte une IA. Une victoire rapporte 40 tix, une défaite 12. Idéal pour tester ton équipe.</p>' +
+      '<ul class="modecard__list"><li>' + icon("bolt") + " 2 points d'énergie au départ</li><li>" + icon("shield") + " Bouclier, brûlure et passifs</li><li>" + icon("trophy") + " +40 tix par victoire</li></ul>" +
+      '<div class="modecard__foot">' +
+      (ready
+        ? '<button type="button" class="btn btn--primary" data-solo-start>' + icon("play") + " Lancer un combat</button>"
+        : '<a class="btn btn--primary" href="#/equipe">Compléter mon équipe</a>') +
+      '<a class="modecard__link" href="#/regles">Comment jouer</a>' +
+      "</div></article>" +
+      '<div id="pvp-panel" class="pvp-slot"></div>' +
+      "</div>" +
+      '<section class="rewards">' +
+      '<div class="reward"><span class="reward__ico reward__ico--blue">' + icon("swords") + "</span><div><b>+40 tix</b><span>Victoire solo</span></div></div>" +
+      '<div class="reward"><span class="reward__ico reward__ico--pink">' + icon("users") + "</span><div><b>+75 tix</b><span>Duel gagné</span></div></div>" +
+      '<div class="reward"><span class="reward__ico reward__ico--yellow">' + icon("box") + "</span><div><b>Doublons</b><span>15 à 400 tix</span></div></div>" +
+      "</section>" +
+      "</div>"
+    );
+  }
+
+  /* ---------------- règles ---------------- */
+
+  function rulesView() {
+    return (
+      '<header class="page-head wrap">' +
+      '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Règles</span></p>' +
+      '<div class="page-head__row"><div><h1>Les règles</h1><p>Un duel de trois cartes contre trois. Simple à lire, assez profond pour ne pas toujours faire la même chose.</p></div></div>' +
+      "</header>" +
+      '<article class="wrap rules">' +
+      '<section class="rule rule--wide"><span class="rule__k">' + icon("trophy") + " Le but</span>" +
+      "<h2>Mets les trois jeux adverses KO</h2>" +
+      "<p>Chaque équipe aligne trois cartes, mais une seule se bat à la fois. Quand une carte tombe à 0 PV, la suivante entre automatiquement. Le premier camp qui n'a plus de carte vivante perd.</p></section>" +
+      '<div class="rules__grid">' +
+      '<section class="rule"><span class="rule__k">' + icon("bolt") + " Énergie</span><h2>2 au départ, 6 au maximum</h2>" +
+      "<p>Tu gagnes 2 points d'énergie au début de chacun de tes tours. L'énergie non dépensée reste. Une attaque coûte entre 1 et 4 points.</p></section>" +
+      '<section class="rule"><span class="rule__k">' + icon("swords") + " Un tour, une action</span><h2>Attaquer, changer ou attendre</h2>" +
+      "<p>Une seule chose par tour. Changer de carte coûte ton action. Attendre donne 1 point d'énergie de plus.</p></section>" +
+      '<section class="rule"><span class="rule__k">' + icon("shield") + " Bouclier</span><h2>Une réserve qui encaisse</h2>" +
+      "<p>Le bouclier absorbe les dégâts avant les PV. Il reste jusqu'à être épuisé. Certaines attaques l'ignorent.</p></section>" +
+      '<section class="rule"><span class="rule__k">' + icon("flame") + " Brûlure</span><h2>Des dégâts qui reviennent</h2>" +
+      "<p>La brûlure touche les PV directement au début des tours de la carte touchée, pendant 2 tours.</p></section>" +
+      '<section class="rule"><span class="rule__k">' + icon("sparkles") + " Passifs</span><h2>Quatre styles de carte</h2>" +
+      "<p><b>Puissance</b> ajoute des dégâts, <b>armure</b> en retire, <b>régénération</b> soigne et <b>bouclier de départ</b> protège dès le premier tour.</p></section>" +
+      '<section class="rule"><span class="rule__k">' + icon("trophy") + " La lave</span><h2>Le terrain se referme</h2>" +
+      "<p>À partir du tour 20, la carte active perd 5 PV au début de son tour. Au tour 30, 10 PV. Au tour 40, 18 PV. Personne ne joue éternellement.</p></section>" +
+      '<section class="rule"><span class="rule__k">' + icon("box") + " Boosters</span><h2>Agrandis ta collection</h2>" +
+      "<p>Chaque booster Lobby donne 10 cartes, dont une rare minimum. Une carte déjà possédée devient des tix : 15, 40, 90, 200 ou 400 selon sa rareté. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
+      '<section class="rule"><span class="rule__k">' + icon("users") + " Duels</span><h2>Défie un joueur en ligne</h2>" +
+      "<p>Appuie sur Défier quelqu'un : le serveur te met face à un autre joueur connecté. Chacun joue avec sa propre équipe. Un duel gagné rapporte 75 tix, un duel perdu 25.</p></section>" +
+      "</div>" +
+      '<section class="rule rule--wide rule--tips"><span class="rule__k">' + icon("bulb") + " Trois conseils</span>" +
+      "<ol class=\"tips\"><li><b>Garde de l'énergie.</b> Une attaque à 4 peut faire plus que deux petites attaques.</li><li><b>Change avant le KO.</b> Une carte à 10 PV ne sert plus à grand-chose.</li><li><b>Regarde le bouclier.</b> Une grosse attaque sans perce-bouclier peut être gaspillée.</li></ol></section>" +
+      "</article>"
+    );
+  }
+
+  /* ---------------- fenêtre de carte ---------------- */
+
+  function modalActionHTML(card) {
+    if (!state.user) {
+      return '<a class="btn btn--primary" href="#/connexion">' + icon("user") + " Créer un compte pour jouer</a>";
+    }
+    if (!isOwned(card.id)) {
+      return (
+        '<p class="detail__locked">' + icon("lock") + " Cette carte n'est pas encore dans ta collection.</p>" +
+        '<a class="btn btn--primary" href="#/boosters">' + icon("box") + " Ouvrir des boosters</a>"
+      );
+    }
+    const index = state.team.indexOf(card.id);
+    if (index !== -1) {
+      return (
+        '<button type="button" class="btn btn--ghost" data-modal-remove="' + card.id + '">' + icon("check") + " Retirer de l'équipe</button>" +
+        '<a class="btn btn--plain" href="#/equipe">Voir mon équipe ' + icon("arrow") + "</a>"
+      );
+    }
+    if (state.team.length < 3) {
+      return '<button type="button" class="btn btn--primary" data-modal-add="' + card.id + '">' + icon("plus") + " Ajouter à mon équipe (" + state.team.length + "/3)</button>";
+    }
+    return (
+      '<button type="button" class="btn" disabled>Équipe complète (3/3)</button>' +
+      '<a class="btn btn--ghost" href="#/equipe">Gérer mon équipe</a>'
+    );
+  }
+
+  function refreshModal() {
+    if (!modalCardId) return;
+    const card = TCG_BY_ID[modalCardId];
+    const actions = modalBody.querySelector(".detail__actions");
+    if (actions && card) actions.innerHTML = modalActionHTML(card);
+  }
+
+  function openCard(id) {
+    const card = TCG_BY_ID[id];
+    if (!card) return;
+    modalCardId = id;
+    modalBody.innerHTML = '<div class="modal__grid"><div class="modal__card">' + TCGUI.card(card) + "</div>" + TCGUI.details(card) + "</div>";
+    refreshModal();
+    dialog.setAttribute("aria-label", card.name + " — détail de la carte");
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function closeCard() {
+    if (dialog.open) dialog.close();
+    modalCardId = null;
+  }
+
+  /* ---------------- routeur ---------------- */
+
+  function setTitle(route) {
+    const titles = {
+      home: "Blox TCG — le TCG des jeux Roblox",
+      connexion: "Connexion — Blox TCG",
+      collection: "Les 26 cartes — Blox TCG",
+      equipe: "Ton équipe — Blox TCG",
+      jouer: "Combat — Blox TCG",
+      boosters: "Boosters — Blox TCG",
+      boutique: "Boutique — Blox TCG",
+      compte: "Mon compte — Blox TCG",
+      combat: "Combat — Blox TCG",
+      classement: "Classement — Blox TCG",
+      cadeau: "Cadeaux — Blox TCG",
+      admin: "Administration — Blox TCG",
+      regles: "Règles — Blox TCG"
+    };
+    document.title = titles[route] || titles.home;
+  }
+
+  function render() {
+    const hash = (location.hash || "#/").replace(/^#\/?/, "");
+    const route = hash.split("/")[0] || "home";
+    closeCard();
+    closeSheet();
+    const routeChanged = route !== lastRoute;
+    lastRoute = route;
+
+    if (!state.user && AUTH_ROUTES[route]) {
+      if (location.hash !== "#/connexion") {
+        toast("Crée un compte pour jouer.");
+        location.hash = "#/connexion";
+        return;
+      }
+    }
+    if (state.user && route === "connexion") {
+      location.hash = "#/";
+      return;
+    }
+    if (route === "combat" && !TCGBattle.hasBattle()) {
+      toast("Lance un combat depuis l'écran Jouer.");
+      location.hash = "#/jouer";
+      return;
+    }
+
+    if (window.TCGAccount && TCGAccount.closePack) TCGAccount.closePack();
+    document.body.dataset.route = route;
+    if (route !== "combat") TCGBattle.leave();
+    if (window.TCGPvP && route !== "jouer") TCGPvP.leave();
+    setTitle(route);
+
+    if (route === "connexion") {
+      main.innerHTML = window.TCGAccount ? TCGAccount.authView(state.authMode) : '<p class="wrap">Connexion indisponible.</p>';
+    } else if (route === "collection") {
+      main.innerHTML = collectionView();
+      paintCollection();
+    } else if (route === "equipe") {
+      main.innerHTML = teamView();
+      paintTeam();
+    } else if (route === "jouer") {
+      main.innerHTML = playView();
+      if (window.TCGPvP) TCGPvP.mount(document.getElementById("pvp-panel"));
+    } else if (route === "boosters") {
+      main.innerHTML = window.TCGAccount ? TCGAccount.boostersView() : '<p class="wrap">Boosters indisponibles.</p>';
+    } else if (route === "boutique") {
+      main.innerHTML = window.TCGAccount && TCGAccount.shopView ? TCGAccount.shopView() : '<p class="wrap">Boutique indisponible.</p>';
+    } else if (route === "compte") {
+      main.innerHTML = window.TCGAccount ? TCGAccount.accountView() : '<p class="wrap">Compte indisponible.</p>';
+    } else if (route === "classement") {
+      main.innerHTML = window.TCGRanking ? TCGRanking.view() : '<p class="wrap">Classement indisponible.</p>';
+      if (window.TCGRanking) TCGRanking.mount();
+    } else if (route === "cadeau") {
+      main.innerHTML = window.TCGGifts ? TCGGifts.view() : '<p class="wrap">Cadeaux indisponibles.</p>';
+      if (window.TCGGifts) TCGGifts.mount();
+    } else if (route === "admin") {
+      main.innerHTML = window.TCGAdmin ? TCGAdmin.view() : '<p class="wrap">Administration indisponible.</p>';
+      if (window.TCGAdmin) TCGAdmin.mount();
+    } else if (route === "regles") {
+      main.innerHTML = rulesView();
+    } else if (route === "combat") {
+      main.innerHTML = '<div class="wrap battle-wrap"><div id="battle-root"></div></div>';
+      TCGBattle.mount();
+    } else {
+      main.innerHTML = state.user ? dashboardView() : guestHomeView();
+    }
+
+    document.body.dataset.route = route;
+    paintChrome();
+    setNav(route);
+    if (routeChanged) {
+      main.classList.remove("page-in");
+      void main.offsetWidth;
+      main.classList.add("page-in");
+    }
+    if (window.TCGTheme) TCGTheme.sync();
+    if (keepScroll) keepScroll = false;
+    else window.scrollTo(0, 0);
+  }
+
+  /* ---------------- interactions ---------------- */
+
+  function handleClick(event) {
+    if (event.target.closest("[data-sheet-open]")) {
+      openSheet();
+      return;
+    }
+    if (event.target.closest("[data-sheet-close]")) {
+      closeSheet();
+      return;
+    }
+    if (event.target.closest("#nav-sheet a")) {
+      closeSheet();
+    }
+    if (event.target.closest("[data-solo-start]")) {
+      startSolo();
+      return;
+    }
+    const open = event.target.closest("[data-open-card]");
+    if (open) {
+      openCard(open.dataset.openCard);
+      return;
+    }
+    const pick = event.target.closest("[data-pick]");
+    if (pick) {
+      handlePick(pick.dataset.pick);
+      return;
+    }
+    const removeSlot = event.target.closest("[data-team-remove]");
+    if (removeSlot) {
+      const result = toggleTeam(removeSlot.dataset.teamRemove);
+      if (result.removed) {
+        paintTeam();
+        toast("Carte retirée de l'équipe.");
+      }
+      return;
+    }
+    if (event.target.closest("[data-team-random]")) {
+      if (!state.user) return;
+      const team = randomOwnedTeam();
+      if (team.length !== 3) {
+        toast("Tu n'as pas assez de cartes pour une équipe complète.");
+        return;
+      }
+      state.team = team;
+      saveTeam();
+      paintTeam();
+      toast("Équipe aléatoire prête.");
+      return;
+    }
+    if (event.target.closest("[data-team-fight]")) {
+      startSolo();
+      return;
+    }
+    const family = event.target.closest("[data-family-filter]");
+    if (family) {
+      state.family = family.dataset.familyFilter;
+      paintCollection();
+      return;
+    }
+    const rarity = event.target.closest("[data-rarity-filter]");
+    if (rarity) {
+      state.rarity = rarity.dataset.rarityFilter;
+      paintCollection();
+      return;
+    }
+    const ownedFilter = event.target.closest("[data-owned-filter]");
+    if (ownedFilter) {
+      state.ownedFilter = ownedFilter.dataset.ownedFilter;
+      paintCollection();
+      return;
+    }
+    if (event.target.closest("[data-reset-filters]")) {
+      state.family = "all";
+      state.rarity = "all";
+      state.ownedFilter = "all";
+      state.q = "";
+      const search = document.getElementById("card-search");
+      if (search) search.value = "";
+      paintCollection();
+    }
+  }
+
+  document.addEventListener("click", handleClick);
+
+  main.addEventListener("input", (event) => {
+    if (event.target.id === "card-search") {
+      state.q = event.target.value;
+      paintCollection();
+    }
+  });
+
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) {
+      closeCard();
+      return;
+    }
+    if (event.target.closest("[data-close-modal]")) {
+      closeCard();
+      return;
+    }
+    const add = event.target.closest("[data-modal-add]");
+    if (add) {
+      const result = toggleTeam(add.dataset.modalAdd);
+      if (result.full) toast("Ton équipe est complète. Retire une carte d'abord.");
+      else if (result.locked) toast("Cette carte n'est pas encore dans ta collection.");
+      else {
+        toast(TCG_BY_ID[add.dataset.modalAdd].name + " rejoint ton équipe.");
+        refreshModal();
+        if (document.querySelector(".team-page")) paintTeam();
+      }
+      return;
+    }
+    const remove = event.target.closest("[data-modal-remove]");
+    if (remove) {
+      toggleTeam(remove.dataset.modalRemove);
+      toast("Retiré de l'équipe.");
+      refreshModal();
+      if (document.querySelector(".team-page")) paintTeam();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Tab" && navSheet && !navSheet.hidden) {
+      const focusables = [...navSheet.querySelectorAll("a[href], button:not([disabled])")];
+      if (focusables.length) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+    if (event.key !== "Escape") return;
+    if (dialog.open) closeCard();
+    else closeSheet();
+  });
+
+  window.addEventListener("tcg:user", (event) => {
+    syncUser(event.detail);
+    paintChrome();
+    if (!state.user) {
+      const route = document.body.dataset.route;
+      if (AUTH_ROUTES[route]) location.hash = "#/";
+    }
+  });
+
+  window.addEventListener("hashchange", render);
+
+  let boosterClock = null;
+  let boosterSyncing = false;
+  let boosterRetryAt = 0;
+
+  function boosterTick() {
+    if (!state.user) return;
+    const max = (window.TCGApi && TCGApi.state.maxBoosters) || 6;
+    const stock = Number(state.user.boosters) || 0;
+    const next = Number(state.user.nextBoosterAt) || 0;
+    const remaining = Math.max(0, next - Date.now());
+    document.querySelectorAll("[data-booster-countdown]").forEach((el) => {
+      el.textContent = formatCountdown(remaining);
+    });
+    if (stock < max && next && remaining <= 0 && !boosterSyncing && Date.now() >= boosterRetryAt && !document.querySelector("dialog[open]") && window.TCGApi && TCGApi.hasToken()) {
+      boosterSyncing = true;
+      boosterRetryAt = Date.now() + 30000;
+      TCGApi.refreshUser()
+        .then(() => {
+          boosterSyncing = false;
+          const route = document.body.dataset.route;
+          if (route === "home" || route === "boosters" || route === "boutique" || route === "compte") {
+            keepScroll = true;
+            render();
+          }
+        })
+        .catch(() => {
+          boosterSyncing = false;
+        });
+    }
+  }
+
+  function startBoosterClock() {
+    if (boosterClock) return;
+    boosterClock = setInterval(boosterTick, 1000);
+  }
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (topbar) topbar.classList.toggle("is-stuck", window.scrollY > 6);
+    },
+    { passive: true }
+  );
+
+  /* ---------------- API publique interne ---------------- */
+
+  function setAuthMode(mode) {
+    state.authMode = mode === "login" ? "login" : "signup";
+    if (document.body.dataset.route === "connexion") render();
+    else location.hash = "#/connexion";
+  }
+
+  window.TCGApp = {
+    state: state,
+    esc: esc,
+    icon: icon,
+    toast: toast,
+    refresh: render,
+    refreshKeepScroll: function () {
+      keepScroll = true;
+      render();
+    },
+    go: function (hash) {
+      if (location.hash === hash) render();
+      else location.hash = hash;
+    },
+    setAuthMode: setAuthMode,
+    user: function () {
+      return state.user;
+    },
+    team: function () {
+      return state.team.slice();
+    },
+    ownedCards: ownedCards,
+    openCard: openCard,
+    avatarColor: avatarColor,
+    formatCountdown: formatCountdown,
+    paintChrome: paintChrome
+  };
+
+  /* ---------------- démarrage ---------------- */
+
+  function boot() {
+    startBoosterClock();
+    if (window.TCGApi && TCGApi.hasToken()) {
+      main.innerHTML = '<div class="boot"><span class="boot__spark"></span><p>Connexion à ton compte…</p></div>';
+      TCGApi.boot()
+        .then(() => render())
+        .catch(() => render());
+    } else {
+      render();
+    }
+    paintChrome();
+  }
+
+  boot();
+})();

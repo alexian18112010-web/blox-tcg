@@ -1,0 +1,958 @@
+/* Blox TCG — serveur local : comptes, boosters, boutique et duels en ligne.
+   Lance-le avec : bun tcg/server.js
+   Il sert le jeu sur http://127.0.0.1:8124/tcg/ et l'API sur /api/*. */
+
+import path from "node:path";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const TCGEngine = require("./engine.js");
+const { TCG_CARDS, TCG_BY_ID, TCG_RARITIES } = require("./data.js");
+
+const ROOT = path.resolve(import.meta.dir);
+const DATA_DIR = path.join(ROOT, ".data");
+const USERS_FILE = path.join(DATA_DIR, "users.json");
+const SESSIONS_FILE = path.join(DATA_DIR, "sessions.json");
+const PORT = Number(process.env.PORT) || 8124;
+const HOST = process.env.HOST || "127.0.0.1";
+
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+const STARTER_CARDS = [
+  "adopt-me",
+  "epic-minigames",
+  "jailbreak",
+  "pet-simulator-99",
+  "natural-disaster",
+  "rainbow-friends"
+];
+const STARTER_TEAM = ["adopt-me", "jailbreak", "rainbow-friends"];
+const START_COINS = 350;
+const REFUNDS = { commune: 15, rare: 40, epique: 90, legendaire: 200, mythique: 400 };
+const RARITY_ORDER = { commune: 1, rare: 2, epique: 3, legendaire: 4, mythique: 5 };
+
+const MAX_BOOSTERS = 6;
+const BOOSTER_INTERVAL = 60 * 60 * 1000;
+const SKIP_COST = 200;
+
+/* Un seul booster : gratuit, six en réserve, un toutes les heures. */
+const PACKS = [
+  {
+    id: "lobby",
+    name: "Booster Lobby",
+    tagline: "Dix cartes, une rare minimum. Un booster gratuit toutes les heures.",
+    count: 10,
+    guarantee: "rare",
+    accent: "#2F4BFF",
+    odds: { commune: 55, rare: 30, epique: 12, legendaire: 2.6, mythique: 0.4 }
+  }
+];
+
+const SOLO_WIN = 40;
+const SOLO_LOSS = 12;
+const PVP_WIN = 75;
+const PVP_LOSS = 25;
+const SOLO_COOLDOWN = 5000;
+
+/* ---------------- stockage ---------------- */
+
+let db = { users: {} };
+let sessions = {};
+let saving = Promise.resolve();
+
+async function ensureFiles() {
+  await Bun.write(path.join(DATA_DIR, ".gitkeep"), "");
+  try {
+    const raw = await Bun.file(USERS_FILE).json();
+    if (raw && raw.users) db = raw;
+  } catch (error) {
+    db = { users: {} };
+  }
+  try {
+    const raw = await Bun.file(SESSIONS_FILE).json();
+    if (raw && typeof raw === "object") sessions = raw;
+  } catch (error) {
+    sessions = {};
+  }
+  for (const token of Object.keys(sessions)) {
+    if (!db.users[sessions[token]]) delete sessions[token];
+  }
+  let migrated = false;
+  for (const account of Object.values(db.users)) {
+    if (typeof account.boosters !== "number") {
+      account.boosters = MAX_BOOSTERS;
+      migrated = true;
+    }
+    if (!Number.isFinite(account.nextBoosterAt)) {
+      account.nextBoosterAt = Date.now() + BOOSTER_INTERVAL;
+      migrated = true;
+    }
+    if ("freePacks" in account) {
+      delete account.freePacks;
+      migrated = true;
+    }
+  }
+  if (migrated) await saveDb();
+}
+
+function saveDb() {
+  const data = JSON.stringify(db);
+  saving = saving.then(() => Bun.write(USERS_FILE, data));
+  return saving;
+}
+
+function saveSessions() {
+  const data = JSON.stringify(sessions);
+  return Bun.write(SESSIONS_FILE, data);
+}
+
+function findByToken(token) {
+  const userId = token ? sessions[token] : null;
+  return userId ? db.users[userId] || null : null;
+}
+
+function findByName(name) {
+  const key = String(name).toLowerCase();
+  return Object.values(db.users).find((user) => user.name.toLowerCase() === key) || null;
+}
+
+const ADMIN_NAME = "kaboubois";
+
+function isAdmin(user) {
+  return !!user && String(user.name).toLowerCase() === ADMIN_NAME;
+}
+
+function adminRow(account) {
+  return {
+    id: account.id,
+    name: account.name,
+    coins: Number(account.coins) || 0,
+    boosters: Math.min(Number(account.boosters) || 0, MAX_BOOSTERS),
+    cards: Array.isArray(account.owned) ? account.owned.length : 0,
+    wins: Number(account.wins) || 0,
+    losses: Number(account.losses) || 0,
+    pvpWins: Number(account.pvpWins) || 0,
+    pvpLosses: Number(account.pvpLosses) || 0,
+    packsOpened: Number(account.packsOpened) || 0,
+    gifts: Array.isArray(account.gifts) ? account.gifts.length : 0,
+    createdAt: account.createdAt
+  };
+}
+
+function addGift(account, tix, boosters, from) {
+  if (!Array.isArray(account.gifts)) account.gifts = [];
+  account.gifts.push({
+    id: crypto.randomUUID(),
+    tix: Math.max(0, Math.trunc(Number(tix) || 0)),
+    boosters: Math.max(0, Math.trunc(Number(boosters) || 0)),
+    from: String(from || "admin"),
+    at: Date.now()
+  });
+}
+
+function publicUser(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    coins: user.coins,
+    owned: user.owned.slice(),
+    team: user.team.slice(),
+    boosters: user.boosters,
+    nextBoosterAt: user.nextBoosterAt,
+    maxBoosters: MAX_BOOSTERS,
+    wins: user.wins,
+    losses: user.losses,
+    pvpWins: user.pvpWins,
+    pvpLosses: user.pvpLosses,
+    packsOpened: user.packsOpened,
+    gifts: Array.isArray(user.gifts) ? user.gifts.length : 0,
+    createdAt: user.createdAt,
+    admin: isAdmin(user)
+  };
+}
+
+function newToken() {
+  return crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
+}
+
+/* ---------------- boosters ---------------- */
+
+function refreshBoosters(user) {
+  const now = Date.now();
+  let changed = false;
+  if (typeof user.boosters !== "number") {
+    user.boosters = MAX_BOOSTERS;
+    changed = true;
+  }
+  if (!Number.isFinite(user.nextBoosterAt)) {
+    user.nextBoosterAt = now + BOOSTER_INTERVAL;
+    changed = true;
+  }
+  if (user.boosters > MAX_BOOSTERS) {
+    user.boosters = MAX_BOOSTERS;
+    changed = true;
+  }
+  while (user.boosters < MAX_BOOSTERS && now >= user.nextBoosterAt) {
+    user.boosters += 1;
+    user.nextBoosterAt += BOOSTER_INTERVAL;
+    changed = true;
+  }
+  return changed;
+}
+
+/* Boutique : 200 tix pour recevoir tout de suite le booster en attente. */
+function skipBoosterWait(user) {
+  refreshBoosters(user);
+  if (user.boosters >= MAX_BOOSTERS) {
+    return { error: "Ta réserve de boosters est déjà pleine." };
+  }
+  if (user.coins < SKIP_COST) {
+    return { error: "Il te faut " + SKIP_COST + " tix pour passer le temps." };
+  }
+  user.coins -= SKIP_COST;
+  user.boosters += 1;
+  user.nextBoosterAt = Date.now() + BOOSTER_INTERVAL;
+  return { ok: true };
+}
+
+function boosterWaitLabel(user) {
+  const wait = Math.max(0, (user.nextBoosterAt || 0) - Date.now());
+  const minutes = Math.max(1, Math.ceil(wait / 60000));
+  return minutes + " min";
+}
+
+function chooseRarity(odds) {
+  const entries = Object.entries(odds).filter(([, chance]) => chance > 0);
+  const total = entries.reduce((sum, [, chance]) => sum + chance, 0);
+  let roll = Math.random() * total;
+  for (const [rarity, chance] of entries) {
+    roll -= chance;
+    if (roll <= 0) return rarity;
+  }
+  return entries[entries.length - 1][0];
+}
+
+function pickCard(rarity, chosen) {
+  let pool = TCG_CARDS.filter((card) => card.rarity === rarity && !chosen.has(card.id));
+  if (!pool.length) pool = TCG_CARDS.filter((card) => card.rarity === rarity);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function rollPack(pack) {
+  const chosen = new Set();
+  const cards = [];
+  for (let i = 0; i < pack.count; i += 1) {
+    const rarity = chooseRarity(pack.odds);
+    const card = pickCard(rarity, chosen);
+    chosen.add(card.id);
+    cards.push(card);
+  }
+  const floor = RARITY_ORDER[pack.guarantee];
+  if (!cards.some((card) => RARITY_ORDER[card.rarity] >= floor)) {
+    const pool = TCG_CARDS.filter((card) => RARITY_ORDER[card.rarity] >= floor);
+    const card = pool[Math.floor(Math.random() * pool.length)];
+    cards[cards.length - 1] = card;
+  }
+  return cards;
+}
+
+function openPack(user, pack) {
+  refreshBoosters(user);
+  if (user.boosters < 1) {
+    return { error: "Ton prochain booster arrive dans " + boosterWaitLabel(user) + "." };
+  }
+
+  const wasFull = user.boosters >= MAX_BOOSTERS;
+  user.boosters -= 1;
+  if (wasFull) user.nextBoosterAt = Date.now() + BOOSTER_INTERVAL;
+
+  const cards = rollPack(pack);
+  const owned = new Set(user.owned);
+  let refunded = 0;
+  const result = cards.map((card) => {
+    const isNew = !owned.has(card.id);
+    let refund = 0;
+    if (isNew) {
+      owned.add(card.id);
+      user.owned.push(card.id);
+    } else {
+      refund = REFUNDS[card.rarity] || 10;
+      refunded += refund;
+      user.coins += refund;
+    }
+    return { id: card.id, isNew, refund };
+  });
+
+  user.packsOpened += 1;
+  return { cards: result, user: publicUser(user), refunded };
+}
+
+function packCatalog() {
+  return PACKS.map((pack) => ({
+    id: pack.id,
+    name: pack.name,
+    tagline: pack.tagline,
+    count: pack.count,
+    guarantee: pack.guarantee,
+    accent: pack.accent,
+    odds: Object.entries(pack.odds).map(([rarity, chance]) => ({
+      rarity,
+      label: TCG_RARITIES[rarity].name,
+      color: TCG_RARITIES[rarity].color,
+      chance
+    }))
+  }));
+}
+
+/* ---------------- duels en ligne ---------------- */
+
+const rooms = new Map();
+const userRoom = new Map();
+const clients = new Map();
+
+function sendTo(userId, message) {
+  const ws = clients.get(userId);
+  if (!ws) return;
+  try {
+    ws.send(JSON.stringify(message));
+  } catch (error) {
+    /* socket fermé */
+  }
+}
+
+function onlineCount() {
+  return clients.size;
+}
+
+function notifyOnline() {
+  const count = onlineCount();
+  for (const ws of clients.values()) {
+    try {
+      ws.send(JSON.stringify({ type: "online", count }));
+    } catch (error) {
+      /* socket fermé */
+    }
+  }
+}
+
+function validTeam(user, team) {
+  if (!Array.isArray(team) || team.length !== 3) return false;
+  if (new Set(team).size !== 3) return false;
+  return team.every((id) => TCG_BY_ID[id] && user.owned.includes(id));
+}
+
+function otherSide(side) {
+  return side === "player" ? "ai" : "player";
+}
+
+function leaveRoom(userId, notify) {
+  const code = userRoom.get(userId);
+  if (!code) return;
+  const room = rooms.get(code);
+  userRoom.delete(userId);
+  if (!room) return;
+  rooms.delete(code);
+  if (room.guestId) {
+    userRoom.delete(room.hostId === userId ? room.guestId : room.hostId);
+    const otherId = room.hostId === userId ? room.guestId : room.hostId;
+    if (otherId) {
+      sendTo(otherId, {
+        type: "pvp:left",
+        message: room.status === "playing" ? "L'adversaire a quitté le duel." : "L'adversaire a annulé la recherche."
+      });
+    }
+  }
+  if (notify) {
+    sendTo(userId, { type: "pvp:left", message: "" });
+  }
+}
+
+function startRoom(room) {
+  const host = db.users[room.hostId];
+  const guest = db.users[room.guestId];
+  if (!host || !guest) {
+    leaveRoom(room.hostId, true);
+    return;
+  }
+  const hostIsPlayer = Math.random() < 0.5;
+  const player = hostIsPlayer ? host : guest;
+  const opponent = hostIsPlayer ? guest : host;
+  const battle = TCGEngine.createBattle(
+    (hostIsPlayer ? room.hostTeam : room.guestTeam).map((id) => TCG_BY_ID[id]),
+    (hostIsPlayer ? room.guestTeam : room.hostTeam).map((id) => TCG_BY_ID[id]),
+    { aiName: opponent.name }
+  );
+  battle.player.name = player.name;
+  battle.ai.name = opponent.name;
+
+  room.status = "playing";
+  room.battle = battle;
+  room.playerId = player.id;
+  room.aiId = opponent.id;
+  room.sides = {};
+  room.sides[player.id] = "player";
+  room.sides[opponent.id] = "ai";
+
+  const base = {
+    type: "pvp:start",
+    code: room.code,
+    state: battle,
+    names: { player: player.name, ai: opponent.name }
+  };
+  sendTo(player.id, { ...base, mySide: "player", opponent: opponent.name });
+  sendTo(opponent.id, { ...base, mySide: "ai", opponent: player.name });
+}
+
+function roomCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    let candidate = "";
+    for (let i = 0; i < 4; i += 1) candidate += alphabet[Math.floor(Math.random() * alphabet.length)];
+    if (!rooms.has(candidate)) return candidate;
+  }
+  return "";
+}
+
+function handlePvpMessage(ws, msg) {
+  const userId = ws.data.userId;
+  const user = db.users[userId];
+  if (!user) return;
+
+  /* Un seul bouton : on rejoint une recherche ouverte, sinon on en ouvre une. */
+  if (msg.type === "pvp:quick") {
+    if (!validTeam(user, msg.team)) {
+      sendTo(userId, { type: "pvp:error", message: "Ton équipe doit contenir trois cartes que tu possèdes." });
+      return;
+    }
+    if (userRoom.has(userId)) {
+      const current = rooms.get(userRoom.get(userId));
+      if (current && current.status === "waiting") {
+        sendTo(userId, { type: "pvp:queue", code: current.code });
+        return;
+      }
+      sendTo(userId, { type: "pvp:error", message: "Tu as déjà un duel en cours." });
+      return;
+    }
+    let waiting = null;
+    for (const candidate of rooms.values()) {
+      if (candidate.quick && candidate.status === "waiting" && candidate.hostId !== userId) {
+        waiting = candidate;
+        break;
+      }
+    }
+    if (waiting) {
+      waiting.guestId = userId;
+      waiting.guestTeam = msg.team.slice();
+      userRoom.set(userId, waiting.code);
+      startRoom(waiting);
+      return;
+    }
+    const code = roomCode();
+    if (!code) {
+      sendTo(userId, { type: "pvp:error", message: "Trop de recherches ouvertes. Réessaie." });
+      return;
+    }
+    const room = {
+      code,
+      hostId: userId,
+      guestId: null,
+      hostTeam: msg.team.slice(),
+      guestTeam: null,
+      status: "waiting",
+      battle: null,
+      createdAt: Date.now(),
+      quick: true
+    };
+    rooms.set(code, room);
+    userRoom.set(userId, code);
+    sendTo(userId, { type: "pvp:queue", code });
+    return;
+  }
+
+  if (msg.type === "pvp:action") {
+    const code = userRoom.get(userId);
+    const room = code ? rooms.get(code) : null;
+    if (!room || room.status !== "playing") {
+      sendTo(userId, { type: "pvp:error", message: "Le duel n'est plus en cours." });
+      return;
+    }
+    const side = room.sides[userId];
+    if (!side) return;
+    if (room.battle.side !== side) {
+      sendTo(userId, { type: "pvp:error", message: "Ce n'est pas ton tour.", state: room.battle });
+      return;
+    }
+    const before = room.battle;
+    const events = TCGEngine.applyAction(before, msg.action);
+    if (!events.length) {
+      sendTo(userId, { type: "pvp:error", message: "Cette action n'est pas possible.", state: before });
+      return;
+    }
+    const battle = room.battle;
+
+    if (!battle.over) {
+      const payload = { type: "pvp:update", state: battle, events, side: battle.side };
+      sendTo(room.hostId, payload);
+      if (room.guestId) sendTo(room.guestId, payload);
+      return;
+    }
+
+    const winnerId = battle.winner === "player" ? room.playerId : room.aiId;
+    const participants = [db.users[room.hostId], room.guestId ? db.users[room.guestId] : null].filter(Boolean);
+    const rewards = {};
+    participants.forEach((participant) => {
+      const won = participant.id === winnerId;
+      const reward = won ? PVP_WIN : PVP_LOSS;
+      participant.coins += reward;
+      if (won) participant.pvpWins += 1;
+      else participant.pvpLosses += 1;
+      rewards[participant.id] = { won, reward };
+    });
+
+    participants.forEach((participant) => {
+      const info = rewards[participant.id];
+      sendTo(participant.id, {
+        type: "pvp:end",
+        code: room.code,
+        state: battle,
+        events,
+        won: info.won,
+        reward: info.reward,
+        user: publicUser(participant),
+        opponent: participant.id === room.hostId ? (db.users[room.guestId] || {}).name : (db.users[room.hostId] || {}).name
+      });
+    });
+
+    userRoom.delete(room.hostId);
+    if (room.guestId) userRoom.delete(room.guestId);
+    rooms.delete(room.code);
+    saveDb();
+    return;
+  }
+
+  if (msg.type === "pvp:leave") {
+    leaveRoom(userId, true);
+    return;
+  }
+}
+
+/* ---------------- HTTP ---------------- */
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".ico": "image/x-icon"
+};
+
+function json(value, status) {
+  return new Response(JSON.stringify(value), {
+    status: status || 200,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store"
+    }
+  });
+}
+
+async function readBody(request) {
+  try {
+    return await request.json();
+  } catch (error) {
+    return null;
+  }
+}
+
+function authUser(request) {
+  const header = request.headers.get("authorization") || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  return { user: findByToken(token), token };
+}
+
+async function handleApi(request, url) {
+  const { user, token } = authUser(request);
+  if (user && refreshBoosters(user)) await saveDb();
+
+  if (request.method === "GET" && url.pathname === "/api/packs") {
+    return json({ packs: packCatalog(), rarity: TCG_RARITIES, maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/signup") {
+    const body = await readBody(request);
+    if (!body) return json({ error: "Requête invalide." }, 400);
+    const name = String(body.name || "").trim();
+    const password = String(body.password || "");
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) {
+      return json({ error: "Le pseudo doit faire 3 à 16 lettres, chiffres ou _" }, 400);
+    }
+    if (password.length < 4 || password.length > 72) {
+      return json({ error: "Le mot de passe doit faire 4 à 72 caractères." }, 400);
+    }
+    if (findByName(name)) return json({ error: "Ce pseudo est déjà pris." }, 409);
+
+    const hash = await Bun.password.hash(password);
+    const account = {
+      id: crypto.randomUUID(),
+      name,
+      password: hash,
+      coins: START_COINS,
+      owned: STARTER_CARDS.slice(),
+      team: STARTER_TEAM.slice(),
+      boosters: MAX_BOOSTERS,
+      nextBoosterAt: Date.now() + BOOSTER_INTERVAL,
+      wins: 0,
+      losses: 0,
+      pvpWins: 0,
+      pvpLosses: 0,
+      packsOpened: 0,
+      createdAt: new Date().toISOString(),
+      lastSoloAt: 0
+    };
+    db.users[account.id] = account;
+    const session = newToken();
+    sessions[session] = account.id;
+    await saveDb();
+    await saveSessions();
+    return json({ token: session, user: publicUser(account) });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/login") {
+    const body = await readBody(request);
+    if (!body) return json({ error: "Requête invalide." }, 400);
+    const account = findByName(String(body.name || "").trim());
+    const password = String(body.password || "");
+    if (!account) return json({ error: "Pseudo ou mot de passe incorrect." }, 401);
+    const valid = await Bun.password.verify(password, account.password);
+    if (!valid) return json({ error: "Pseudo ou mot de passe incorrect." }, 401);
+    if (refreshBoosters(account)) await saveDb();
+    const session = newToken();
+    sessions[session] = account.id;
+    await saveSessions();
+    return json({ token: session, user: publicUser(account) });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/logout") {
+    if (token && sessions[token]) {
+      delete sessions[token];
+      await saveSessions();
+    }
+    return json({ ok: true });
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/me") {
+    if (!user) return json({ error: "Session expirée. Reconnecte-toi." }, 401);
+    return json({ user: publicUser(user), packs: packCatalog(), maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/team") {
+    if (!user) return json({ error: "Connecte-toi pour changer d'équipe." }, 401);
+    const body = await readBody(request);
+    const team = body && Array.isArray(body.team) ? body.team : null;
+    if (!team || team.length !== 3 || new Set(team).size !== 3) {
+      return json({ error: "Une équipe, c'est exactement trois cartes." }, 400);
+    }
+    if (!team.every((id) => TCG_BY_ID[id] && user.owned.includes(id))) {
+      return json({ error: "Tu ne possèdes pas toutes ces cartes." }, 400);
+    }
+    user.team = team.slice();
+    await saveDb();
+    return json({ user: publicUser(user) });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/shop/skip") {
+    if (!user) return json({ error: "Connecte-toi pour utiliser la boutique." }, 401);
+    const result = skipBoosterWait(user);
+    if (result.error) return json({ error: result.error, user: publicUser(user), cost: SKIP_COST }, 400);
+    await saveDb();
+    return json({ user: publicUser(user), cost: SKIP_COST });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/packs/open") {
+    if (!user) return json({ error: "Connecte-toi pour ouvrir un booster." }, 401);
+    const result = openPack(user, PACKS[0]);
+    if (result.error) return json({ error: result.error, user: publicUser(user) }, 400);
+    await saveDb();
+    return json(result);
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/solo") {
+    if (!user) return json({ error: "Connecte-toi pour jouer." }, 401);
+    const body = await readBody(request);
+    if (!body || typeof body.win !== "boolean") return json({ error: "Résultat invalide." }, 400);
+    const now = Date.now();
+    if (now - (user.lastSoloAt || 0) < SOLO_COOLDOWN) {
+      return json({ user: publicUser(user), reward: 0, cooldown: true });
+    }
+    user.lastSoloAt = now;
+    const reward = body.win ? SOLO_WIN : SOLO_LOSS;
+    user.coins += reward;
+    if (body.win) user.wins += 1;
+    else user.losses += 1;
+    await saveDb();
+    return json({ user: publicUser(user), reward });
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/leaderboard") {
+    const top = Object.values(db.users)
+      .sort(
+        (a, b) =>
+          (Number(b.pvpWins) || 0) - (Number(a.pvpWins) || 0) ||
+          (Number(b.wins) || 0) - (Number(a.wins) || 0) ||
+          String(a.name).localeCompare(String(b.name), "fr")
+      )
+      .slice(0, 50)
+      .map((account) => {
+        const row = adminRow(account);
+        delete row.id;
+        delete row.boosters;
+        delete row.packsOpened;
+        delete row.gifts;
+        return row;
+      });
+    return json({ top, online: clients.size, total: Object.keys(db.users).length });
+  }
+
+  /* ---------------- cadeaux ---------------- */
+
+  if (request.method === "GET" && url.pathname === "/api/gifts") {
+    if (!user) return json({ error: "Connecte-toi." }, 401);
+    return json({ gifts: (user.gifts || []).map((gift) => ({ ...gift })) });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/gifts/open") {
+    if (!user) return json({ error: "Connecte-toi." }, 401);
+    const body = await readBody(request);
+    if (!body) return json({ error: "Requête invalide." }, 400);
+    const list = Array.isArray(user.gifts) ? user.gifts : [];
+    const all = body.all === true;
+    const id = String(body.id || "");
+    const targets = all ? list.slice() : list.filter((gift) => gift.id === id);
+    if (!targets.length) return json({ error: "Cadeau introuvable." }, 404);
+    let tix = 0;
+    let boosters = 0;
+    let left = 0;
+    const keep = [];
+    for (const gift of targets) {
+      const giftTix = Number(gift.tix) || 0;
+      const giftBoosters = Number(gift.boosters) || 0;
+      const before = Number(user.boosters) || 0;
+      const add = Math.min(Math.max(0, MAX_BOOSTERS - before), giftBoosters);
+      user.coins = Math.max(0, (Number(user.coins) || 0) + giftTix);
+      user.boosters = before + add;
+      tix += giftTix;
+      boosters += add;
+      const rest = giftBoosters - add;
+      if (rest > 0) {
+        gift.tix = 0;
+        gift.boosters = rest;
+        keep.push(gift);
+        left += rest;
+      }
+    }
+    user.gifts = list.filter((gift) => targets.indexOf(gift) === -1).concat(keep);
+    await saveDb();
+    return json({
+      user: publicUser(user),
+      opened: targets.length - keep.length,
+      granted: { tix, boosters },
+      left,
+      gifts: (user.gifts || []).map((gift) => ({ ...gift }))
+    });
+  }
+
+  /* ---------------- administration (kaboubois uniquement) ---------------- */
+
+  if (request.method === "GET" && url.pathname === "/api/admin") {
+    if (!user) return json({ error: "Connecte-toi." }, 401);
+    if (!isAdmin(user)) return json({ error: "Accès réservé à l'administrateur." }, 403);
+    const users = Object.values(db.users)
+      .map(adminRow)
+      .sort((a, b) => b.coins - a.coins || String(a.name).localeCompare(String(b.name), "fr"));
+    const totals = users.reduce(
+      (acc, row) => {
+        acc.coins += row.coins;
+        acc.cards += row.cards;
+        acc.pvpWins += row.pvpWins;
+        acc.pvpLosses += row.pvpLosses;
+        acc.wins += row.wins;
+        acc.losses += row.losses;
+        return acc;
+      },
+      { coins: 0, cards: 0, pvpWins: 0, pvpLosses: 0, wins: 0, losses: 0 }
+    );
+    totals.players = users.length;
+    totals.maxBoosters = MAX_BOOSTERS;
+    return json({ users, totals, online: clients.size });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/admin/grant") {
+    if (!user) return json({ error: "Connecte-toi." }, 401);
+    if (!isAdmin(user)) return json({ error: "Accès réservé à l'administrateur." }, 403);
+    const body = await readBody(request);
+    if (!body) return json({ error: "Requête invalide." }, 400);
+    const tix = Math.trunc(Number(body.tix) || 0);
+    const boosters = Math.trunc(Number(body.boosters) || 0);
+    if (tix < 0 || boosters < 0) return json({ error: "Indique des nombres positifs." }, 400);
+    if (!tix && !boosters) return json({ error: "Choisis des tix ou des boosters." }, 400);
+    if (tix > 100000) return json({ error: "Maximum 100 000 tix par envoi." }, 400);
+    if (boosters > 100) return json({ error: "Maximum 100 boosters par envoi." }, 400);
+    if (body.all === true) {
+      let count = 0;
+      for (const account of Object.values(db.users)) {
+        addGift(account, tix, boosters, user.name);
+        count += 1;
+      }
+      await saveDb();
+      return json({ all: true, gift: true, count, tix, boosters });
+    }
+    const target = findByName(String(body.name || "").trim());
+    if (!target) return json({ error: "Joueur introuvable." }, 404);
+    addGift(target, tix, boosters, user.name);
+    await saveDb();
+    return json({ gift: true, user: adminRow(target) });
+  }
+
+  return json({ error: "Route inconnue." }, 404);
+}
+
+const TEXT_EXT = { ".html": 1, ".js": 1, ".css": 1, ".svg": 1, ".json": 1 };
+const gzipCache = new Map();
+
+function gzipBody(target, file) {
+  const key = target + ":" + file.lastModified + ":" + file.size;
+  const cached = gzipCache.get(key);
+  if (cached) return cached;
+  let buf;
+  try {
+    buf = Bun.gzipSync(new Uint8Array(fs.readFileSync(target)));
+  } catch {
+    return null;
+  }
+  if (gzipCache.size > 80) gzipCache.clear();
+  gzipCache.set(key, buf);
+  return buf;
+}
+
+function serveStatic(url, request) {
+  if (url.pathname === "/" ) {
+    return Response.redirect("/tcg/", 302);
+  }
+  if (url.pathname === "/tcg") {
+    return Response.redirect("/tcg/", 302);
+  }
+  if (!url.pathname.startsWith("/tcg/")) {
+    return new Response("Introuvable.", { status: 404 });
+  }
+  const relative = decodeURIComponent(url.pathname.slice("/tcg/".length));
+  if (!relative) {
+    const file = Bun.file(path.join(ROOT, "index.html"));
+    return new Response(file, { headers: { "content-type": MIME[".html"], "cache-control": "no-cache" } });
+  }
+  if (relative.startsWith(".") || relative.includes("/.") || relative === "server.js" || relative.endsWith(".json")) {
+    return new Response("Introuvable.", { status: 404 });
+  }
+  const target = path.resolve(ROOT, relative);
+  if (!target.startsWith(ROOT + path.sep)) {
+    return new Response("Introuvable.", { status: 404 });
+  }
+  const file = Bun.file(target);
+  if (!file.size) return new Response("Introuvable.", { status: 404 });
+  const ext = path.extname(target).toLowerCase();
+  const headers = {
+    "content-type": MIME[ext] || "application/octet-stream",
+    "cache-control": TEXT_EXT[ext] ? "no-cache" : "public, max-age=86400",
+    "vary": "accept-encoding",
+    "x-content-type-options": "nosniff"
+  };
+  if (TEXT_EXT[ext] && /\bgzip\b/.test(request.headers.get("accept-encoding") || "")) {
+    const body = gzipBody(target, file);
+    if (body) {
+      headers["content-encoding"] = "gzip";
+      return new Response(body, { headers });
+    }
+  }
+  return new Response(file, { headers });
+}
+
+await ensureFiles();
+
+const server = Bun.serve({
+  hostname: HOST,
+  port: PORT,
+  async fetch(request, serverRef) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/ws") {
+      const token = url.searchParams.get("token") || "";
+      const account = findByToken(token);
+      if (!account) return new Response("Session invalide.", { status: 401 });
+      const upgraded = serverRef.upgrade(request, { data: { userId: account.id, token } });
+      if (upgraded) return;
+      return new Response("Connexion impossible.", { status: 400 });
+    }
+
+    if (url.pathname.startsWith("/api/")) {
+      try {
+        return await handleApi(request, url);
+      } catch (error) {
+        console.error("API error", error);
+        return json({ error: "Erreur du serveur." }, 500);
+      }
+    }
+
+    return serveStatic(url, request);
+  },
+  websocket: {
+    open(ws) {
+      const userId = ws.data.userId;
+      const previous = clients.get(userId);
+      clients.set(userId, ws);
+      if (previous && previous !== ws) {
+        try {
+          previous.close(4000, "Nouvelle connexion");
+        } catch (error) {
+          /* déjà fermée */
+        }
+      }
+      notifyOnline();
+    },
+    message(ws, raw) {
+      let msg = null;
+      try {
+        msg = JSON.parse(String(raw));
+      } catch (error) {
+        return;
+      }
+      if (!msg || typeof msg.type !== "string") return;
+      if (msg.type === "pvp:quick" || msg.type === "pvp:action" || msg.type === "pvp:leave") {
+        handlePvpMessage(ws, msg);
+      }
+    },
+    close(ws) {
+      const userId = ws.data.userId;
+      if (clients.get(userId) === ws) {
+        clients.delete(userId);
+        leaveRoom(userId, false);
+      }
+      notifyOnline();
+    }
+  }
+});
+
+setInterval(() => {
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    if (room.status === "waiting" && now - room.createdAt > 30 * 60 * 1000) {
+      leaveRoom(room.hostId, true);
+    }
+  }
+}, 60 * 1000);
+
+console.log("Blox TCG : http://" + HOST + ":" + PORT + "/tcg/");
+console.log("Comptes : " + Object.keys(db.users).length + " · boosters : " + PACKS.length);
+console.log("Serveur prêt. Ctrl+C pour arrêter.");
