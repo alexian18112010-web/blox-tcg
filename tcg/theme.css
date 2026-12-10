@@ -3,6 +3,8 @@
 /* évite un scroll horizontal pendant le chargement des polices */
 html { overflow-x: hidden; }
 
+html[data-theme="dark"] .sortpick select { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+
 /* ---------------- photos officielles ---------------- */
 
 .game-photo {

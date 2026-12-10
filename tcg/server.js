@@ -41,8 +41,8 @@ const PACKS = [
   {
     id: "lobby",
     name: "Booster Lobby",
-    tagline: "Dix cartes, une rare minimum. Un booster gratuit toutes les heures.",
-    count: 10,
+    tagline: "Six cartes, une rare minimum. Un booster gratuit toutes les heures.",
+    count: 6,
     guarantee: "rare",
     accent: "#2F4BFF",
     odds: { commune: 55, rare: 30, epique: 12, legendaire: 2.6, mythique: 0.4 }

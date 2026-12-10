@@ -1003,6 +1003,37 @@ svg { display: block; }
   flex: none;
 }
 .chip.is-on.chip--dot i { box-shadow: 0 0 0 1px #fff; }
+.toolbar__top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.toolbar__top .search { flex: 1 1 240px; }
+.sortpick { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); font-size: .78rem; font-weight: 700; }
+.sortpick select {
+  padding: 8px 10px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sortpick select:hover { border-color: var(--ink); }
+.collection__count { margin: -12px 0 16px; color: var(--muted); font-size: .8rem; }
+.catalog { display: flex; flex-direction: column; gap: 28px; }
+.cardgroup__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid var(--line-strong);
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+.cardgroup__head span { color: var(--muted); font-family: var(--font-body); font-size: .76rem; font-weight: 600; letter-spacing: 0; }
+
 .empty {
   margin-top: 20px;
   padding: 34px 24px;

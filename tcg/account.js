@@ -219,7 +219,7 @@
         : '<div class="empty"><p>Le booster est indisponible. Recharge la page.</p></div>') +
       '<div class="shop__note">' +
       '<span class="shop__note-ico">' + icon("bulb") + "</span>" +
-      "<div><b>Comment ça marche ?</b><p>Chaque booster Lobby contient 10 cartes, dont une rare minimum. Une carte déjà possédée est transformée en tix : 15, 40, 90, 200 ou 400 selon sa rareté. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil. La boutique permet de passer l'attente d'un booster pour " + skipCost() + " tix.</p></div>" +
+      "<div><b>Comment ça marche ?</b><p>Chaque booster Lobby contient 6 cartes, dont une rare minimum. Une carte déjà possédée est transformée en tix : 15, 40, 90, 200 ou 400 selon sa rareté. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil. La boutique permet de passer l'attente d'un booster pour " + skipCost() + " tix.</p></div>" +
       "</div></div>"
     );
   }

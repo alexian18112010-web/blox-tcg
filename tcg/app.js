@@ -21,6 +21,7 @@
     rarity: "all",
     ownedFilter: "all",
     q: "",
+    sort: "no",
     authMode: "signup"
   };
 
@@ -475,7 +476,63 @@
       if (state.rarity !== "all" && card.rarity !== state.rarity) return false;
       if (!query) return true;
       return normalize(card.name + " " + card.tagline + " " + TCG_FAMILIES[card.family].name).indexOf(query) !== -1;
-    }).sort((a, b) => a.no.localeCompare(b.no));
+    });
+  }
+
+  const RARITY_RANK = {};
+  Object.keys(TCG_RARITIES).forEach((key, index) => { RARITY_RANK[key] = index; });
+  const FAMILY_RANK = {};
+  Object.keys(TCG_FAMILIES).forEach((key, index) => { FAMILY_RANK[key] = index; });
+
+  function sortCards(list) {
+    const byNo = (a, b) => String(a.no).localeCompare(String(b.no));
+    const copy = list.slice();
+    if (state.sort === "name") copy.sort((a, b) => a.name.localeCompare(b.name, "fr") || byNo(a, b));
+    else if (state.sort === "hp") copy.sort((a, b) => b.hp - a.hp || byNo(a, b));
+    else if (state.sort === "rarity") copy.sort((a, b) => RARITY_RANK[a.rarity] - RARITY_RANK[b.rarity] || byNo(a, b));
+    else if (state.sort === "family") copy.sort((a, b) => FAMILY_RANK[a.family] - FAMILY_RANK[b.family] || byNo(a, b));
+    else copy.sort(byNo);
+    return copy;
+  }
+
+  function sortOptions() {
+    const options = [
+      { key: "no", label: "Numéro de carte" },
+      { key: "name", label: "Nom du jeu" },
+      { key: "rarity", label: "Rareté" },
+      { key: "family", label: "Famille" },
+      { key: "hp", label: "Points de vie" }
+    ];
+    return options
+      .map((option) => '<option value="' + option.key + '"' + (state.sort === option.key ? " selected" : "") + ">" + option.label + "</option>")
+      .join("");
+  }
+
+  function groupCards(list) {
+    const groups = [];
+    const keys = state.sort === "family" ? Object.keys(TCG_FAMILIES) : Object.keys(TCG_RARITIES);
+    keys.forEach((key) => {
+      const items = list.filter((card) => (state.sort === "family" ? card.family : card.rarity) === key);
+      if (!items.length) return;
+      const meta = state.sort === "family" ? TCG_FAMILIES[key] : TCG_RARITIES[key];
+      groups.push({ key, name: meta.name, color: meta.color, items });
+    });
+    return groups;
+  }
+
+  function catalogHTML(list) {
+    if (state.sort !== "rarity" && state.sort !== "family") {
+      return '<div class="grid">' + list.map(openCell).join("") + "</div>";
+    }
+    return groupCards(list)
+      .map(
+        (group) =>
+          '<section class="cardgroup" style="--rc:' + group.color + '">' +
+          '<h2 class="cardgroup__head">' + esc(group.name) + " <span>" + group.items.length + " carte" + (group.items.length > 1 ? "s" : "") + "</span></h2>" +
+          '<div class="grid">' + group.items.map(openCell).join("") + "</div>" +
+          "</section>"
+      )
+      .join("");
   }
 
   function familyChips() {
@@ -546,13 +603,17 @@
       '<div class="wrap collection">' +
       (ownedChips() || "") +
       '<div class="toolbar">' +
+      '<div class="toolbar__top">' +
       '<label class="search"><span class="sr-only">Rechercher un jeu</span>' + icon("search") +
       '<input id="card-search" type="search" placeholder="Rechercher un jeu…" autocomplete="off" value="' + esc(state.q) + '"></label>' +
+      '<label class="sortpick"><span>Trier par</span><select id="card-sort">' + sortOptions() + "</select></label>" +
+      "</div>" +
       '<div class="filters">' +
       '<div class="filter" role="group" aria-label="Filtrer par famille"><span class="filter__k">Famille</span><div class="chips">' + familyChips() + "</div></div>" +
       '<div class="filter" role="group" aria-label="Filtrer par rareté"><span class="filter__k">Rareté</span><div class="chips">' + rarityChips() + "</div></div>" +
       "</div></div>" +
-      '<div class="grid" id="collection-grid"></div>' +
+      '<p class="collection__count" id="collection-count" aria-live="polite"></p>' +
+      '<div class="catalog" id="collection-grid"></div>' +
       '<div class="empty" id="collection-empty" hidden><p>Aucune carte ne correspond. Essaie un autre mot ou efface les filtres.</p>' +
       '<button type="button" class="btn btn--ghost btn--sm" data-reset-filters>Effacer les filtres</button></div>' +
       "</div>"
@@ -562,10 +623,17 @@
   function paintCollection() {
     const grid = document.getElementById("collection-grid");
     if (!grid) return;
-    const list = filteredCards();
-    grid.innerHTML = list.map(openCell).join("");
+    const list = sortCards(filteredCards());
+    grid.innerHTML = catalogHTML(list);
     const empty = document.getElementById("collection-empty");
     if (empty) empty.hidden = list.length > 0;
+    const count = document.getElementById("collection-count");
+    if (count) {
+      count.textContent =
+        list.length === TCG_CARDS.length
+          ? TCG_CARDS.length + " cartes"
+          : list.length + " carte" + (list.length > 1 ? "s" : "") + " sur " + TCG_CARDS.length;
+    }
     document.querySelectorAll("[data-family-filter]").forEach((button) => {
       const on = button.dataset.familyFilter === state.family;
       button.classList.toggle("is-on", on);
@@ -794,7 +862,7 @@
       '<section class="rule"><span class="rule__k">' + icon("trophy") + " La lave</span><h2>Le terrain se referme</h2>" +
       "<p>À partir du tour 20, la carte active perd 5 PV au début de son tour. Au tour 30, 10 PV. Au tour 40, 18 PV. Personne ne joue éternellement.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("box") + " Boosters</span><h2>Agrandis ta collection</h2>" +
-      "<p>Chaque booster Lobby donne 10 cartes, dont une rare minimum. Une carte déjà possédée devient des tix : 15, 40, 90, 200 ou 400 selon sa rareté. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
+      "<p>Chaque booster Lobby donne 6 cartes, dont une rare minimum. Une carte déjà possédée devient des tix : 15, 40, 90, 200 ou 400 selon sa rareté. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("users") + " Duels</span><h2>Défie un joueur en ligne</h2>" +
       "<p>Appuie sur Défier quelqu'un : le serveur te met face à un autre joueur connecté. Chacun joue avec sa propre équipe. Un duel gagné rapporte 75 tix, un duel perdu 25.</p></section>" +
       "</div>" +
@@ -1042,6 +1110,13 @@
   main.addEventListener("input", (event) => {
     if (event.target.id === "card-search") {
       state.q = event.target.value;
+      paintCollection();
+    }
+  });
+
+  main.addEventListener("change", (event) => {
+    if (event.target.id === "card-sort") {
+      state.sort = event.target.value;
       paintCollection();
     }
   });
