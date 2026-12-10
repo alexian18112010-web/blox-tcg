@@ -1420,6 +1420,7 @@ a.rank__name:hover { text-decoration: underline; }
 .titlepick:hover:not(:disabled) { border-color: var(--ink); }
 .titlepick.is-on { border-color: var(--ink); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--ink); }
 .titlepick.is-locked { opacity: .55; cursor: not-allowed; }
+.titlepick--staff { border-style: dashed; }
 .titlepick__name { font-family: var(--font-display); font-weight: 800; font-size: .9rem; }
 .titlepick__how { color: var(--muted); font-size: .7rem; }
 .titlepick__tip {

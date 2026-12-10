@@ -34,20 +34,69 @@ const RARITY_ORDER = { commune: 1, rare: 2, epique: 3, legendaire: 4, mythique: 
 
 /* ---------------- titres de profil ---------------- */
 
-function mythicCount(account) {
-  return (Array.isArray(account.owned) ? account.owned : []).filter((id) => TCG_BY_ID[id] && TCG_BY_ID[id].rarity === "mythique").length;
+function cardsOf(account) {
+  return Array.isArray(account.owned) ? account.owned : [];
 }
 
+function rarityCount(account, rarity) {
+  return cardsOf(account).filter((id) => TCG_BY_ID[id] && TCG_BY_ID[id].rarity === rarity).length;
+}
+
+function mythicCount(account) {
+  return rarityCount(account, "mythique");
+}
+
+const STAFF_HOW = "Réservé au staff";
+
 const TITLES = [
+  /* progression de base */
   { id: "rookie", name: "Nouveau joueur", how: "Crée ton compte", test: () => true },
-  { id: "collectionneur", name: "Collectionneur", how: "Possède 50 cartes", test: (a) => (a.owned || []).length >= 50 },
-  { id: "completiste", name: "Complétiste", how: "Possède les " + TCG_CARDS.length + " cartes", test: (a) => (a.owned || []).length >= TCG_CARDS.length },
+  { id: "collectionneur", name: "Collectionneur", how: "Possède 50 cartes", test: (a) => cardsOf(a).length >= 50 },
+  { id: "completiste", name: "Complétiste", how: "Possède les " + TCG_CARDS.length + " cartes", test: (a) => cardsOf(a).length >= TCG_CARDS.length },
   { id: "duelliste", name: "Duelliste", how: "Gagne 10 duels", test: (a) => (Number(a.pvpWins) || 0) >= 10 },
   { id: "gladiateur", name: "Gladiateur", how: "Gagne 25 duels", test: (a) => (Number(a.pvpWins) || 0) >= 25 },
   { id: "veteran", name: "Vétéran", how: "Gagne 50 combats solo", test: (a) => (Number(a.wins) || 0) >= 50 },
   { id: "mytho", name: "Chasseur de mythes", how: "Possède 5 cartes mythiques", test: (a) => mythicCount(a) >= 5 },
   { id: "banquier", name: "Banquier", how: "Garde 2 000 tix", test: (a) => (Number(a.coins) || 0) >= 2000 },
-  { id: "fidele", name: "Fidèle", how: "Ouvre 30 boosters", test: (a) => (Number(a.packsOpened) || 0) >= 30 }
+  { id: "fidele", name: "Fidèle", how: "Ouvre 30 boosters", test: (a) => (Number(a.packsOpened) || 0) >= 30 },
+
+  /* collection */
+  { id: "curieux", name: "Curieux", how: "Possède 10 cartes", test: (a) => cardsOf(a).length >= 10 },
+  { id: "explorateur", name: "Explorateur", how: "Possède 25 cartes", test: (a) => cardsOf(a).length >= 25 },
+  { id: "archiviste", name: "Archiviste", how: "Possède 75 cartes", test: (a) => cardsOf(a).length >= 75 },
+  { id: "centurion", name: "Centurion", how: "Possède 100 cartes", test: (a) => cardsOf(a).length >= 100 },
+  { id: "quasi-complet", name: "Quasi complet", how: "Possède 120 cartes", test: (a) => cardsOf(a).length >= 120 },
+  { id: "chasseur-rares", name: "Chasseur de rares", how: "Possède 20 cartes rares", test: (a) => rarityCount(a, "rare") >= 20 },
+  { id: "collectionneur-epique", name: "Collectionneur épique", how: "Possède 10 cartes épiques", test: (a) => rarityCount(a, "epique") >= 10 },
+  { id: "chasseur-legendes", name: "Chasseur de légendes", how: "Possède 10 cartes légendaires", test: (a) => rarityCount(a, "legendaire") >= 10 },
+  { id: "tueur-mythes", name: "Tueur de mythes", how: "Possède 1 carte mythique", test: (a) => mythicCount(a) >= 1 },
+  { id: "titan", name: "Titan", how: "Possède 10 cartes mythiques", test: (a) => mythicCount(a) >= 10 },
+
+  /* combats */
+  { id: "premier-sang", name: "Premier sang", how: "Gagne 1 duel", test: (a) => (Number(a.pvpWins) || 0) >= 1 },
+  { id: "bretteur", name: "Bretteur", how: "Gagne 5 duels", test: (a) => (Number(a.pvpWins) || 0) >= 5 },
+  { id: "champion", name: "Champion", how: "Gagne 50 duels", test: (a) => (Number(a.pvpWins) || 0) >= 50 },
+  { id: "invaincu", name: "Invaincu", how: "Gagne 10 duels sans en perdre un", test: (a) => (Number(a.pvpWins) || 0) >= 10 && (Number(a.pvpLosses) || 0) === 0 },
+  { id: "combattant", name: "Combattant", how: "Gagne 10 combats solo", test: (a) => (Number(a.wins) || 0) >= 10 },
+  { id: "soldat", name: "Soldat", how: "Gagne 25 combats solo", test: (a) => (Number(a.wins) || 0) >= 25 },
+  { id: "marathonien", name: "Marathonien", how: "Termine 200 combats solo", test: (a) => (Number(a.wins) || 0) + (Number(a.losses) || 0) >= 200 },
+
+  /* économie et boosters */
+  { id: "econome", name: "Économe", how: "Garde 500 tix", test: (a) => (Number(a.coins) || 0) >= 500 },
+  { id: "fortune", name: "Fortuné", how: "Garde 5 000 tix", test: (a) => (Number(a.coins) || 0) >= 5000 },
+  { id: "magnat", name: "Magnat", how: "Garde 10 000 tix", test: (a) => (Number(a.coins) || 0) >= 10000 },
+  { id: "ouvreur", name: "Ouvreur", how: "Ouvre 1 booster", test: (a) => (Number(a.packsOpened) || 0) >= 1 },
+  { id: "habitue", name: "Habitué", how: "Ouvre 10 boosters", test: (a) => (Number(a.packsOpened) || 0) >= 10 },
+  { id: "accro", name: "Accro aux boosters", how: "Ouvre 50 boosters", test: (a) => (Number(a.packsOpened) || 0) >= 50 },
+  { id: "reserve-pleine", name: "Réserve pleine", how: "Garde 6 boosters prêts", test: (a) => (Number(a.boosters) || 0) >= MAX_BOOSTERS },
+  { id: "fidele-lobby", name: "Vétéran du lobby", how: "Compte créé depuis 7 jours", test: (a) => Date.now() - new Date(a.createdAt).getTime() >= 7 * 24 * 60 * 60 * 1000 },
+
+  /* staff */
+  { id: "staff", name: "Staff", how: STAFF_HOW, staff: true, test: (a) => isAdmin(a) },
+  { id: "moderateur", name: "Modérateur", how: STAFF_HOW, staff: true, test: (a) => isAdmin(a) },
+  { id: "admin", name: "Admin", how: STAFF_HOW, staff: true, test: (a) => isAdmin(a) },
+  { id: "fondateur", name: "Fondateur", how: STAFF_HOW, staff: true, test: (a) => isAdmin(a) },
+  { id: "architecte", name: "Architecte", how: STAFF_HOW, staff: true, test: (a) => isAdmin(a) }
 ];
 
 function titleInfo(id) {
@@ -66,7 +115,7 @@ function titleLabel(account) {
 }
 
 function titleList(account) {
-  return TITLES.map((title) => ({ id: title.id, name: title.name, how: title.how, unlocked: !!account && title.test(account) }));
+  return TITLES.map((title) => ({ id: title.id, name: title.name, how: title.how, staff: !!title.staff, unlocked: !!account && title.test(account) }));
 }
 
 function rankedUsers() {

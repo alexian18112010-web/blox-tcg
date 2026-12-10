@@ -488,7 +488,7 @@
         .map((title) => {
           const on = current.title === title.id;
           return (
-            '<button type="button" class="titlepick' + (on ? " is-on" : "") + (title.unlocked ? "" : " is-locked") + '" data-title-pick="' + title.id + '" aria-pressed="' + on + '"' +
+            '<button type="button" class="titlepick' + (on ? " is-on" : "") + (title.unlocked ? "" : " is-locked") + (title.staff ? " titlepick--staff" : "") + '" data-title-pick="' + title.id + '" aria-pressed="' + on + '"' +
             (title.unlocked ? "" : " disabled") + ' title="' + esc(title.how) + '">' +
             '<span class="titlepick__name">' + esc(title.name) + "</span>" +
             '<span class="titlepick__how">' + (title.unlocked ? (on ? "Titre affiché" : "Débloqué") : esc(title.how)) + "</span>" +
