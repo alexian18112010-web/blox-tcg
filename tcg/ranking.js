@@ -87,7 +87,7 @@
           '<td><span class="rank__who"><span class="rank__av" style="--av:' + color(entry.name) + '">' + esc(initial(entry.name)) + "</span><b class=\"rank__name\">" + esc(entry.name) + "</b>" + (me ? '<span class="rank__me">toi</span>' : "") + "</span></td>" +
           '<td><b class="rank__num">' + num(entry.pvpWins) + '</b><small class="rank__small">' + pvpLosses + " perdu" + (pvpLosses > 1 ? "s" : "") + "</small></td>" +
           '<td><b class="rank__num">' + num(entry.wins) + '</b><small class="rank__small">' + losses + " défaite" + (losses > 1 ? "s" : "") + "</small></td>" +
-          '<td class="rank__wide">' + num(entry.cards) + " / 26</td>" +
+          '<td class="rank__wide">' + num(entry.cards) + " / " + TCG_SET.total + "</td>" +
           '<td class="rank__wide">' + num(entry.coins) + "</td>" +
           "</tr>"
         );

@@ -511,7 +511,7 @@
       '<section class="account__panel">' +
       '<div class="account__panel-head"><div><p class="panel__label">Progression</p><h2>Collection</h2></div><span class="count">' + owned + " / " + TCG_CARDS.length + "</span></div>" +
       '<div class="progress"><i style="width:' + Math.round((owned / TCG_CARDS.length) * 100) + '%"></i></div>' +
-      '<p class="account__note">' + (owned < TCG_CARDS.length ? "Ouvre des boosters pour trouver les " + (TCG_CARDS.length - owned) + " cartes manquantes." : "Tu possèdes les 26 cartes de la Série Lobby. Bien joué !") + "</p>" +
+      '<p class="account__note">' + (owned < TCG_CARDS.length ? "Ouvre des boosters pour trouver les " + (TCG_CARDS.length - owned) + " cartes manquantes." : "Tu possèdes les " + TCG_CARDS.length + " cartes de la Série Lobby. Bien joué !") + "</p>" +
       '<div class="account__actions"><a class="btn btn--primary" href="#/boosters">' + icon("box") + " Ouvrir un booster</a>" +
       '<a class="btn btn--ghost" href="#/collection">Voir ma collection</a>' +
       '<a class="btn btn--ghost" href="#/jouer">' + icon("swords") + " Combat</a>" +

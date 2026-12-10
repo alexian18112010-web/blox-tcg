@@ -85,7 +85,7 @@
           "</span></td>" +
           '<td><b class="rank__num">' + num(row.coins) + "</b></td>" +
           '<td><span class="admin__stock"><b>' + num(row.boosters) + "</b><small>/ " + num(maxBoosters) + "</small></span></td>" +
-          '<td class="admin__wide">' + num(row.cards) + " / 26</td>" +
+          '<td class="admin__wide">' + num(row.cards) + " / " + TCG_SET.total + "</td>" +
           '<td class="admin__wide">' + num(row.wins) + " - " + num(row.losses) + "</td>" +
           "<td>" + num(row.pvpWins) + " - " + num(row.pvpLosses) + "</td>" +
           '<td class="admin__action"><button type="button" class="btn btn--ghost btn--sm" data-admin-pick="' + esc(row.name) + '">' + icon("plus") + " Donner</button></td>" +

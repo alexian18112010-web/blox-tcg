@@ -63,7 +63,9 @@ const TCG_RARITIES = {
 
 const TCG_SET = { code: "RA-01", name: "Série Lobby", total: 26 };
 
-const TCG_CARDS = [
+/* Les 26 cartes écrites à la main. Les cartes des jeux récents viennent de
+   cards-web.js, généré par tcg/tools/make-cards.mjs depuis l'API de Roblox. */
+const TCG_LOBBY_CARDS = [
   {
     no: "001",
     id: "adopt-me",
@@ -481,6 +483,13 @@ const TCG_CARDS = [
     art: { scene: "lab", bg: ["#CFFAFE", "#4DD0E1"], accent: "#0891B2", skin: "#F3C29B", shirt: "#22D3EE", pants: "#164E63", hair: "#F59E0B", hat: "helmet", prop: "pet", face: "grin" }
   }
 ];
+
+const TCG_WEB_CARDS = (typeof module === "object" && typeof require === "function")
+  ? require("./cards-web.js").TCG_WEB_CARDS
+  : (typeof globalThis !== "undefined" && globalThis.TCG_WEB_CARDS) || [];
+
+const TCG_CARDS = TCG_LOBBY_CARDS.concat(TCG_WEB_CARDS);
+TCG_SET.total = TCG_CARDS.length;
 
 const TCG_BY_ID = Object.fromEntries(TCG_CARDS.map((card) => [card.id, card]));
 

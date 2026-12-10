@@ -328,7 +328,7 @@
       "<div><dt>Attaques</dt><dd>" + TCG_CARDS.length * 2 + "</dd></div>" +
       "</dl>" +
       "</div>" +
-      '<div class="hero__fan">' + fanHTML(fan, "Série Lobby · 26 cartes, 6 familles") + "</div>" +
+      '<div class="hero__fan">' + fanHTML(fan, "Série Lobby · " + TCG_CARDS.length + " cartes, 6 familles") + "</div>" +
       "</div>" +
       "</section>" +
       '<div class="strip" aria-label="Quelques jeux présents">' +
@@ -346,7 +346,7 @@
       "</ol></section>" +
       '<section class="featured wrap">' +
       '<div class="sec-head"><div><h2>Trois cartes pour commencer</h2><p>Des attaques simples, un passif solide, et assez de PV pour tenir un tour.</p></div>' +
-      '<a class="sec-link" href="#/collection">Voir les 26 cartes ' + icon("arrow") + "</a></div>" +
+      '<a class="sec-link" href="#/collection">Voir les ' + TCG_CARDS.length + ' cartes ' + icon("arrow") + "</a></div>" +
       '<div class="grid grid--three">' + fan.map((id) => openCell(TCG_BY_ID[id])).join("") + "</div>" +
       "</section>"
     );
@@ -436,7 +436,7 @@
       fanHTML(fanIds, teamNote + ' · <a href="#/equipe">Modifier</a>') +
       "</div></div></section>" +
       '<section class="modes wrap">' +
-      '<div class="sec-head"><div><h2>Choisis ton terrain</h2><p>Un booster gratuit arrive chaque heure. Gagne des tix en combat et complète les 26 cartes.</p></div>' +
+      '<div class="sec-head"><div><h2>Choisis ton terrain</h2><p>Un booster gratuit arrive chaque heure. Gagne des tix en combat et complète les ' + TCG_CARDS.length + ' cartes.</p></div>' +
       '<span class="rewardchip">' + (TCGUI.tix ? TCGUI.tix() : icon("coin")) + " " + rewardText() + "</span></div>" +
       '<div class="modes__grid">' +
       '<article class="modecard modecard--solo">' +
@@ -537,7 +537,7 @@
     return (
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Cartes</span></p>' +
-      '<div class="page-head__row"><div><h1>Les 26 cartes</h1>' +
+      '<div class="page-head__row"><div><h1>Les ' + TCG_CARDS.length + ' cartes</h1>' +
       "<p>" + (state.user
         ? "Ta collection et le catalogue complet. Les cartes grisées se trouvent dans les boosters."
         : "Six familles, cinq raretés. Clique sur une carte pour lire son passif et ses attaques complètes.") + "</p></div>" +
@@ -862,7 +862,7 @@
     const titles = {
       home: "Blox TCG — le TCG des jeux Roblox",
       connexion: "Connexion — Blox TCG",
-      collection: "Les 26 cartes — Blox TCG",
+      collection: "Les " + TCG_CARDS.length + " cartes — Blox TCG",
       equipe: "Ton équipe — Blox TCG",
       jouer: "Combat — Blox TCG",
       boosters: "Boosters — Blox TCG",
