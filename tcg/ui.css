@@ -795,7 +795,7 @@ body.sheet-open { overflow: hidden; }
 .packgrid--mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .minicard { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--rc); border-radius: 12px; background: #fff; }
 .minicard__art { display: block; aspect-ratio: 1 / 1; background: var(--paper); }
-.minicard__art svg { display: block; width: 100%; height: 100%; }
+.minicard__art svg, .minicard__art .game-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
 .minicard__name { padding: 5px 6px 0; font-family: var(--font-display); font-weight: 800; font-size: .66rem; line-height: 1.1; }
 .minicard__rar { padding: 2px 6px 6px; color: var(--muted); font-family: var(--font-mono); font-size: .52rem; text-transform: uppercase; letter-spacing: .04em; }
 .minicard__flag { position: absolute; z-index: 2; top: 4px; right: 4px; padding: 2px 5px; border: 1.5px solid var(--ink); border-radius: 999px; font-family: var(--font-display); font-weight: 800; font-size: .5rem; }

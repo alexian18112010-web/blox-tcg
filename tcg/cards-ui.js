@@ -66,9 +66,7 @@
       '<span class="card__rar"><i></i>' + rarity.name + "</span>" +
       "</div>" +
       '<div class="card__art">' +
-      (cardData.shot
-        ? '<img class="game-photo" src="' + cardData.shot + '" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-card-id="' + cardData.id + '">'
-        : TCG_ART.svg(cardData)) +
+      TCG_ART.svg(cardData) +
       '<span class="card__no">#' + cardData.no + "</span>" +
       (statuses ? '<div class="card__status">' + statuses + "</div>" : "") +
       "</div>" +

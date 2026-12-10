@@ -678,9 +678,9 @@
       return PHOTOS[card.id] || "";
     },
     svg(card) {
-      const src = window.TCG_ART.photo(card);
-      if (src) {
-        return '<img class="game-photo" src="' + src + '" alt="" aria-hidden="true" loading="lazy" decoding="async" data-card-id="' + card.id + '">';
+      const shot = card.shot || window.TCG_ART.photo(card);
+      if (shot) {
+        return '<img class="game-photo" src="' + shot + '" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-card-id="' + card.id + '">';
       }
       if (!cache.has(card.id)) cache.set(card.id, build(card));
       return cache.get(card.id);
