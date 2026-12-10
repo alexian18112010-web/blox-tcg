@@ -55,7 +55,6 @@
     return (
       '<div class="wrap auth">' +
       '<section class="auth__pitch">' +
-      '<p class="hero__badge"><span class="badge-dot"></span> Comptes · boosters · duels en ligne</p>' +
       "<h1>Entre dans<br><em>l'arène.</em></h1>" +
       "<p class=\"auth__lede\">Crée ton compte, reçois six cartes et six boosters, puis compose ton équipe de trois jeux. Gagne des tix et défie d'autres joueurs.</p>" +
       '<ul class="auth__list">' +
@@ -85,7 +84,7 @@
       '<label class="field"><span>Mot de passe</span><input name="password" type="password" required minlength="4" maxlength="72" autocomplete="' + (signup ? "new-password" : "current-password") + '" placeholder="4 caractères minimum"></label>' +
       '<p class="auth__error" data-auth-error hidden></p>' +
       '<button type="submit" class="btn btn--primary btn--lg auth__submit" data-auth-submit>' +
-      (signup ? icon("sparkles") + " Créer mon compte" : icon("arrow") + " Se connecter") +
+      (signup ? "Créer mon compte" : "Se connecter") +
       "</button>" +
       "</form>" +
       '<p class="auth__switch">' +

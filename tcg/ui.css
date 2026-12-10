@@ -391,7 +391,7 @@ body.sheet-open { overflow: hidden; }
   box-shadow: 0 5px 0 rgba(21, 29, 51, .14);
 }
 .teaser__copy { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.teaser__k { display: flex; align-items: center; gap: 7px; color: var(--blue); font-family: var(--font-mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; }
+.teaser__k { display: flex; align-items: center; gap: 7px; color: var(--blue); font-size: .78rem; font-weight: 600; }
 .teaser__copy h2 { font-family: var(--font-display); font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1; letter-spacing: -.04em; }
 .teaser__copy p { color: var(--ink-2); font-size: .88rem; }
 .teaser__copy .progress { width: 100%; max-width: 320px; margin: 4px 0 8px; }
@@ -517,7 +517,7 @@ body.sheet-open { overflow: hidden; }
   background: #fbfcff;
   text-align: center;
 }
-.pvp__wait-k { font-family: var(--font-mono); font-size: .64rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.pvp__wait-k { font-size: .72rem; color: var(--muted); }
 .pvp__wait-txt { max-width: 30ch; color: var(--ink-2); font-size: .78rem; line-height: 1.45; }
 .pvp__wait-row { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .72rem; }
 .pvp__spinner { width: 13px; height: 13px; border: 2px solid var(--line-strong); border-top-color: var(--blue); border-radius: 50%; animation: uiSpin .8s linear infinite; }
@@ -693,7 +693,7 @@ body.sheet-open { overflow: hidden; }
 /* révélation carte par carte */
 .reveal { display: flex; flex-direction: column; gap: 10px; padding: 2px 0; }
 .reveal__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 46px; }
-.reveal__k { font-family: var(--font-mono); font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.reveal__k { font-size: .74rem; color: var(--muted); }
 .reveal__count { font-family: var(--font-mono); font-size: .72rem; color: var(--ink-2); }
 .reveal__stage {
   position: relative;
@@ -763,7 +763,7 @@ body.sheet-open { overflow: hidden; }
 .reveal__coins .tixlogo { height: 15px; }
 
 .packopened { padding: 8px 2px 6px; }
-.packopened__k { font-family: var(--font-mono); font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.packopened__k { font-size: .74rem; color: var(--muted); }
 .packopened h2 { margin-top: 3px; font-family: var(--font-display); font-size: clamp(1.5rem, 2.8vw, 2.1rem); letter-spacing: -.04em; }
 .packopened__sub { margin-top: 3px; color: var(--ink-2); font-size: .86rem; }
 .packgrid--cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(188px, 1fr)); gap: 20px; margin-top: 18px; }
@@ -797,7 +797,7 @@ body.sheet-open { overflow: hidden; }
 .minicard__art { display: block; aspect-ratio: 1 / 1; background: var(--paper); }
 .minicard__art svg, .minicard__art .game-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
 .minicard__name { padding: 5px 6px 0; font-family: var(--font-display); font-weight: 800; font-size: .66rem; line-height: 1.1; }
-.minicard__rar { padding: 2px 6px 6px; color: var(--muted); font-family: var(--font-mono); font-size: .52rem; text-transform: uppercase; letter-spacing: .04em; }
+.minicard__rar { padding: 2px 6px 6px; color: var(--muted); font-size: .58rem; }
 .minicard__flag { position: absolute; z-index: 2; top: 4px; right: 4px; padding: 2px 5px; border: 1.5px solid var(--ink); border-radius: 999px; font-family: var(--font-display); font-weight: 800; font-size: .5rem; }
 .minicard__flag.is-new { background: var(--lime); color: var(--ink); }
 .minicard__flag.is-dup { background: var(--yellow); color: var(--ink); }
@@ -925,7 +925,7 @@ body.sheet-open { overflow: hidden; }
 .auth__sub { color: var(--muted); font-size: .82rem; }
 .auth__form { display: flex; flex-direction: column; gap: 11px; margin-top: 5px; }
 .field { display: flex; flex-direction: column; gap: 5px; }
-.field > span { font-family: var(--font-mono); font-size: .64rem; color: var(--ink-2); text-transform: uppercase; letter-spacing: .05em; }
+.field > span { font-size: .72rem; color: var(--muted); font-weight: 600; }
 .field input {
   width: 100%;
   height: 42px;
@@ -963,7 +963,7 @@ body.sheet-open { overflow: hidden; }
 .boot { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 120px 20px; color: var(--muted); }
 .boot__spark { width: 34px; height: 34px; border: 3px solid var(--line-strong); border-top-color: var(--blue); border-radius: 50%; animation: uiSpin .9s linear infinite; }
 .battle-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 70px 20px; text-align: center; }
-.battle-empty__k { font-family: var(--font-mono); font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.battle-empty__k { font-size: .74rem; color: var(--muted); }
 .battle-empty h2 { font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2.2rem); letter-spacing: -.04em; }
 .result__reward { margin-top: 10px; font-family: var(--font-mono); font-size: .72rem; color: var(--ink-2); background: #fff7d6; border: 1px solid #e7c65a; border-radius: 999px; padding: 5px 12px; display: inline-block; }
 
@@ -1056,11 +1056,8 @@ body.sheet-open { overflow: hidden; }
   text-align: left;
   border-bottom: 1.5px solid var(--line-strong);
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: .62rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: .07em;
+  font-size: .66rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 .rank__table td { padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: .86rem; vertical-align: middle; white-space: nowrap; }
@@ -1102,10 +1099,8 @@ body.sheet-open { overflow: hidden; }
   border-radius: 999px;
   background: var(--blue);
   color: #fff;
-  font-family: var(--font-mono);
-  font-size: .56rem;
-  text-transform: uppercase;
-  letter-spacing: .06em;
+  font-size: .6rem;
+  font-weight: 600;
 }
 .rank__num { font-family: var(--font-display); font-size: .95rem; }
 .rank__small { display: block; margin-top: 1px; color: var(--muted); font-size: .68rem; }
@@ -1238,11 +1233,8 @@ body.sheet-open { overflow: hidden; }
   text-align: left;
   border-bottom: 1.5px solid var(--line-strong);
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: .6rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: .07em;
+  font-size: .66rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 .admin__table td { padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: .84rem; vertical-align: middle; white-space: nowrap; }

@@ -314,11 +314,10 @@
       '<section class="hero">' +
       '<div class="wrap hero__wrap">' +
       '<div class="hero__copy">' +
-      '<p class="hero__badge"><span class="badge-dot"></span> Comptes · boosters · duels en ligne</p>' +
       '<h1 class="hero__title"><span class="hero__l1">Blox</span><span class="hero__l2">TCG</span></h1>' +
       '<p class="hero__lede">Les jeux que tu connais deviennent des cartes. Crée ton compte, reçois six cartes et six boosters, compose ton équipe de trois jeux et défie l\'IA ou un autre joueur.</p>' +
       '<div class="hero__cta">' +
-      '<a class="btn btn--primary btn--lg" href="#/connexion">' + icon("sparkles") + " Créer mon compte</a>" +
+      '<a class="btn btn--primary btn--lg" href="#/connexion">Créer mon compte</a>' +
       '<a class="btn btn--ghost btn--lg" href="#/collection">Explorer les cartes</a>' +
       "</div>" +
       '<p class="hero__alt">Déjà un compte ? <a href="#/connexion">Se connecter</a></p>' +
@@ -421,7 +420,6 @@
       '<section class="hero hero--dash">' +
       '<div class="wrap hero__wrap">' +
       '<div class="hero__copy">' +
-      '<p class="hero__badge"><span class="badge-dot"></span> Série Lobby · Saison 1</p>' +
       '<h1 class="hero__title hero__title--dash"><span class="hero__hello">Salut,</span> ' + esc(user.name) + ".</h1>" +
       '<p class="hero__lede">Ton équipe est prête. Tes boosters sont juste là : ouvre-en un, complète ta collection et défie un joueur connecté.</p>' +
       boosterShelfHTML() +

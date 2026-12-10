@@ -576,7 +576,7 @@ html[data-theme="dark"] .rules .rule {
   box-shadow: 0 4px 0 #050912;
 }
 html[data-theme="dark"] .rule--tips { background: #1a1810; }
-html[data-theme="dark"] .rule__k { background: var(--paper-2); border-color: var(--line); color: var(--ink-2); }
+html[data-theme="dark"] .rule__k { color: var(--ink-2); }
 html[data-theme="dark"] .rule p,
 html[data-theme="dark"] .tips { color: var(--ink-2); }
 html[data-theme="dark"] .rule p b,
