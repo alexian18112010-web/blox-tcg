@@ -4,3 +4,5 @@ blox-tcg-site/
 .cloud-attachments/
 capture-*.png
 tcg/.data/
+.thevibehosting_key
+.thevibehosting.json
