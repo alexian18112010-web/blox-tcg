@@ -307,6 +307,10 @@
     );
   }
 
+  function statCell(value, label) {
+    return '<div class="statcell"><b>' + value + "</b><span>" + label + "</span></div>";
+  }
+
   /* ---------------- accueil visiteur ---------------- */
 
   function guestHomeView() {
@@ -322,20 +326,21 @@
       '<a class="btn btn--ghost btn--lg" href="#/collection">Explorer les cartes</a>' +
       "</div>" +
       '<p class="hero__alt">Déjà un compte ? <a href="#/connexion">Se connecter</a></p>' +
-      '<dl class="hero__facts">' +
-      "<div><dt>Cartes</dt><dd>" + TCG_CARDS.length + "</dd></div>" +
-      "<div><dt>Familles</dt><dd>" + Object.keys(TCG_FAMILIES).length + "</dd></div>" +
-      "<div><dt>Attaques</dt><dd>" + TCG_CARDS.length * 2 + "</dd></div>" +
-      "</dl>" +
       "</div>" +
-      '<div class="hero__fan">' + fanHTML(fan, "Série Lobby · " + TCG_CARDS.length + " cartes, 6 familles") + "</div>" +
+      '<div class="hero__fan">' + fanHTML(fan, "Série Lobby · " + TCG_CARDS.length + " cartes") + "</div>" +
       "</div>" +
       "</section>" +
       '<div class="strip" aria-label="Quelques jeux présents">' +
       '<div class="wrap strip__in">' +
       TCG_CARDS.slice(0, 11).map((card) => "<span>" + card.name + "</span>").join('<i aria-hidden="true"></i>') +
-      '<i aria-hidden="true"></i><span class="strip__more">+ 15 autres</span>' +
+      '<i aria-hidden="true"></i><span class="strip__more">+ ' + (TCG_CARDS.length - 11) + " autres</span>" +
       "</div></div>" +
+      '<section class="wrap statsband">' +
+      statCell(TCG_CARDS.length, "cartes à collectionner") +
+      statCell(Object.keys(TCG_FAMILIES).length, "familles de jeu") +
+      statCell(Object.keys(TCG_RARITIES).length, "raretés") +
+      statCell(6, "cartes par booster") +
+      "</section>" +
       '<section class="how wrap">' +
       '<div class="sec-head"><div><h2>Un duel en trois temps</h2><p>Deux équipes de trois jeux. Une carte active de chaque côté. Le premier qui met les trois cartes adverses KO gagne.</p></div>' +
       '<a class="sec-link" href="#/regles">Lire les règles ' + icon("arrow") + "</a></div>" +
@@ -408,57 +413,78 @@
     );
   }
 
+  function quickTile(href, ico, label, value, note) {
+    return (
+      '<a class="quick" href="' + href + '">' +
+      '<span class="quick__ico">' + icon(ico) + "</span>" +
+      '<span class="quick__label">' + label + "</span>" +
+      '<b class="quick__value">' + value + "</b>" +
+      '<span class="quick__note">' + note + "</span></a>"
+    );
+  }
+
   function dashboardView() {
     const user = state.user;
     const owned = user.owned.length;
-    const teamNote = state.team.length === 3 ? "Ton équipe · 3 / 3" : "Complète ton équipe";
+    const toFind = TCG_CARDS.length - owned;
     const fanIds = teamFanCards();
-    const missingCards = TCG_CARDS.filter((card) => !isOwned(card.id));
-    const missing = missingCards.slice(0, 3);
-    const teaser = missing.length ? missing : ownedCards().slice(0, 3);
+    const rarities = Object.keys(TCG_RARITIES).map((key) => ({
+      key,
+      name: TCG_RARITIES[key].name,
+      color: TCG_RARITIES[key].color,
+      have: user.owned.filter((id) => TCG_BY_ID[id] && TCG_BY_ID[id].rarity === key).length,
+      total: TCG_CARDS.filter((card) => card.rarity === key).length
+    }));
 
     return (
-      '<section class="hero hero--dash">' +
-      '<div class="wrap hero__wrap">' +
-      '<div class="hero__copy">' +
-      '<h1 class="hero__title hero__title--dash"><span class="hero__hello">Salut,</span> ' + esc(user.name) + ".</h1>" +
-      '<p class="hero__lede">Ton équipe est prête. Tes boosters sont juste là : ouvre-en un, complète ta collection et défie un joueur connecté.</p>' +
-      boosterShelfHTML() +
-      '<dl class="hero__facts hero__facts--dash">' +
-      '<div><dt>Tix</dt><dd data-user-coins>' + user.coins + "</dd></div>" +
-      "<div><dt>Cartes</dt><dd>" + owned + " / " + TCG_CARDS.length + "</dd></div>" +
-      "<div><dt>Victoires</dt><dd>" + user.wins + "</dd></div>" +
-      "<div><dt>Duels</dt><dd>" + user.pvpWins + "</dd></div>" +
-      "</dl>" +
+      '<section class="dashhero">' +
+      '<div class="wrap dashhero__in">' +
+      '<div class="dashhero__id">' +
+      '<span class="dashhero__av" style="--av:' + avatarColor(user.name) + '">' + esc(user.name.slice(0, 1).toUpperCase()) + "</span>" +
+      '<div class="dashhero__who"><p>Content de te revoir</p><h1>' + esc(user.name) + "</h1>" +
+      (user.titleName ? '<span class="titlebadge">' + esc(user.titleName) + "</span>" : "") +
       "</div>" +
-      '<div class="hero__fan">' +
-      fanHTML(fanIds, teamNote + ' · <a href="#/equipe">Modifier</a>') +
-      "</div></div></section>" +
-      '<section class="modes wrap">' +
-      '<div class="sec-head"><div><h2>Choisis ton terrain</h2><p>Un booster gratuit arrive chaque heure. Gagne des tix en combat et complète les ' + TCG_CARDS.length + ' cartes.</p></div>' +
-      '<span class="rewardchip">' + (TCGUI.tix ? TCGUI.tix() : icon("coin")) + " " + rewardText() + "</span></div>" +
-      '<div class="modes__grid">' +
-      '<article class="modecard modecard--solo">' +
-      '<div class="modecard__head"><span class="tag tag--blue">' + icon("swords") + ' Solo</span><span class="modecard__stat">' + user.wins + " victoires</span></div>" +
-      "<h2>Combat solo</h2>" +
-      '<p class="modecard__txt">Affronte une IA avec ton équipe. Une victoire rapporte 40 tix, une défaite 12.</p>' +
-      '<div class="modecard__foot"><a class="btn btn--primary" href="#/jouer">Lancer un combat</a><a class="modecard__link" href="#/regles">Comment jouer</a></div>' +
-      "</article>" +
-      '<article class="modecard modecard--online">' +
-      '<div class="modecard__head"><span class="tag tag--pink">' + icon("users") + ' En ligne</span><span class="modecard__stat">' + user.pvpWins + " duels gagnés</span></div>" +
-      "<h2>Duel entre joueurs</h2>" +
-      '<p class="modecard__txt">Défie un joueur connecté. Un clic et le serveur te trouve un adversaire. Chacun joue avec sa collection.</p>' +
-      '<div class="modecard__foot"><a class="btn btn--primary" href="#/jouer">Défier quelqu\'un</a><a class="modecard__link" href="#/classement">Voir le classement</a></div>' +
-      "</article>" +
+      '<span class="dashhero__coins">' + (TCGUI.tix ? TCGUI.tix() : icon("coin")) + " <b data-user-coins>" + user.coins + "</b> tix</span>" +
+      "</div>" +
+      '<div class="dashhero__grid">' +
+      boosterShelfHTML() +
+      '<div class="quickgrid">' +
+      quickTile("#/jouer", "swords", "Combat solo", user.wins + " victoire" + (user.wins > 1 ? "s" : ""), "+40 tix par victoire") +
+      quickTile("#/jouer", "users", "Duel en ligne", user.pvpWins + " gagné" + (user.pvpWins > 1 ? "s" : ""), "+75 tix par duel") +
+      quickTile("#/collection", "cards", "Collection", owned + " / " + TCG_CARDS.length, toFind + " à trouver") +
+      quickTile("#/classement", "trophy", "Classement", "Top 50", "Voir les rangs") +
+      "</div></div>" +
+      '<div class="dashrow">' +
+      '<section class="teamrow">' +
+      '<div class="teamrow__head"><div><h2>Ton équipe</h2><p>' +
+      (state.team.length === 3 ? "Trois cartes prêtes pour le prochain combat." : "Choisis trois jeux pour combattre.") +
+      '</p></div><a class="btn btn--ghost btn--sm" href="#/equipe">Modifier</a></div>' +
+      '<div class="teamrow__cards">' +
+      fanIds
+        .map(
+          (id) =>
+            '<div class="card-cell">' + TCGUI.card(TCG_BY_ID[id]) +
+            '<button class="card-cell__hit" type="button" data-open-card="' + id + '" aria-label="Voir la carte ' + esc(TCG_BY_ID[id].name) + '"></button></div>'
+        )
+        .join("") +
       "</div></section>" +
-      '<section class="teaser wrap">' +
-      '<div class="teaser__panel">' +
-      '<div class="teaser__copy"><p class="teaser__k">' + icon("cards") + " Ta collection</p><h2>" + owned + " cartes sur " + TCG_CARDS.length + "</h2>" +
-      '<p>' + (missingCards.length ? "Il te reste " + missingCards.length + " carte" + (missingCards.length > 1 ? "s" : "") + " à trouver dans les boosters." : "Tu as toutes les cartes de la série !") + "</p>" +
+      '<section class="collrow">' +
+      "<h2>Ta collection</h2>" +
+      "<p>" + (toFind ? "Il te reste " + toFind + " cartes à trouver." : "Tu as toutes les cartes de la série !") + "</p>" +
       '<div class="progress"><i style="width:' + Math.round((owned / TCG_CARDS.length) * 100) + '%"></i></div>' +
-      '<a class="btn btn--ghost btn--sm" href="#/collection">Voir ma collection ' + icon("arrow") + "</a></div>" +
-      '<div class="teaser__cards">' + teaser.map((card) => openCell(card)).join("") + "</div>" +
+      '<p class="collrow__count"><b>' + owned + "</b> / " + TCG_CARDS.length + " cartes</p>" +
+      '<ul class="collrow__rar">' +
+      rarities
+        .map(
+          (row) =>
+            '<li><i style="background:' + row.color + '"></i>' + esc(row.name) + " <b>" + row.have + " / " + row.total + "</b></li>"
+        )
+        .join("") +
+      "</ul>" +
+      '<a class="btn btn--ghost btn--sm" href="#/collection">Voir ma collection</a>' +
+      "</section></div>" +
       "</div></section>" +
+
       '<div class="strip" aria-label="Quelques jeux présents"><div class="wrap strip__in">' +
       TCG_CARDS.slice(0, 9).map((card) => "<span>" + card.name + "</span>").join('<i aria-hidden="true"></i>') +
       "</div></div>"
