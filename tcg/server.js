@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const TCGEngine = require("./engine.js");
-const { TCG_CARDS, TCG_BY_ID, TCG_RARITIES, TCG_VARIANTS } = require("./data.js");
+const { TCG_CARDS, TCG_BY_ID, TCG_RARITIES, TCG_VARIANTS, TCG_CARD_PRICE } = require("./data.js");
 
 const ROOT = path.resolve(import.meta.dir);
 const DATA_DIR = path.join(ROOT, ".data");
@@ -29,9 +29,58 @@ const STARTER_CARDS = [
 ];
 const STARTER_TEAM = ["adopt-me", "jailbreak", "rainbow-friends"];
 const START_COINS = 350;
-/* Ordre de valeur des variantes : une meilleure finition remplace l'ancienne. */
-const VARIANT_RANK = {};
-Object.keys(TCG_VARIANTS).forEach((key) => { VARIANT_RANK[key] = TCG_VARIANTS[key].rank || 0; });
+/* Prix de revente d'un doublon : rareté de la carte × valeur de la finition. */
+const VARIANT_SELL = { base: 1, water: 1.5, fire: 1.75, diamond: 2.5, rainbow: 4 };
+
+function copiesOf(account, id) {
+  const bag = account && account.copies ? account.copies[id] : null;
+  return bag && typeof bag === "object" ? bag : {};
+}
+
+function versionCount(account, id, variant) {
+  return Number(copiesOf(account, id)[variant || "base"]) || 0;
+}
+
+function bestVersion(account, id) {
+  const bag = copiesOf(account, id);
+  let best = "";
+  let rank = 0;
+  Object.keys(bag).forEach((key) => {
+    if (!(Number(bag[key]) > 0)) return;
+    const value = key === "base" ? 0 : (TCG_VARIANTS[key] && TCG_VARIANTS[key].rank) || 0;
+    if (value > rank) {
+      rank = value;
+      best = key;
+    }
+  });
+  if (!best && Number(bag.base) > 0) best = "base";
+  return best;
+}
+
+function activeVersion(account, id) {
+  const wanted = account && account.active ? account.active[id] : "";
+  if (wanted && versionCount(account, id, wanted) > 0) return wanted;
+  return bestVersion(account, id);
+}
+
+function totalCopies(account, id) {
+  const bag = copiesOf(account, id);
+  return Object.keys(bag).reduce((sum, key) => sum + (Number(bag[key]) || 0), 0);
+}
+
+function sellPrice(card, variant) {
+  const base = TCG_CARD_PRICE[card.rarity] || 15;
+  const factor = VARIANT_SELL[variant || "base"] || 1;
+  return Math.max(5, Math.round((base * factor) / 5) * 5);
+}
+
+function cardWithVariant(account, id) {
+  const card = TCG_BY_ID[id];
+  if (!card) return null;
+  const variant = account ? activeVersion(account, id) : "";
+  if (!variant || variant === "base" || !TCG_VARIANTS[variant]) return card;
+  return Object.assign({}, card, { variant, bonus: TCG_VARIANTS[variant].bonus || null });
+}
 
 const RARITY_ORDER = { commune: 1, rare: 2, epique: 3, legendaire: 4, mythique: 5 };
 
@@ -197,12 +246,26 @@ async function ensureFiles() {
       account.title = "";
       migrated = true;
     }
-    if (!account.dupes || typeof account.dupes !== "object" || Array.isArray(account.dupes)) {
-      account.dupes = {};
+    if (!account.copies || typeof account.copies !== "object" || Array.isArray(account.copies)) {
+      const legacyDupes = account.dupes && typeof account.dupes === "object" ? account.dupes : {};
+      const legacyVariants = account.variants && typeof account.variants === "object" ? account.variants : {};
+      const copies = {};
+      for (const id of Array.isArray(account.owned) ? account.owned : []) {
+        const bag = {};
+        const variant = legacyVariants[id];
+        const extra = Number(legacyDupes[id]) || 0;
+        if (variant && TCG_VARIANTS[variant]) bag[variant] = 1;
+        else bag.base = 1;
+        if (extra > 0) bag.base = (bag.base || 0) + extra;
+        copies[id] = bag;
+      }
+      account.copies = copies;
+      delete account.dupes;
+      delete account.variants;
       migrated = true;
     }
-    if (!account.variants || typeof account.variants !== "object" || Array.isArray(account.variants)) {
-      account.variants = {};
+    if (!account.active || typeof account.active !== "object" || Array.isArray(account.active)) {
+      account.active = {};
       migrated = true;
     }
   }
@@ -272,8 +335,8 @@ function publicUser(user) {
     name: user.name,
     coins: user.coins,
     owned: user.owned.slice(),
-    dupes: Object.assign({}, user.dupes || {}),
-    variants: Object.assign({}, user.variants || {}),
+    copies: Object.assign({}, user.copies || {}),
+    active: Object.assign({}, user.active || {}),
     team: user.team.slice(),
     boosters: user.boosters,
     nextBoosterAt: user.nextBoosterAt,
@@ -400,31 +463,31 @@ function openPack(user, pack) {
 
   const cards = rollPack(pack);
   const owned = new Set(user.owned);
-  if (!user.dupes || typeof user.dupes !== "object") user.dupes = {};
-  if (!user.variants || typeof user.variants !== "object") user.variants = {};
+  if (!user.copies || typeof user.copies !== "object") user.copies = {};
+  if (!user.active || typeof user.active !== "object") user.active = {};
 
-  /* Un doublon reste dans la collection : il ne se vend pas tout seul. */
+  /* Chaque exemplaire garde sa finition. Un doublon reste dans la collection
+     et se revend à la main, depuis la fiche de la carte. */
   const result = cards.map((card) => {
+    const variant = rollVariant();
+    const key = variant || "base";
     const isNew = !owned.has(card.id);
+    const bag = user.copies[card.id] || (user.copies[card.id] = {});
+    const before = Number(bag[key]) || 0;
+    bag[key] = before + 1;
     if (isNew) {
       owned.add(card.id);
       user.owned.push(card.id);
-    } else {
-      user.dupes[card.id] = (Number(user.dupes[card.id]) || 0) + 1;
     }
-    const before = user.variants[card.id] || "";
-    const rolled = rollVariant();
-    let upgraded = false;
-    if (rolled && (VARIANT_RANK[rolled] || 0) > (VARIANT_RANK[before] || 0)) {
-      user.variants[card.id] = rolled;
-      upgraded = true;
+    if (!user.active[card.id] || versionCount(user, card.id, user.active[card.id]) < 1) {
+      user.active[card.id] = bestVersion(user, card.id);
     }
     return {
       id: card.id,
       isNew,
-      copies: 1 + (Number(user.dupes[card.id]) || 0),
-      variant: user.variants[card.id] || "",
-      upgraded
+      variant,
+      copies: bag[key],
+      newVersion: !isNew && before === 0
     };
   });
 
@@ -522,9 +585,11 @@ function startRoom(room) {
   const hostIsPlayer = Math.random() < 0.5;
   const player = hostIsPlayer ? host : guest;
   const opponent = hostIsPlayer ? guest : host;
+  const playerTeam = player.id === host.id ? room.hostTeam : room.guestTeam;
+  const opponentTeam = player.id === host.id ? room.guestTeam : room.hostTeam;
   const battle = TCGEngine.createBattle(
-    (hostIsPlayer ? room.hostTeam : room.guestTeam).map((id) => TCG_BY_ID[id]),
-    (hostIsPlayer ? room.guestTeam : room.hostTeam).map((id) => TCG_BY_ID[id]),
+    playerTeam.map((id) => cardWithVariant(player, id)).filter(Boolean),
+    opponentTeam.map((id) => cardWithVariant(opponent, id)).filter(Boolean),
     { aiName: opponent.name }
   );
   battle.player.name = player.name;
@@ -746,8 +811,8 @@ async function handleApi(request, url) {
       password: hash,
       coins: START_COINS,
       owned: STARTER_CARDS.slice(),
-      dupes: {},
-      variants: {},
+      copies: Object.fromEntries(STARTER_CARDS.map((id) => [id, { base: 1 }])),
+      active: {},
       team: STARTER_TEAM.slice(),
       boosters: MAX_BOOSTERS,
       nextBoosterAt: Date.now() + BOOSTER_INTERVAL,
@@ -853,6 +918,48 @@ async function handleApi(request, url) {
     user.title = id;
     await saveDb();
     return json({ user: publicUser(user) });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/cards/variant") {
+    if (!user) return json({ error: "Connecte-toi pour changer de version." }, 401);
+    const body = await readBody(request);
+    const id = String((body && body.card) || "");
+    const card = TCG_BY_ID[id];
+    if (!card) return json({ error: "Carte inconnue." }, 404);
+    const variant = String((body && body.variant) || "") || "base";
+    if (variant !== "base" && !TCG_VARIANTS[variant]) return json({ error: "Finition inconnue." }, 400);
+    if (versionCount(user, id, variant) < 1) return json({ error: "Tu ne possèdes pas cette version." }, 400);
+    user.active[id] = variant;
+    await saveDb();
+    return json({ user: publicUser(user) });
+  }
+
+  /* Vente d'un doublon : seulement s'il reste une autre copie de la même version. */
+  if (request.method === "POST" && url.pathname === "/api/cards/sell") {
+    if (!user) return json({ error: "Connecte-toi pour vendre une carte." }, 401);
+    const body = await readBody(request);
+    const id = String((body && body.card) || "");
+    const card = TCG_BY_ID[id];
+    if (!card) return json({ error: "Carte inconnue." }, 404);
+    const variant = String((body && body.variant) || "") || "base";
+    const bag = copiesOf(user, id);
+    if ((Number(bag[variant]) || 0) < 2) {
+      return json({ error: "Cette version n'a pas de doublon à vendre." }, 400);
+    }
+    const price = sellPrice(card, variant);
+    bag[variant] = (Number(bag[variant]) || 0) - 1;
+    if (!bag[variant]) delete bag[variant];
+    user.coins = (Number(user.coins) || 0) + price;
+    if (totalCopies(user, id) < 1) {
+      user.owned = (user.owned || []).filter((owned) => owned !== id);
+      delete user.copies[id];
+      delete user.active[id];
+      user.team = (user.team || []).filter((owned) => owned !== id);
+    } else if (versionCount(user, id, activeVersion(user, id)) < 1) {
+      user.active[id] = bestVersion(user, id);
+    }
+    await saveDb();
+    return json({ user: publicUser(user), price, left: versionCount(user, id, variant) });
   }
 
   if (request.method === "GET" && url.pathname.startsWith("/api/players/")) {

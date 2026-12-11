@@ -18,10 +18,16 @@
   }
 
   function unitFromCard(card) {
-    const shield = card.passive.key === "shieldStart" ? card.passive.value : 0;
+    /* Une finition (Water, Fire, Diamond, Rainbow) ajoute son bonus.
+       Le bonus est calculé par l'appelant à partir de la version choisie. */
+    const bonus = card.bonus || null;
+    const shield =
+      (card.passive.key === "shieldStart" ? card.passive.value : 0) +
+      (bonus && Number(bonus.shield) ? Number(bonus.shield) : 0);
     return {
       id: card.id,
       card,
+      bonus,
       hp: card.hp,
       maxHp: card.hp,
       shield,
@@ -169,8 +175,10 @@
     const unit = side.team[side.active];
 
     if (unit && unit.alive) {
-      if (unit.card.passive.key === "regen" && unit.hp < unit.maxHp) {
-        const healed = healUnit(state, unit, unit.card.passive.value, sideKey);
+      const regen = (unit.card.passive.key === "regen" ? unit.card.passive.value : 0) +
+        (unit.bonus && Number(unit.bonus.regen) ? Number(unit.bonus.regen) : 0);
+      if (regen > 0 && unit.hp < unit.maxHp) {
+        const healed = healUnit(state, unit, regen, sideKey);
         if (healed) events.push({ type: "regen", side: sideKey, amount: healed });
       }
       if (unit.weak) {
@@ -189,6 +197,7 @@
     let damage = attack.power;
     damage += attacker.rage;
     if (attacker.card.passive.key === "power") damage += attacker.card.passive.value;
+    if (attacker.bonus && Number(attacker.bonus.power)) damage += Number(attacker.bonus.power);
     if (attacker.weak) damage -= attacker.weak.amount;
     if (defender.card.passive.key === "armor") damage -= defender.card.passive.value;
     damage = Math.max(1, damage);
@@ -323,6 +332,7 @@
   function scoreAttack(state, sideKey, attack, unit, target) {
     let score = attack.power + unit.rage;
     if (unit.card.passive.key === "power") score += unit.card.passive.value;
+    if (unit.bonus && Number(unit.bonus.power)) score += Number(unit.bonus.power);
     if (unit.weak) score -= unit.weak.amount;
     if (target.card.passive.key === "armor") score -= target.card.passive.value;
     if (attack.burn) score += attack.burn[0] * attack.burn[1] * 0.8;
@@ -337,6 +347,7 @@
     if (attack.power > 0) {
       let damage = attack.power + unit.rage;
       if (unit.card.passive.key === "power") damage += unit.card.passive.value;
+      if (unit.bonus && Number(unit.bonus.power)) damage += Number(unit.bonus.power);
       if (unit.weak) damage -= unit.weak.amount;
       if (target.card.passive.key === "armor") damage -= target.card.passive.value;
       damage = Math.max(1, damage);

@@ -64,11 +64,50 @@ const TCG_RARITIES = {
 /* Variantes de finition. Une carte peut tomber en Water, Fire, Diamond ou
    Rainbow. chance = probabilité sur 100 cartes ; rank = valeur de la finition. */
 const TCG_VARIANTS = {
-  water: { name: "Water", color: "#38BDF8", ink: "#0C4A6E", rank: 1, chance: 10 },
-  fire: { name: "Fire", color: "#F97316", ink: "#7C2D12", rank: 2, chance: 10 },
-  diamond: { name: "Diamond", color: "#A5F3FC", ink: "#155E75", rank: 3, chance: 4.5 },
-  rainbow: { name: "Rainbow", color: "#C084FC", ink: "#4C1D95", rank: 4, chance: 1.5 }
+  water: {
+    name: "Water",
+    color: "#38BDF8",
+    ink: "#0C4A6E",
+    rank: 1,
+    chance: 10,
+    sell: 1.5,
+    effect: "Soigne 4 PV à la fin de ton tour.",
+    bonus: { regen: 4 }
+  },
+  fire: {
+    name: "Fire",
+    color: "#F97316",
+    ink: "#7C2D12",
+    rank: 2,
+    chance: 10,
+    sell: 1.75,
+    effect: "+5 dégâts sur chaque attaque.",
+    bonus: { power: 5 }
+  },
+  diamond: {
+    name: "Diamond",
+    color: "#A5F3FC",
+    ink: "#155E75",
+    rank: 3,
+    chance: 4.5,
+    sell: 2.5,
+    effect: "Commence le combat avec 12 de bouclier.",
+    bonus: { shield: 12 }
+  },
+  rainbow: {
+    name: "Rainbow",
+    color: "#C084FC",
+    ink: "#4C1D95",
+    rank: 4,
+    chance: 1.5,
+    sell: 4,
+    effect: "+3 dégâts sur chaque attaque et soigne 3 PV par tour.",
+    bonus: { power: 3, regen: 3 }
+  }
 };
+
+/* Prix de base d'un doublon, avant la valeur de la finition. */
+const TCG_CARD_PRICE = { commune: 15, rare: 40, epique: 90, legendaire: 200, mythique: 400 };
 
 const TCG_SET = { code: "RA-01", name: "Série Lobby", total: 26 };
 
@@ -526,6 +565,7 @@ if (typeof module === "object" && module.exports) {
     TCG_FAMILIES,
     TCG_RARITIES,
     TCG_VARIANTS,
+    TCG_CARD_PRICE,
     TCG_SET,
     TCG_CARDS,
     TCG_BY_ID,

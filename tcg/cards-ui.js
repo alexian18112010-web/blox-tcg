@@ -11,6 +11,21 @@
     return '<img class="tixlogo' + (cls ? " " + cls : "") + '" src="assets/tix.png" alt="tix" width="142" height="72" decoding="async">';
   }
 
+  /* Petit sigle de finition, dessiné pour rester lisible sur la vignette. */
+  function variantGlyph(key) {
+    if (key === "fire") return icon("flame", "varico");
+    if (key === "rainbow") return icon("sparkles", "varico");
+    if (key === "water") {
+      return '<svg class="varico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2.6c3.6 4.3 6.2 7.4 6.2 10.5a6.2 6.2 0 0 1-12.4 0c0-3.1 2.6-6.2 6.2-10.5Z"/></svg>';
+    }
+    return (
+      '<svg class="varico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<path d="M6 3h12l3 6-9 12L3 9Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>' +
+      '<path d="M3 9h18M9 3l-3 6 6 12 6-12-3-6" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/>' +
+      "</svg>"
+    );
+  }
+
   function tags(attack) {
     return tcgEffectParts(attack).map((part) => part.tag).join(" · ");
   }
@@ -72,8 +87,11 @@
       "</div>" +
       '<div class="card__art">' +
       TCG_ART.svg(cardData) +
-      (variant ? '<span class="card__var">' + variant.name + "</span>" : "") +
+      (variant ? '<span class="card__var">' + variantGlyph(variantKey) + "<span>" + variant.name + "</span></span>" : "") +
       '<span class="card__no">#' + cardData.no + "</span>" +
+      (Number(options.copies) > 1
+        ? '<span class="card__copies" title="' + options.copies + ' exemplaires" aria-label="' + options.copies + ' exemplaires">×' + options.copies + "</span>"
+        : "") +
       (statuses ? '<div class="card__status">' + statuses + "</div>" : "") +
       "</div>" +
       '<div class="card__body">' +
@@ -107,12 +125,16 @@
       "</div>" +
       "<h2 class=\"detail__name\">" + cardData.name + "</h2>" +
       '<p class="detail__tagline">' + cardData.tagline + "</p>" +
+      (options.versions || "") +
       '<div class="detail__stats">' +
       '<div><span>Points de vie</span><b>' + cardData.hp + "</b></div>" +
       '<div><span>Famille</span><b>' + family.name + "</b></div>" +
       '<div><span>Numéro</span><b>#' + cardData.no + "</b></div>" +
       "</div>" +
       '<div class="detail__passive"><span>Passif · ' + cardData.passive.name + "</span><p>" + cardData.passive.text + "</p></div>" +
+      (variant
+        ? '<div class="detail__variant" style="--vc:' + variant.color + '"><span>Finition · ' + variant.name + "</span><p>" + variant.effect + "</p></div>"
+        : "") +
       '<div class="detail__atks">' +
       cardData.attacks
         .map(

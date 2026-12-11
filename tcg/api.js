@@ -190,6 +190,18 @@
     return data;
   }
 
+  async function chooseVariant(card, variant) {
+    const data = await request("/api/cards/variant", { method: "POST", body: { card, variant } });
+    if (data.user) setUser(data.user);
+    return data;
+  }
+
+  async function sellDuplicate(card, variant) {
+    const data = await request("/api/cards/sell", { method: "POST", body: { card, variant } });
+    if (data.user) setUser(data.user);
+    return data;
+  }
+
   async function player(name) {
     const data = await request("/api/players/" + encodeURIComponent(name));
     return data.player || null;
@@ -231,6 +243,8 @@
     adminOverview: adminOverview,
     adminGrant: adminGrant,
     saveTitle: saveTitle,
+    chooseVariant: chooseVariant,
+    sellDuplicate: sellDuplicate,
     player: player,
     gifts: gifts,
     openGift: openGift,

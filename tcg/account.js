@@ -184,6 +184,18 @@
         )
         .join("") +
       "</ul>" +
+      (typeof TCG_VARIANTS !== "undefined"
+        ? '<p class="pack__finishk">Finitions possibles</p>' +
+          '<ul class="pack__odds">' +
+          Object.keys(TCG_VARIANTS)
+            .map((key) => {
+              const variant = TCG_VARIANTS[key];
+              return '<li><i style="background:' + variant.color + '"></i><span>' + esc(variant.name) + "</span><b>" + variant.chance + " %</b></li>";
+            })
+            .join("") +
+          "</ul>" +
+          '<p class="pack__finishnote">Une finition change l\'aspect de la carte, pas ses statistiques.</p>'
+        : "") +
       '<div class="pack__foot">' +
       '<div class="pack__price"><b class="is-free">Gratuit</b><span>1 par heure</span></div>' +
       '<button type="button" class="btn btn--primary" data-pack-buy="' + pack.id + '"' + (stock ? "" : " disabled") + ">" +
@@ -330,7 +342,7 @@
           return (
             '<div class="reveal__card' + (index === 0 ? " is-top" : "") + '" data-reveal-card="' + index + '" style="--rc:' + rarity.color + (variant ? ";--vc:" + variant.color : "") + '">' +
             '<span class="reveal__badge ' + (entry.isNew ? "is-new" : "is-dup") + '">' +
-            (entry.isNew ? "Nouvelle" : "Doublon ×" + entry.copies) + "</span>" +
+            (entry.isNew ? "Nouvelle" : entry.newVersion ? "Nouvelle version" : "Doublon ×" + entry.copies) + "</span>" +
             TCGUI.card(card, { variant: entry.variant }) +
             "</div>"
           );
@@ -423,8 +435,8 @@
               const rarity = TCG_RARITIES[card.rarity];
               return (
                 '<div class="minicard' + (entry.variant ? " minicard--var minicard--var-" + entry.variant : "") + '" style="--rc:' + rarity.color + (entry.variant ? ";--vc:" + TCG_VARIANTS[entry.variant].color : "") + '">' +
-                '<span class="minicard__flag ' + (entry.isNew ? "is-new" : "is-dup") + '">' +
-                (entry.isNew ? "NEW" : "×" + entry.copies) + "</span>" +
+                '<span class="minicard__flag ' + (entry.isNew || entry.newVersion ? "is-new" : "is-dup") + '">' +
+                (entry.isNew ? "NEW" : entry.newVersion ? "VAR" : "×" + entry.copies) + "</span>" +
                 '<span class="minicard__art">' + TCG_ART.svg(card) + "</span>" +
                 '<span class="minicard__name">' + card.name + "</span>" +
                 '<span class="minicard__rar">' + rarity.name + (entry.variant ? " · " + TCG_VARIANTS[entry.variant].name : "") + "</span>" +
@@ -441,8 +453,8 @@
               const variant = entry.variant ? TCG_VARIANTS[entry.variant] : null;
               return (
                 '<div class="packcard packcard--' + card.rarity + '" style="--i:' + index + ";--rc:" + rarity.color + (variant ? ";--vc:" + variant.color : "") + '">' +
-                '<span class="packcard__badge ' + (entry.isNew ? "is-new" : "is-dup") + '">' +
-                (entry.isNew ? "Nouvelle" : "Doublon ×" + entry.copies) + "</span>" +
+                '<span class="packcard__badge ' + (entry.isNew || entry.newVersion ? "is-new" : "is-dup") + '">' +
+                (entry.isNew ? "Nouvelle" : entry.newVersion ? "Nouvelle version" : "Doublon ×" + entry.copies) + "</span>" +
                 TCGUI.card(card, { variant: entry.variant }) +
                 "</div>"
               );

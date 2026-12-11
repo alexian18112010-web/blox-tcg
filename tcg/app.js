@@ -26,6 +26,7 @@
   };
 
   let modalCardId = null;
+  let modalVariant = "";
   let toastTimer = null;
   let teamSaveTimer = null;
   let keepScroll = false;
@@ -76,12 +77,39 @@
   }
 
   function cardVariant(id) {
-    return state.user && state.user.variants ? state.user.variants[id] || "" : "";
+    return state.user && state.user.active ? state.user.active[id] || "" : "";
+  }
+
+  function variantRank(key) {
+    if (key === "base") return 0;
+    return (TCG_VARIANTS[key] && TCG_VARIANTS[key].rank) || 0;
+  }
+
+  function cardVersions(id) {
+    if (!state.user || !state.user.copies) return [];
+    const bag = state.user.copies[id] || {};
+    return Object.keys(bag)
+      .filter((key) => Number(bag[key]) > 0)
+      .sort((a, b) => variantRank(b) - variantRank(a));
+  }
+
+  function versionCount(id, variant) {
+    const bag = state.user && state.user.copies ? state.user.copies[id] : null;
+    return Number(bag && bag[variant || "base"]) || 0;
   }
 
   function cardCopies(id) {
-    if (!state.user || !state.user.dupes) return 1;
-    return 1 + (Number(state.user.dupes[id]) || 0);
+    const count = versionCount(id, cardVariant(id) || "base");
+    return count || (state.user ? 0 : 1);
+  }
+
+  function sellPrice(card, variant) {
+    const factor = (TCG_VARIANTS[variant] && TCG_VARIANTS[variant].sell) || 1;
+    return Math.max(5, Math.round(((TCG_CARD_PRICE[card.rarity] || 15) * factor) / 5) * 5);
+  }
+
+  function versionName(variant) {
+    return variant && TCG_VARIANTS[variant] ? TCG_VARIANTS[variant].name : "Standard";
   }
 
   function ownedCards() {
@@ -284,9 +312,8 @@
     const copies = locked ? 1 : cardCopies(card.id);
     return (
       '<div class="card-cell' + (locked ? " is-locked" : "") + '">' +
-      TCGUI.card(card, { variant }) +
+      TCGUI.card(card, { variant, copies }) +
       (locked ? '<span class="card-lock">' + icon("lock") + " Dans un booster</span>" : "") +
-      (copies > 1 ? '<span class="card-cell__copies" title="' + copies + ' exemplaires">×' + copies + "</span>" : "") +
       '<button class="card-cell__hit" type="button" data-open-card="' + card.id + '" aria-label="Voir la carte ' + esc(card.name) + '"></button>' +
       "</div>"
     );
@@ -945,17 +972,88 @@
     if (actions && card) actions.innerHTML = modalActionHTML(card);
   }
 
+  function modalVersionsHTML(card) {
+    if (!state.user) return "";
+    const owned = cardVersions(card.id);
+    if (!owned.length) return "";
+    const current = modalVariant || "base";
+    const count = versionCount(card.id, current);
+    const canSell = count > 1;
+    return (
+      '<div class="modal__versions">' +
+      '<p class="modal__versions-k">Tes versions</p>' +
+      '<div class="verpick" role="group" aria-label="Versions possédées">' +
+      owned
+        .map((key) => {
+          const meta = key === "base" ? null : TCG_VARIANTS[key];
+          const on = key === current;
+          return (
+            '<button type="button" class="verpick__btn' + (on ? " is-on" : "") + '" data-var-pick="' + key + '" aria-pressed="' + on + '">' +
+            '<i style="--vc:' + (meta ? meta.color : "#94A3B8") + '" aria-hidden="true"></i>' +
+            "<span>" + versionName(key) + "</span>" +
+            "<b>×" + versionCount(card.id, key) + "</b></button>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      '<div class="modal__sell' + (canSell ? "" : " is-off") + '">' +
+      (canSell
+        ? "<p>Vendre 1 doublon de " + versionName(current) + " : <b>+" + sellPrice(card, current) + " tix</b></p>" +
+          '<button type="button" class="btn btn--ghost btn--sm" data-sell-card="' + card.id + '" data-sell-variant="' + current + '">Vendre un doublon</button>'
+        : "<p>Une seule copie de cette version. La vente garde toujours un exemplaire.</p>") +
+      "</div></div>"
+    );
+  }
+
+  function paintModal() {
+    if (!modalCardId) return;
+    const card = TCG_BY_ID[modalCardId];
+    if (!card) return;
+    const owned = cardVersions(card.id);
+    if (!modalVariant) modalVariant = "base";
+    if (owned.indexOf(modalVariant) === -1) modalVariant = owned[0] || "base";
+    const variant = modalVariant === "base" ? "" : modalVariant;
+    const copies = state.user ? versionCount(card.id, modalVariant) : 1;
+    modalBody.innerHTML =
+      '<div class="modal__grid"><div class="modal__card">' + TCGUI.card(card, { variant, copies }) + "</div>" +
+      TCGUI.details(card, { variant, versions: modalVersionsHTML(card) }) +
+      "</div>";
+    refreshModal();
+  }
+
   function openCard(id) {
     const card = TCG_BY_ID[id];
     if (!card) return;
     modalCardId = id;
-    const variant = cardVariant(card.id);
-    modalBody.innerHTML =
-      '<div class="modal__grid"><div class="modal__card">' + TCGUI.card(card, { variant }) + "</div>" + TCGUI.details(card, { variant }) + "</div>" +
-      (cardCopies(card.id) > 1 ? '<p class="modal__copies">Tu possèdes cette carte en ' + cardCopies(card.id) + " exemplaires." + (variant ? " Meilleure finition : " + TCG_VARIANTS[variant].name + "." : "") + "</p>" : "");
-    refreshModal();
+    modalVariant = cardVariant(id) || "base";
+    paintModal();
     dialog.setAttribute("aria-label", card.name + " — détail de la carte");
     if (!dialog.open) dialog.showModal();
+  }
+
+  function repaintKeepScroll() {
+    keepScroll = true;
+    render();
+  }
+
+  function pickVariant(id, variant) {
+    if (!window.TCGApi || !state.user) return;
+    modalVariant = variant;
+    paintModal();
+    TCGApi.chooseVariant(id, variant)
+      .then(() => repaintKeepScroll())
+      .catch((error) => toast(error.message || "Changement impossible."));
+  }
+
+  function sellCard(id, variant) {
+    if (!window.TCGApi || !state.user) return;
+    TCGApi.sellDuplicate(id, variant)
+      .then((data) => {
+        toast("Doublon vendu · +" + data.price + " tix");
+        if (modalCardId === id) paintModal();
+        repaintKeepScroll();
+      })
+      .catch((error) => toast(error.message || "Vente impossible."));
   }
 
   function closeCard() {
@@ -1085,6 +1183,16 @@
     }
     if (event.target.closest("[data-solo-start]")) {
       startSolo();
+      return;
+    }
+    const varPick = event.target.closest("[data-var-pick]");
+    if (varPick && modalCardId) {
+      pickVariant(modalCardId, varPick.dataset.varPick);
+      return;
+    }
+    const sell = event.target.closest("[data-sell-card]");
+    if (sell) {
+      sellCard(sell.dataset.sellCard, sell.dataset.sellVariant);
       return;
     }
     const open = event.target.closest("[data-open-card]");

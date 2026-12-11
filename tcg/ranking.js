@@ -91,6 +91,7 @@
         const me = isMe(entry.name);
         const pvpLosses = num(entry.pvpLosses);
         const losses = num(entry.losses);
+        const cardsPct = Math.round((num(entry.cards) / TCG_SET.total) * 100);
         return (
           "<tr" + (me ? ' class="is-me"' : "") + ">" +
           '<td class="rank__pos"><span class="rank__n">' + (index + 1) + "</span></td>" +
@@ -99,7 +100,8 @@
           titleTag(entry) + (me ? '<span class="rank__me">toi</span>' : "") + "</span></td>" +
           '<td><b class="rank__num">' + num(entry.pvpWins) + '</b><small class="rank__small">' + pvpLosses + " perdu" + (pvpLosses > 1 ? "s" : "") + "</small></td>" +
           '<td><b class="rank__num">' + num(entry.wins) + '</b><small class="rank__small">' + losses + " défaite" + (losses > 1 ? "s" : "") + "</small></td>" +
-          '<td class="rank__wide">' + num(entry.cards) + " / " + TCG_SET.total + "</td>" +
+          '<td class="rank__wide"><span class="rank__coll"><b>' + num(entry.cards) + " / " + TCG_SET.total +
+          '</b><span class="rank__bar" aria-hidden="true"><i style="width:' + cardsPct + '%"></i></span></span></td>' +
           "</tr>"
         );
       })

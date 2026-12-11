@@ -78,6 +78,15 @@
     return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
+  /* La carte jouée prend la finition choisie par le joueur. */
+  function battleCard(id) {
+    const card = TCG_BY_ID[id];
+    const user = window.TCGApi ? TCGApi.state.user : null;
+    const variant = user && user.active ? user.active[id] : "";
+    if (!card || !variant || variant === "base" || !TCG_VARIANTS[variant]) return card;
+    return Object.assign({}, card, { variant, bonus: TCG_VARIANTS[variant].bonus || null });
+  }
+
   function create(playerIds, aiIds, forcedName) {
     clearTimeout(timer);
     timer = null;
@@ -90,7 +99,7 @@
     soloReward = null;
     const aiName = forcedName || pickName();
     battle = TCGEngine.createBattle(
-      playerIds.map((id) => TCG_BY_ID[id]),
+      playerIds.map(battleCard),
       aiIds.map((id) => TCG_BY_ID[id]),
       { aiName: aiName }
     );
@@ -268,6 +277,7 @@
         hp: unit.hp,
         maxHp: unit.maxHp,
         statuses: TCGUI.statusChips(unit),
+        variant: unit.card.variant,
         battle: true
       }) +
       '<div class="fighter__hp"><span>' + unit.hp + " / " + unit.maxHp + " PV</span><div><i style=\"width:" + pct + '%"></i></div></div>' +
