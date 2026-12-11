@@ -691,7 +691,7 @@ body.sheet-open { overflow: hidden; }
 .packopen--error .btn { margin-top: 10px; }
 
 /* révélation carte par carte */
-.reveal { display: flex; flex-direction: column; gap: 10px; padding: 2px 0; }
+.reveal { display: flex; flex-direction: column; gap: 10px; padding: 16px 0 2px; }
 .reveal__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 46px; }
 .reveal__k { font-size: .74rem; color: var(--muted); }
 .reveal__count { font-family: var(--font-mono); font-size: .72rem; color: var(--ink-2); }
@@ -726,7 +726,9 @@ body.sheet-open { overflow: hidden; }
   position: relative;
   grid-area: 1 / 1;
   display: flex;
-  align-items: start;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   justify-content: center;
   opacity: 0;
   transform: translateY(14px) scale(.96);
@@ -740,11 +742,9 @@ body.sheet-open { overflow: hidden; }
 .reveal__card.is-gone { visibility: hidden; opacity: 0; }
 .reveal__card .card { width: 100%; }
 .reveal__badge {
-  position: absolute;
+  position: relative;
   z-index: 5;
-  top: -10px;
-  left: 50%;
-  transform: translateX(-50%);
+  order: -1;
   padding: 4px 10px;
   border: 1.5px solid var(--ink);
   border-radius: 999px;

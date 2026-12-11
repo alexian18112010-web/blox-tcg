@@ -569,7 +569,7 @@ svg { display: block; }
   right: 8px;
   padding: 2px 8px;
   border-radius: 99px;
-  background: var(--ink);
+  background: #151d33;
   color: #fff;
   font-family: var(--font-display);
   font-weight: 800;
@@ -702,7 +702,7 @@ svg { display: block; }
   padding: .7cqi 1.8cqi;
   border-radius: 99px;
   background: var(--vc);
-  color: var(--ink);
+  color: #151d33;
   font-family: var(--font-display);
   font-size: max(7px, 2.9cqi);
   font-weight: 800;

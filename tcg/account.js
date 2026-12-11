@@ -330,8 +330,7 @@
           return (
             '<div class="reveal__card' + (index === 0 ? " is-top" : "") + '" data-reveal-card="' + index + '" style="--rc:' + rarity.color + (variant ? ";--vc:" + variant.color : "") + '">' +
             '<span class="reveal__badge ' + (entry.isNew ? "is-new" : "is-dup") + '">' +
-            (entry.isNew ? "Nouvelle" : "Doublon · ×" + entry.copies) +
-            (variant ? " · " + variant.name : "") + "</span>" +
+            (entry.isNew ? "Nouvelle" : "Doublon ×" + entry.copies) + "</span>" +
             TCGUI.card(card, { variant: entry.variant }) +
             "</div>"
           );
@@ -443,7 +442,7 @@
               return (
                 '<div class="packcard packcard--' + card.rarity + '" style="--i:' + index + ";--rc:" + rarity.color + (variant ? ";--vc:" + variant.color : "") + '">' +
                 '<span class="packcard__badge ' + (entry.isNew ? "is-new" : "is-dup") + '">' +
-                (entry.isNew ? "Nouvelle" : "Doublon · ×" + entry.copies) + (variant ? " · " + variant.name : "") + "</span>" +
+                (entry.isNew ? "Nouvelle" : "Doublon ×" + entry.copies) + "</span>" +
                 TCGUI.card(card, { variant: entry.variant }) +
                 "</div>"
               );
