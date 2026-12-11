@@ -4,6 +4,14 @@
 html { overflow-x: hidden; }
 
 html[data-theme="dark"] .sortpick select { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+html[data-theme="dark"] .detail__variant { background: var(--surface); border-color: var(--line); border-left-color: var(--vc); }
+html[data-theme="dark"] .detail__variant span { color: var(--muted); }
+html[data-theme="dark"] .detail__variant p { color: var(--ink-2); }
+html[data-theme="dark"] .verpick__btn { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+html[data-theme="dark"] .verpick__btn:hover { border-color: var(--ink); }
+html[data-theme="dark"] .verpick__btn.is-on { background: #0b1220; border-color: var(--ink); }
+html[data-theme="dark"] .verpick__btn b { color: var(--muted); }
+html[data-theme="dark"] .verpick__btn.is-on b { color: var(--ink-2); }
 
 /* ---------------- photos officielles ---------------- */
 

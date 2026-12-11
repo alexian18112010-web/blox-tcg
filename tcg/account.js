@@ -415,7 +415,8 @@
     reveal = null;
     const current = data.user || user();
     const newCount = data.cards.filter((card) => card.isNew).length;
-    const dupCount = data.cards.filter((card) => !card.isNew).length;
+    const dupCount = data.cards.filter((card) => !card.isNew && !card.newVersion).length;
+    const freshCount = data.cards.filter((card) => card.newVersion).length;
     const variantCount = data.cards.filter((card) => card.variant).length;
     packBody.innerHTML =
       '<div class="packopened">' +
@@ -425,6 +426,7 @@
       (dupCount > 0
         ? dupCount + " doublon" + (dupCount > 1 ? "s" : "") + " gardé" + (dupCount > 1 ? "s" : "") + " dans ta collection."
         : "Toutes les cartes rejoignent ta collection.") +
+      (freshCount > 0 ? " " + freshCount + " nouvelle" + (freshCount > 1 ? "s" : "") + " finition" + (freshCount > 1 ? "s" : "") + "." : "") +
       (variantCount > 0 ? " " + variantCount + " variante" + (variantCount > 1 ? "s" : "") + " dans ce booster." : "") +
       "</p>" +
       (window.matchMedia("(max-width: 620px)").matches

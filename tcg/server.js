@@ -29,8 +29,6 @@ const STARTER_CARDS = [
 ];
 const STARTER_TEAM = ["adopt-me", "jailbreak", "rainbow-friends"];
 const START_COINS = 350;
-/* Prix de revente d'un doublon : rareté de la carte × valeur de la finition. */
-const VARIANT_SELL = { base: 1, water: 1.5, fire: 1.75, diamond: 2.5, rainbow: 4 };
 
 function copiesOf(account, id) {
   const bag = account && account.copies ? account.copies[id] : null;
@@ -63,14 +61,16 @@ function activeVersion(account, id) {
   return bestVersion(account, id);
 }
 
-function totalCopies(account, id) {
-  const bag = copiesOf(account, id);
-  return Object.keys(bag).reduce((sum, key) => sum + (Number(bag[key]) || 0), 0);
+function activeMap(account) {
+  const map = {};
+  for (const id of account.owned || []) map[id] = activeVersion(account, id);
+  return map;
 }
 
 function sellPrice(card, variant) {
   const base = TCG_CARD_PRICE[card.rarity] || 15;
-  const factor = VARIANT_SELL[variant || "base"] || 1;
+  const meta = variant && TCG_VARIANTS[variant];
+  const factor = (meta && meta.sell) || 1;
   return Math.max(5, Math.round((base * factor) / 5) * 5);
 }
 
@@ -336,7 +336,7 @@ function publicUser(user) {
     coins: user.coins,
     owned: user.owned.slice(),
     copies: Object.assign({}, user.copies || {}),
-    active: Object.assign({}, user.active || {}),
+    active: activeMap(user),
     team: user.team.slice(),
     boosters: user.boosters,
     nextBoosterAt: user.nextBoosterAt,
@@ -950,14 +950,6 @@ async function handleApi(request, url) {
     bag[variant] = (Number(bag[variant]) || 0) - 1;
     if (!bag[variant]) delete bag[variant];
     user.coins = (Number(user.coins) || 0) + price;
-    if (totalCopies(user, id) < 1) {
-      user.owned = (user.owned || []).filter((owned) => owned !== id);
-      delete user.copies[id];
-      delete user.active[id];
-      user.team = (user.team || []).filter((owned) => owned !== id);
-    } else if (versionCount(user, id, activeVersion(user, id)) < 1) {
-      user.active[id] = bestVersion(user, id);
-    }
     await saveDb();
     return json({ user: publicUser(user), price, left: versionCount(user, id, variant) });
   }

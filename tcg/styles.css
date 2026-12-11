@@ -593,6 +593,8 @@ svg { display: block; }
 .modal__sell p { color: var(--muted); font-size: .78rem; line-height: 1.4; }
 .modal__sell p b { color: var(--ink); }
 .modal__sell .btn { flex: none; }
+.modal__sell .btn.is-armed { border-color: var(--ink); background: var(--ink); color: #fff; }
+html[data-theme="dark"] .modal__sell .btn.is-armed { color: #101828; }
 .modal__sell.is-off p { max-width: 46ch; }
 .card-cell:hover .card {
   transform: translateY(-6px) rotate(-.35deg);

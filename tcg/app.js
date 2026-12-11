@@ -27,6 +27,7 @@
 
   let modalCardId = null;
   let modalVariant = "";
+  let sellTimer = null;
   let toastTimer = null;
   let teamSaveTimer = null;
   let keepScroll = false;
@@ -999,7 +1000,7 @@
       '<div class="modal__sell' + (canSell ? "" : " is-off") + '">' +
       (canSell
         ? "<p>Vendre 1 doublon de " + versionName(current) + " : <b>+" + sellPrice(card, current) + " tix</b></p>" +
-          '<button type="button" class="btn btn--ghost btn--sm" data-sell-card="' + card.id + '" data-sell-variant="' + current + '">Vendre un doublon</button>'
+          '<button type="button" class="btn btn--ghost btn--sm" data-sell-card="' + card.id + '" data-sell-variant="' + current + '" data-sell-price="' + sellPrice(card, current) + '">Vendre un doublon</button>'
         : "<p>Une seule copie de cette version. La vente garde toujours un exemplaire.</p>") +
       "</div></div>"
     );
@@ -1029,6 +1030,20 @@
     paintModal();
     dialog.setAttribute("aria-label", card.name + " — détail de la carte");
     if (!dialog.open) dialog.showModal();
+  }
+
+  function armSell(button) {
+    const price = Number(button.dataset.sellPrice) || 0;
+    button.dataset.armed = "1";
+    button.textContent = "Confirmer · +" + price + " tix";
+    button.classList.add("is-armed");
+    clearTimeout(sellTimer);
+    sellTimer = setTimeout(() => {
+      if (!button.isConnected) return;
+      button.dataset.armed = "";
+      button.textContent = "Vendre un doublon";
+      button.classList.remove("is-armed");
+    }, 4000);
   }
 
   function repaintKeepScroll() {
@@ -1192,7 +1207,8 @@
     }
     const sell = event.target.closest("[data-sell-card]");
     if (sell) {
-      sellCard(sell.dataset.sellCard, sell.dataset.sellVariant);
+      if (sell.dataset.armed !== "1") armSell(sell);
+      else sellCard(sell.dataset.sellCard, sell.dataset.sellVariant);
       return;
     }
     const open = event.target.closest("[data-open-card]");
