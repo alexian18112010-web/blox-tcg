@@ -51,6 +51,8 @@
     const options = opts || {};
     const family = TCG_FAMILIES[cardData.family];
     const rarity = TCG_RARITIES[cardData.rarity];
+    const variantKey = options.variant && TCG_VARIANTS[options.variant] ? options.variant : "";
+    const variant = variantKey ? TCG_VARIANTS[variantKey] : null;
     const hp = options.hp == null ? cardData.hp : options.hp;
     const maxHp = options.maxHp || cardData.hp;
     const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
@@ -58,15 +60,19 @@
     const statuses = options.statuses || "";
 
     return (
-      '<article class="card' + (options.battle ? " card--battle" : "") + (low ? " is-low" : "") + '" ' +
+      '<article class="card' + (options.battle ? " card--battle" : "") + (low ? " is-low" : "") +
+      (variant ? " card--var card--var-" + variantKey : "") + '" ' +
       'data-family="' + cardData.family + '" data-rarity="' + cardData.rarity + '" ' +
-      'style="--tc:' + family.color + ";--tcs:" + family.soft + ";--tci:" + family.ink + ";--rc:" + rarity.color + '">' +
+      (variant ? 'data-variant="' + variantKey + '" ' : "") +
+      'style="--tc:' + family.color + ";--tcs:" + family.soft + ";--tci:" + family.ink + ";--rc:" + rarity.color +
+      (variant ? ";--vc:" + variant.color : "") + '">' +
       '<div class="card__band">' +
       '<span class="card__fam">' + icon(family.icon) + family.name + "</span>" +
       '<span class="card__rar"><i></i>' + rarity.name + "</span>" +
       "</div>" +
       '<div class="card__art">' +
       TCG_ART.svg(cardData) +
+      (variant ? '<span class="card__var">' + variant.name + "</span>" : "") +
       '<span class="card__no">#' + cardData.no + "</span>" +
       (statuses ? '<div class="card__status">' + statuses + "</div>" : "") +
       "</div>" +
@@ -88,13 +94,17 @@
     );
   }
 
-  function details(cardData) {
+  function details(cardData, opts) {
+    const options = opts || {};
     const family = TCG_FAMILIES[cardData.family];
     const rarity = TCG_RARITIES[cardData.rarity];
+    const variant = options.variant && TCG_VARIANTS[options.variant] ? TCG_VARIANTS[options.variant] : null;
     return (
       '<div class="detail">' +
       '<div class="detail__eyebrow"><span class="tag tag--fam" style="--tag:' + family.color + '">' + icon(family.icon) + family.name + "</span>" +
-      '<span class="tag tag--rar" style="--tag:' + rarity.color + '"><i></i>' + rarity.name + "</span></div>" +
+      '<span class="tag tag--rar" style="--tag:' + rarity.color + '"><i></i>' + rarity.name + "</span>" +
+      (variant ? '<span class="tag tag--var" style="--tag:' + variant.color + '">' + variant.name + "</span>" : "") +
+      "</div>" +
       "<h2 class=\"detail__name\">" + cardData.name + "</h2>" +
       '<p class="detail__tagline">' + cardData.tagline + "</p>" +
       '<div class="detail__stats">' +

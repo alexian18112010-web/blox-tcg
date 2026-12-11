@@ -75,6 +75,15 @@
     return !state.user || state.user.owned.indexOf(id) !== -1;
   }
 
+  function cardVariant(id) {
+    return state.user && state.user.variants ? state.user.variants[id] || "" : "";
+  }
+
+  function cardCopies(id) {
+    if (!state.user || !state.user.dupes) return 1;
+    return 1 + (Number(state.user.dupes[id]) || 0);
+  }
+
   function ownedCards() {
     if (!state.user) return [];
     const owned = ownedSet();
@@ -271,10 +280,13 @@
 
   function openCell(card) {
     const locked = !!state.user && !isOwned(card.id);
+    const variant = locked ? "" : cardVariant(card.id);
+    const copies = locked ? 1 : cardCopies(card.id);
     return (
       '<div class="card-cell' + (locked ? " is-locked" : "") + '">' +
-      TCGUI.card(card) +
+      TCGUI.card(card, { variant }) +
       (locked ? '<span class="card-lock">' + icon("lock") + " Dans un booster</span>" : "") +
+      (copies > 1 ? '<span class="card-cell__copies" title="' + copies + ' exemplaires">×' + copies + "</span>" : "") +
       '<button class="card-cell__hit" type="button" data-open-card="' + card.id + '" aria-label="Voir la carte ' + esc(card.name) + '"></button>' +
       "</div>"
     );
@@ -856,7 +868,7 @@
       '<section class="rewards">' +
       '<div class="reward"><span class="reward__ico reward__ico--blue">' + icon("swords") + "</span><div><b>+40 tix</b><span>Victoire solo</span></div></div>" +
       '<div class="reward"><span class="reward__ico reward__ico--pink">' + icon("users") + "</span><div><b>+75 tix</b><span>Duel gagné</span></div></div>" +
-      '<div class="reward"><span class="reward__ico reward__ico--yellow">' + icon("box") + "</span><div><b>Doublons</b><span>15 à 400 tix</span></div></div>" +
+      '<div class="reward"><span class="reward__ico reward__ico--yellow">' + icon("box") + "</span><div><b>Variantes</b><span>Water, Fire, Diamond, Rainbow</span></div></div>" +
       "</section>" +
       "</div>"
     );
@@ -937,7 +949,10 @@
     const card = TCG_BY_ID[id];
     if (!card) return;
     modalCardId = id;
-    modalBody.innerHTML = '<div class="modal__grid"><div class="modal__card">' + TCGUI.card(card) + "</div>" + TCGUI.details(card) + "</div>";
+    const variant = cardVariant(card.id);
+    modalBody.innerHTML =
+      '<div class="modal__grid"><div class="modal__card">' + TCGUI.card(card, { variant }) + "</div>" + TCGUI.details(card, { variant }) + "</div>" +
+      (cardCopies(card.id) > 1 ? '<p class="modal__copies">Tu possèdes cette carte en ' + cardCopies(card.id) + " exemplaires." + (variant ? " Meilleure finition : " + TCG_VARIANTS[variant].name + "." : "") + "</p>" : "");
     refreshModal();
     dialog.setAttribute("aria-label", card.name + " — détail de la carte");
     if (!dialog.open) dialog.showModal();

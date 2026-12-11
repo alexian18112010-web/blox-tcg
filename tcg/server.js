@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const TCGEngine = require("./engine.js");
-const { TCG_CARDS, TCG_BY_ID, TCG_RARITIES } = require("./data.js");
+const { TCG_CARDS, TCG_BY_ID, TCG_RARITIES, TCG_VARIANTS } = require("./data.js");
 
 const ROOT = path.resolve(import.meta.dir);
 const DATA_DIR = path.join(ROOT, ".data");
@@ -29,7 +29,10 @@ const STARTER_CARDS = [
 ];
 const STARTER_TEAM = ["adopt-me", "jailbreak", "rainbow-friends"];
 const START_COINS = 350;
-const REFUNDS = { commune: 15, rare: 40, epique: 90, legendaire: 200, mythique: 400 };
+/* Ordre de valeur des variantes : une meilleure finition remplace l'ancienne. */
+const VARIANT_RANK = {};
+Object.keys(TCG_VARIANTS).forEach((key) => { VARIANT_RANK[key] = TCG_VARIANTS[key].rank || 0; });
+
 const RARITY_ORDER = { commune: 1, rare: 2, epique: 3, legendaire: 4, mythique: 5 };
 
 /* ---------------- titres de profil ---------------- */
@@ -194,6 +197,14 @@ async function ensureFiles() {
       account.title = "";
       migrated = true;
     }
+    if (!account.dupes || typeof account.dupes !== "object" || Array.isArray(account.dupes)) {
+      account.dupes = {};
+      migrated = true;
+    }
+    if (!account.variants || typeof account.variants !== "object" || Array.isArray(account.variants)) {
+      account.variants = {};
+      migrated = true;
+    }
   }
   if (migrated) await saveDb();
 }
@@ -261,6 +272,8 @@ function publicUser(user) {
     name: user.name,
     coins: user.coins,
     owned: user.owned.slice(),
+    dupes: Object.assign({}, user.dupes || {}),
+    variants: Object.assign({}, user.variants || {}),
     team: user.team.slice(),
     boosters: user.boosters,
     nextBoosterAt: user.nextBoosterAt,
@@ -346,6 +359,17 @@ function pickCard(rarity, chosen) {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+/* Finition d'une carte : rien la plupart du temps, sinon Water, Fire,
+   Diamond ou Rainbow. La variante change l'aspect, pas les statistiques. */
+function rollVariant() {
+  let roll = Math.random() * 100;
+  for (const key of Object.keys(TCG_VARIANTS)) {
+    roll -= TCG_VARIANTS[key].chance || 0;
+    if (roll <= 0) return key;
+  }
+  return "";
+}
+
 function rollPack(pack) {
   const chosen = new Set();
   const cards = [];
@@ -376,23 +400,36 @@ function openPack(user, pack) {
 
   const cards = rollPack(pack);
   const owned = new Set(user.owned);
-  let refunded = 0;
+  if (!user.dupes || typeof user.dupes !== "object") user.dupes = {};
+  if (!user.variants || typeof user.variants !== "object") user.variants = {};
+
+  /* Un doublon reste dans la collection : il ne se vend pas tout seul. */
   const result = cards.map((card) => {
     const isNew = !owned.has(card.id);
-    let refund = 0;
     if (isNew) {
       owned.add(card.id);
       user.owned.push(card.id);
     } else {
-      refund = REFUNDS[card.rarity] || 10;
-      refunded += refund;
-      user.coins += refund;
+      user.dupes[card.id] = (Number(user.dupes[card.id]) || 0) + 1;
     }
-    return { id: card.id, isNew, refund };
+    const before = user.variants[card.id] || "";
+    const rolled = rollVariant();
+    let upgraded = false;
+    if (rolled && (VARIANT_RANK[rolled] || 0) > (VARIANT_RANK[before] || 0)) {
+      user.variants[card.id] = rolled;
+      upgraded = true;
+    }
+    return {
+      id: card.id,
+      isNew,
+      copies: 1 + (Number(user.dupes[card.id]) || 0),
+      variant: user.variants[card.id] || "",
+      upgraded
+    };
   });
 
   user.packsOpened += 1;
-  return { cards: result, user: publicUser(user), refunded };
+  return { cards: result, user: publicUser(user) };
 }
 
 function packCatalog() {
@@ -709,6 +746,8 @@ async function handleApi(request, url) {
       password: hash,
       coins: START_COINS,
       owned: STARTER_CARDS.slice(),
+      dupes: {},
+      variants: {},
       team: STARTER_TEAM.slice(),
       boosters: MAX_BOOSTERS,
       nextBoosterAt: Date.now() + BOOSTER_INTERVAL,

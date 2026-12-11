@@ -801,6 +801,7 @@ body.sheet-open { overflow: hidden; }
 .minicard__flag { position: absolute; z-index: 2; top: 4px; right: 4px; padding: 2px 5px; border: 1.5px solid var(--ink); border-radius: 999px; font-family: var(--font-display); font-weight: 800; font-size: .5rem; }
 .minicard__flag.is-new { background: var(--lime); color: var(--ink); }
 .minicard__flag.is-dup { background: var(--yellow); color: var(--ink); }
+.minicard--var { border-color: var(--vc); box-shadow: inset 0 0 0 2px var(--vc); }
 @media (max-width: 380px) { .packgrid--mini { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .packopened__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
 .packopened__coins { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: .76rem; color: var(--ink-2); }

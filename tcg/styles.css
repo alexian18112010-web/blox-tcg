@@ -562,6 +562,25 @@ svg { display: block; }
   outline-offset: 4px;
   border-radius: 14px;
 }
+.card-cell__copies {
+  position: absolute;
+  z-index: 5;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: .66rem;
+  line-height: 1.5;
+}
+.modal__copies {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: .84rem;
+}
 .card-cell:hover .card {
   transform: translateY(-6px) rotate(-.35deg);
   box-shadow: 0 13px 0 -7px rgba(21, 29, 51, .18), 0 24px 30px -22px rgba(21, 29, 51, .55);
@@ -662,6 +681,36 @@ svg { display: block; }
   line-height: 1.2;
   backdrop-filter: blur(3px);
 }
+/* variantes de finition : Water, Fire, Diamond, Rainbow */
+.card--var { border-color: var(--vc); }
+.card--var .card__art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--vc) 55%, transparent), transparent 52%);
+}
+.card--var-rainbow .card__art::after {
+  background: linear-gradient(155deg, rgba(244, 114, 182, .5), rgba(251, 191, 36, .32) 30%, rgba(52, 211, 153, .3) 55%, rgba(56, 189, 248, .3) 78%, rgba(168, 85, 247, .48));
+}
+.card__var {
+  position: absolute;
+  z-index: 3;
+  left: 2cqi;
+  top: 2cqi;
+  padding: .7cqi 1.8cqi;
+  border-radius: 99px;
+  background: var(--vc);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: max(7px, 2.9cqi);
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: 0 0 0 1.5px rgba(21, 29, 51, .32);
+}
+.card--var-fire .card__var { background: #fff; }
+
 .card__status {
   position: absolute;
   z-index: 3;

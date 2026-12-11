@@ -100,7 +100,6 @@
           '<td><b class="rank__num">' + num(entry.pvpWins) + '</b><small class="rank__small">' + pvpLosses + " perdu" + (pvpLosses > 1 ? "s" : "") + "</small></td>" +
           '<td><b class="rank__num">' + num(entry.wins) + '</b><small class="rank__small">' + losses + " défaite" + (losses > 1 ? "s" : "") + "</small></td>" +
           '<td class="rank__wide">' + num(entry.cards) + " / " + TCG_SET.total + "</td>" +
-          '<td class="rank__wide">' + num(entry.coins) + "</td>" +
           "</tr>"
         );
       })
@@ -110,7 +109,7 @@
   function tableHTML(list) {
     return (
       '<div class="rank__tablewrap"><table class="rank__table">' +
-      '<thead><tr><th class="rank__pos">#</th><th>Joueur</th><th>Duels</th><th>Solo</th><th class="rank__wide">Cartes</th><th class="rank__wide">Tix</th></tr></thead>' +
+      '<thead><tr><th class="rank__pos">#</th><th>Joueur</th><th>Duels</th><th>Solo</th><th class="rank__wide">Cartes</th></tr></thead>' +
       "<tbody>" + rowsHTML(list) + "</tbody></table></div>"
     );
   }
@@ -184,7 +183,7 @@
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Classement</span></p>' +
       '<div class="page-head__row"><div><h1>Classement</h1>' +
-      "<p>Les duels gagnés font monter. Les victoires solo départagent les égalités.</p></div>" +
+      "<p>Les duels gagnés font monter. Les victoires solo départagent les égalités. L'argent ne compte pas.</p></div>" +
       '<span class="count">' + icon("trophy") + " Série Lobby</span></div></header>" +
       '<div class="wrap rank">' +
       '<div class="rank__kpis" data-rank-kpis>' + kpi("Joueurs", "—") + kpi("Duels joués", "—") + kpi("Cartes en jeu", "—") + "</div>" +
@@ -193,7 +192,7 @@
       '<span class="count" data-rank-count>Connexion…</span></div>' +
       '<div data-rank-body><p class="rank__loading">Chargement du classement…</p></div>' +
       "</section>" +
-      '<p class="rank__note">' + icon("bulb") + " Tous les comptes apparaissent. Un duel gagné rapporte 75 tix et fait monter au classement.</p>" +
+      '<p class="rank__note">' + icon("bulb") + " Tous les comptes apparaissent. Les tix ne comptent pas : seuls les combats font monter.</p>" +
       "</div>"
     );
   }

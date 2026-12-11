@@ -326,11 +326,13 @@
         .map((entry, index) => {
           const card = TCG_BY_ID[entry.id];
           const rarity = TCG_RARITIES[card.rarity];
+          const variant = entry.variant ? TCG_VARIANTS[entry.variant] : null;
           return (
-            '<div class="reveal__card' + (index === 0 ? " is-top" : "") + '" data-reveal-card="' + index + '" style="--rc:' + rarity.color + '">' +
+            '<div class="reveal__card' + (index === 0 ? " is-top" : "") + '" data-reveal-card="' + index + '" style="--rc:' + rarity.color + (variant ? ";--vc:" + variant.color : "") + '">' +
             '<span class="reveal__badge ' + (entry.isNew ? "is-new" : "is-dup") + '">' +
-            (entry.isNew ? "Nouvelle" : "Doublon · +" + entry.refund + " tix") + "</span>" +
-            TCGUI.card(card) +
+            (entry.isNew ? "Nouvelle" : "Doublon · ×" + entry.copies) +
+            (variant ? " · " + variant.name : "") + "</span>" +
+            TCGUI.card(card, { variant: entry.variant }) +
             "</div>"
           );
         })
@@ -402,12 +404,18 @@
     reveal = null;
     const current = data.user || user();
     const newCount = data.cards.filter((card) => card.isNew).length;
-    const refunded = data.refunded || 0;
+    const dupCount = data.cards.filter((card) => !card.isNew).length;
+    const variantCount = data.cards.filter((card) => card.variant).length;
     packBody.innerHTML =
       '<div class="packopened">' +
       '<p class="packopened__k">' + esc(pack.name) + ' · ouvert</p>' +
       "<h2>" + newCount + " nouvelle" + (newCount > 1 ? "s" : "") + " carte" + (newCount > 1 ? "s" : "") + "</h2>" +
-      '<p class="packopened__sub">' + (refunded > 0 ? "Doublons transformés en " + refunded + " tix." : "Toutes les cartes rejoignent ta collection.") + "</p>" +
+      '<p class="packopened__sub">' +
+      (dupCount > 0
+        ? dupCount + " doublon" + (dupCount > 1 ? "s" : "") + " gardé" + (dupCount > 1 ? "s" : "") + " dans ta collection."
+        : "Toutes les cartes rejoignent ta collection.") +
+      (variantCount > 0 ? " " + variantCount + " variante" + (variantCount > 1 ? "s" : "") + " dans ce booster." : "") +
+      "</p>" +
       (window.matchMedia("(max-width: 620px)").matches
         ? '<div class="packgrid packgrid--mini">' +
           data.cards
@@ -415,12 +423,12 @@
               const card = TCG_BY_ID[entry.id];
               const rarity = TCG_RARITIES[card.rarity];
               return (
-                '<div class="minicard" style="--rc:' + rarity.color + '">' +
+                '<div class="minicard' + (entry.variant ? " minicard--var minicard--var-" + entry.variant : "") + '" style="--rc:' + rarity.color + (entry.variant ? ";--vc:" + TCG_VARIANTS[entry.variant].color : "") + '">' +
                 '<span class="minicard__flag ' + (entry.isNew ? "is-new" : "is-dup") + '">' +
-                (entry.isNew ? "NEW" : "+" + entry.refund) + "</span>" +
+                (entry.isNew ? "NEW" : "×" + entry.copies) + "</span>" +
                 '<span class="minicard__art">' + TCG_ART.svg(card) + "</span>" +
                 '<span class="minicard__name">' + card.name + "</span>" +
-                '<span class="minicard__rar">' + rarity.name + "</span>" +
+                '<span class="minicard__rar">' + rarity.name + (entry.variant ? " · " + TCG_VARIANTS[entry.variant].name : "") + "</span>" +
                 "</div>"
               );
             })
@@ -431,11 +439,12 @@
             .map((entry, index) => {
               const card = TCG_BY_ID[entry.id];
               const rarity = TCG_RARITIES[card.rarity];
+              const variant = entry.variant ? TCG_VARIANTS[entry.variant] : null;
               return (
-                '<div class="packcard packcard--' + card.rarity + '" style="--i:' + index + ";--rc:" + rarity.color + '">' +
+                '<div class="packcard packcard--' + card.rarity + '" style="--i:' + index + ";--rc:" + rarity.color + (variant ? ";--vc:" + variant.color : "") + '">' +
                 '<span class="packcard__badge ' + (entry.isNew ? "is-new" : "is-dup") + '">' +
-                (entry.isNew ? "Nouvelle" : "Doublon · +" + entry.refund + " tix") + "</span>" +
-                TCGUI.card(card) +
+                (entry.isNew ? "Nouvelle" : "Doublon · ×" + entry.copies) + (variant ? " · " + variant.name : "") + "</span>" +
+                TCGUI.card(card, { variant: entry.variant }) +
                 "</div>"
               );
             })

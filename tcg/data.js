@@ -61,6 +61,15 @@ const TCG_RARITIES = {
   mythique: { name: "Mythique", color: "#F43F5E", rank: 5 }
 };
 
+/* Variantes de finition. Une carte peut tomber en Water, Fire, Diamond ou
+   Rainbow. chance = probabilité sur 100 cartes ; rank = valeur de la finition. */
+const TCG_VARIANTS = {
+  water: { name: "Water", color: "#38BDF8", ink: "#0C4A6E", rank: 1, chance: 10 },
+  fire: { name: "Fire", color: "#F97316", ink: "#7C2D12", rank: 2, chance: 10 },
+  diamond: { name: "Diamond", color: "#A5F3FC", ink: "#155E75", rank: 3, chance: 4.5 },
+  rainbow: { name: "Rainbow", color: "#C084FC", ink: "#4C1D95", rank: 4, chance: 1.5 }
+};
+
 const TCG_SET = { code: "RA-01", name: "Série Lobby", total: 26 };
 
 /* Les 26 cartes écrites à la main. Les cartes des jeux récents viennent de
@@ -516,6 +525,7 @@ if (typeof module === "object" && module.exports) {
   module.exports = {
     TCG_FAMILIES,
     TCG_RARITIES,
+    TCG_VARIANTS,
     TCG_SET,
     TCG_CARDS,
     TCG_BY_ID,
