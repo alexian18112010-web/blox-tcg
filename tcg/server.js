@@ -230,6 +230,8 @@ async function ensureFiles() {
   } catch (error) {
     db = { users: {} };
   }
+  if (!db.site || typeof db.site !== "object") db.site = { maintenance: false, updatedAt: 0, updatedBy: "" };
+  if (typeof db.site.maintenance !== "boolean") db.site.maintenance = false;
   try {
     const raw = await Bun.file(SESSIONS_FILE).json();
     if (raw && typeof raw === "object") sessions = raw;
@@ -313,6 +315,22 @@ function isAdmin(user) {
   return !!user && String(user.name).toLowerCase() === ADMIN_NAME;
 }
 
+/* ---------------- maintenance du site ---------------- */
+
+function siteConfig() {
+  if (!db.site || typeof db.site !== "object") db.site = { maintenance: false, updatedAt: 0, updatedBy: "" };
+  if (typeof db.site.maintenance !== "boolean") db.site.maintenance = false;
+  return {
+    maintenance: !!db.site.maintenance,
+    updatedAt: Number(db.site.updatedAt) || 0,
+    updatedBy: db.site.updatedBy || ""
+  };
+}
+
+function maintenanceOn() {
+  return siteConfig().maintenance;
+}
+
 function adminRow(account) {
   return {
     id: account.id,
@@ -386,8 +404,8 @@ function refreshBoosters(user) {
     user.nextBoosterAt = now + BOOSTER_INTERVAL;
     changed = true;
   }
-  /* Les boosters achetés avec des tix peuvent dépasser la réserve gratuite
-     de 6 : on ne plafonne jamais le compteur, on arrête juste le gratuit. */
+  /* La réserve est limitée à six boosters (gratuits ou achetés) : on ajoute
+     seulement les boosters gratuits tant qu'il reste de la place. */
   while (user.boosters < MAX_BOOSTERS && now >= user.nextBoosterAt) {
     user.boosters += 1;
     user.nextBoosterAt += BOOSTER_INTERVAL;
@@ -671,6 +689,10 @@ function handlePvpMessage(ws, msg) {
   const userId = ws.data.userId;
   const user = db.users[userId];
   if (!user) return;
+  if (maintenanceOn() && !isAdmin(user)) {
+    sendTo(userId, { type: "pvp:error", message: "Le site est en maintenance. Reviens bientôt !" });
+    return;
+  }
 
   /* Un seul bouton : on rejoint une recherche ouverte, sinon on en ouvre une. */
   if (msg.type === "pvp:quick") {
@@ -843,8 +865,21 @@ async function handleApi(request, url) {
   const { user, token } = authUser(request);
   if (user && refreshBoosters(user)) await saveDb();
 
+  if (request.method === "GET" && url.pathname === "/api/site") {
+    return json({ site: siteConfig() });
+  }
+
+  /* Maintenance : seuls l'administrateur (et sa connexion) gardent l'accès.
+     Les joueurs reçoivent une erreur 503 et voient la page de maintenance. */
+  if (maintenanceOn() && !isAdmin(user)) {
+    const allowed = request.method === "POST" && (url.pathname === "/api/login" || url.pathname === "/api/logout");
+    if (!allowed) {
+      return json({ error: "Le site est en maintenance. Reviens bientôt !", maintenance: true, site: siteConfig() }, 503);
+    }
+  }
+
   if (request.method === "GET" && url.pathname === "/api/packs") {
-    return json({ packs: packCatalog(), rarity: TCG_RARITIES, maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST, bundleCount: BUNDLE_COUNT, bundleCost: BUNDLE_COST, godPack: GOD_PACK_DENOM });
+    return json({ packs: packCatalog(), rarity: TCG_RARITIES, maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST, bundleCount: BUNDLE_COUNT, bundleCost: BUNDLE_COST, godPack: GOD_PACK_DENOM, site: siteConfig() });
   }
 
   if (request.method === "POST" && url.pathname === "/api/signup") {
@@ -898,6 +933,9 @@ async function handleApi(request, url) {
     if (!account) return json({ error: "Pseudo ou mot de passe incorrect." }, 401);
     const valid = await Bun.password.verify(password, account.password);
     if (!valid) return json({ error: "Pseudo ou mot de passe incorrect." }, 401);
+    if (maintenanceOn() && !isAdmin(account)) {
+      return json({ error: "Le site est en maintenance. Reviens bientôt !", maintenance: true }, 503);
+    }
     if (refreshBoosters(account)) await saveDb();
     const session = newToken();
     sessions[session] = account.id;
@@ -915,7 +953,7 @@ async function handleApi(request, url) {
 
   if (request.method === "GET" && url.pathname === "/api/me") {
     if (!user) return json({ error: "Session expirée. Reconnecte-toi." }, 401);
-    return json({ user: publicUser(user), packs: packCatalog(), maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST, bundleCount: BUNDLE_COUNT, bundleCost: BUNDLE_COST, godPack: GOD_PACK_DENOM });
+    return json({ user: publicUser(user), packs: packCatalog(), maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST, bundleCount: BUNDLE_COUNT, bundleCost: BUNDLE_COST, godPack: GOD_PACK_DENOM, site: siteConfig() });
   }
 
   if (request.method === "POST" && url.pathname === "/api/team") {
@@ -953,13 +991,16 @@ async function handleApi(request, url) {
     return json(result);
   }
 
-  /* Achat d'un booster avec des tix : il s'ajoute à la réserve (même quand la
-     réserve gratuite est pleine) et s'ouvre plus tard. Le minuteur du booster
-     gratuit ne change pas. */
+  /* Achat d'un booster avec des tix : il s'ajoute à la réserve s'il reste de
+     la place (six boosters maximum) et s'ouvre plus tard. Le minuteur du
+     booster gratuit ne change pas. */
   if (request.method === "POST" && url.pathname === "/api/packs/buy") {
     if (!user) return json({ error: "Connecte-toi pour acheter un booster." }, 401);
     const cost = SKIP_COST;
     refreshBoosters(user);
+    if ((Number(user.boosters) || 0) >= MAX_BOOSTERS) {
+      return json({ error: "Ta réserve est pleine (" + MAX_BOOSTERS + " boosters). Ouvre-en un avant d'en acheter un autre.", user: publicUser(user), cost, full: true }, 400);
+    }
     if ((Number(user.coins) || 0) < cost) {
       return json({ error: "Il te faut " + formatTix(cost) + " tix pour acheter un booster.", user: publicUser(user), cost }, 400);
     }
@@ -1130,28 +1171,53 @@ async function handleApi(request, url) {
     if (!user) return json({ error: "Connecte-toi." }, 401);
     const body = await readBody(request);
     if (!body) return json({ error: "Requête invalide." }, 400);
+    if (refreshBoosters(user)) await saveDb();
     const list = Array.isArray(user.gifts) ? user.gifts : [];
     const all = body.all === true;
     const id = String(body.id || "");
     const targets = all ? list.slice() : list.filter((gift) => gift.id === id);
     if (!targets.length) return json({ error: "Cadeau introuvable." }, 404);
+    /* La réserve est plafonnée à six boosters : les boosters en trop restent
+       dans le cadeau jusqu'à ce que le joueur ouvre un booster. */
     let tix = 0;
     let boosters = 0;
+    let room = Math.max(0, MAX_BOOSTERS - (Number(user.boosters) || 0));
+    let left = 0;
+    const kept = new Map();
     for (const gift of targets) {
       const giftTix = Math.max(0, Number(gift.tix) || 0);
       const giftBoosters = Math.max(0, Number(gift.boosters) || 0);
+      const take = Math.min(giftBoosters, room);
+      const rest = giftBoosters - take;
+      if (giftTix <= 0 && take <= 0 && rest > 0) {
+        left += rest;
+        kept.set(gift.id, Object.assign({}, gift, { tix: 0, boosters: rest }));
+        continue;
+      }
       user.coins = Math.max(0, (Number(user.coins) || 0) + giftTix);
-      user.boosters = (Number(user.boosters) || 0) + giftBoosters;
+      user.boosters = (Number(user.boosters) || 0) + take;
+      room -= take;
       tix += giftTix;
-      boosters += giftBoosters;
+      boosters += take;
+      left += rest;
+      if (rest > 0) kept.set(gift.id, Object.assign({}, gift, { tix: 0, boosters: rest }));
     }
-    user.gifts = list.filter((gift) => targets.indexOf(gift) === -1);
+    if (!tix && !boosters && left > 0) {
+      return json({ error: "Ta réserve est pleine (" + MAX_BOOSTERS + " boosters). Ouvre-en un pour recevoir les boosters en cadeau.", user: publicUser(user), full: true }, 400);
+    }
+    const nextGifts = [];
+    for (const gift of list) {
+      if (kept.has(gift.id)) nextGifts.push(kept.get(gift.id));
+      else if (targets.indexOf(gift) === -1) nextGifts.push(gift);
+    }
+    const opened = targets.filter((gift) => !kept.has(gift.id)).length;
+    user.gifts = nextGifts;
     await saveDb();
     return json({
       user: publicUser(user),
-      opened: targets.length,
+      opened,
       granted: { tix, boosters },
-      left: 0,
+      left,
       gifts: (user.gifts || []).map((gift) => ({ ...gift }))
     });
   }
@@ -1178,7 +1244,7 @@ async function handleApi(request, url) {
     );
     totals.players = users.length;
     totals.maxBoosters = MAX_BOOSTERS;
-    return json({ users, totals, online: clients.size });
+    return json({ users, totals, online: clients.size, site: siteConfig() });
   }
 
   if (request.method === "POST" && url.pathname === "/api/admin/grant") {
@@ -1206,6 +1272,29 @@ async function handleApi(request, url) {
     addGift(target, tix, boosters, user.name);
     await saveDb();
     return json({ gift: true, user: adminRow(target) });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/admin/maintenance") {
+    if (!user) return json({ error: "Connecte-toi." }, 401);
+    if (!isAdmin(user)) return json({ error: "Accès réservé à l'administrateur." }, 403);
+    const body = await readBody(request);
+    if (!body || typeof body.maintenance !== "boolean") return json({ error: "Requête invalide." }, 400);
+    db.site = { maintenance: body.maintenance, updatedAt: Date.now(), updatedBy: user.name };
+    await saveDb();
+    if (body.maintenance) {
+      for (const [userId, socket] of clients) {
+        const account = db.users[userId];
+        if (account && !isAdmin(account)) {
+          try {
+            sendTo(userId, { type: "pvp:error", message: "Le site est en maintenance. Reviens bientôt !" });
+            socket.close(4001, "Maintenance");
+          } catch (error) {
+            /* socket déjà fermée */
+          }
+        }
+      }
+    }
+    return json({ site: siteConfig() });
   }
 
   return json({ error: "Route inconnue." }, 404);
@@ -1282,6 +1371,7 @@ const server = Bun.serve({
       const token = url.searchParams.get("token") || "";
       const account = findByToken(token);
       if (!account) return new Response("Session invalide.", { status: 401 });
+      if (maintenanceOn() && !isAdmin(account)) return new Response("Maintenance en cours.", { status: 503 });
       const upgraded = serverRef.upgrade(request, { data: { userId: account.id, token } });
       if (upgraded) return;
       return new Response("Connexion impossible.", { status: 400 });

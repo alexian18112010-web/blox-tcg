@@ -14,6 +14,8 @@
     bundleCount: 10,
     bundleCost: 3000,
     godPack: 3500,
+    site: { maintenance: false, updatedAt: 0, updatedBy: "" },
+    siteLoaded: false,
     booted: false
   };
 
@@ -36,6 +38,26 @@
   function setUser(user) {
     state.user = user || null;
     window.dispatchEvent(new CustomEvent("tcg:user", { detail: state.user }));
+  }
+
+  function setSite(site) {
+    const next = site || {};
+    const maintenance = !!next.maintenance;
+    const updatedAt = Number(next.updatedAt) || 0;
+    if (state.site.maintenance === maintenance && state.site.updatedAt === updatedAt) return;
+    state.site = { maintenance, updatedAt, updatedBy: next.updatedBy || "" };
+    window.dispatchEvent(new CustomEvent("tcg:site", { detail: state.site }));
+  }
+
+  async function loadSite() {
+    try {
+      const data = await request("/api/site");
+      if (data && data.site) setSite(data.site);
+    } catch (error) {
+      /* statut indisponible : on garde l'état connu */
+    }
+    state.siteLoaded = true;
+    return state.site;
   }
 
   async function request(path, options) {
@@ -65,6 +87,7 @@
     }
 
     if (!response.ok) {
+      if (data && data.site && typeof data.site === "object") setSite(data.site);
       const failure = new Error((data && data.error) || "Une erreur est survenue.");
       failure.status = response.status;
       failure.data = data;
@@ -81,6 +104,7 @@
     if (data.bundleCount) state.bundleCount = data.bundleCount;
     if (data.bundleCost) state.bundleCost = data.bundleCost;
     if (data.godPack) state.godPack = data.godPack;
+    if (data.site) setSite(data.site);
   }
 
   async function loadPacks() {
@@ -95,6 +119,7 @@
   }
 
   async function boot() {
+    if (!state.siteLoaded) await loadSite();
     if (!state.token) {
       state.booted = true;
       return null;
@@ -113,8 +138,9 @@
         storeToken("");
         state.user = null;
       }
+      if (error.data && error.data.site) setSite(error.data.site);
       state.booted = true;
-      await loadPacks();
+      if (!state.site.maintenance) await loadPacks();
       return state.user;
     }
   }
@@ -202,6 +228,12 @@
     return request("/api/admin/grant", { method: "POST", body: payload });
   }
 
+  async function setMaintenance(maintenance) {
+    const data = await request("/api/admin/maintenance", { method: "POST", body: { maintenance: !!maintenance } });
+    if (data.site) setSite(data.site);
+    return state.site;
+  }
+
   async function saveTitle(title) {
     const data = await request("/api/profile/title", { method: "POST", body: { title } });
     if (data.user) setUser(data.user);
@@ -268,6 +300,8 @@
     leaderboardFull: leaderboardFull,
     adminOverview: adminOverview,
     adminGrant: adminGrant,
+    setMaintenance: setMaintenance,
+    loadSite: loadSite,
     saveTitle: saveTitle,
     chooseVariant: chooseVariant,
     sellDuplicate: sellDuplicate,

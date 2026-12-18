@@ -5,6 +5,7 @@
 
   let busy = false;
   let granting = false;
+  let maintBusy = false;
   let data = null;
   let error = "";
 
@@ -178,6 +179,8 @@
       );
     }
     if (!allowed()) return denialHTML();
+    const site = (window.TCGApi && TCGApi.state.site) || {};
+    const maint = !!site.maintenance;
 
     return (
       '<header class="page-head wrap">' +
@@ -187,6 +190,17 @@
       '<span class="count">' + icon("shield") + " Accès admin</span></div></header>" +
       '<div class="wrap admin">' +
       '<div class="admin__kpis" data-admin-kpis>' + kpi("Joueurs", "—") + kpi("Tix en circulation", "—") + kpi("Duels joués", "—") + kpi("Prêts à jouer", "—") + "</div>" +
+      '<section class="admin__panel admin__panel--maint' + (maint ? " is-on" : "") + '">' +
+      '<div class="admin__panel-head"><div><p class="panel__label">Site</p><h2>Mode maintenance</h2></div>' +
+      '<span class="count" data-admin-maint-state>' + (maint ? "Maintenance active" : "Site ouvert") + "</span></div>" +
+      '<p class="admin__maint-txt">' +
+      (maint
+        ? "Le site est fermé aux joueurs : ils voient une page de maintenance et ne peuvent plus jouer. Toi, tu gardes accès au site et au bouton ci-dessous."
+        : "Ferme le site aux joueurs le temps de faire des changements. Toi, tu gardes accès au site.") +
+      "</p>" +
+      '<button type="button" class="btn ' + (maint ? "btn--primary" : "btn--ghost") + '" data-admin-maintenance="' + (maint ? "off" : "on") + '">' +
+      icon(maint ? "check" : "lock") + " " + (maint ? "Désactiver la maintenance" : "Activer la maintenance") + "</button>" +
+      "</section>" +
       '<section class="admin__panel">' +
       '<div class="admin__panel-head"><div><p class="panel__label">Créditer</p><h2>Donner des tix ou des boosters</h2></div>' +
       '<label class="admin__all"><input type="checkbox" data-admin-all> Tous les joueurs</label></div>' +
@@ -253,6 +267,25 @@
       });
   }
 
+  function setMaintenance(on) {
+    if (maintBusy || !allowed()) return;
+    maintBusy = true;
+    const button = document.querySelector("[data-admin-maintenance]");
+    if (button) button.disabled = true;
+    TCGApi.setMaintenance(on)
+      .then(() => {
+        maintBusy = false;
+        toast(on ? "Maintenance activée : le site est fermé aux joueurs." : "Maintenance désactivée : le site est ouvert.");
+        if (app() && typeof app().refreshKeepScroll === "function") app().refreshKeepScroll();
+        else if (app() && typeof app().refresh === "function") app().refresh();
+      })
+      .catch((err) => {
+        maintBusy = false;
+        if (button) button.disabled = false;
+        toast(err.message || "Impossible de changer la maintenance.");
+      });
+  }
+
   function mount() {
     if (!allowed()) return;
     paint();
@@ -278,6 +311,12 @@
   });
 
   document.addEventListener("click", (event) => {
+    const maint = event.target.closest("[data-admin-maintenance]");
+    if (maint) {
+      if (maint.disabled) return;
+      setMaintenance(maint.dataset.adminMaintenance === "on");
+      return;
+    }
     if (event.target.closest("[data-admin-retry]")) {
       load();
       return;

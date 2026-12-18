@@ -191,6 +191,12 @@
 
   function paintBottomNav() {
     if (!bottomnav) return;
+    if (maintenanceActive()) {
+      bottomnav.hidden = true;
+      bottomnav.innerHTML = "";
+      document.body.classList.remove("has-bottom-nav");
+      return;
+    }
     if (!state.user) {
       bottomnav.hidden = true;
       bottomnav.innerHTML = "";
@@ -470,7 +476,7 @@
     const nextIn = Math.max(0, (Number(user.nextBoosterAt) || 0) - Date.now());
     const cost = (window.TCGApi && TCGApi.state.skipCost) || 200;
     const coins = Number(user.coins) || 0;
-    const canBuy = coins >= cost;
+    const canBuy = !full && coins >= cost;
     const dots = Array.from({ length: max }, (_, i) => '<i class="' + (i < stock ? "is-on" : "") + '"></i>').join("");
     return (
       '<div class="boostershelf' + (total ? "" : " is-empty") + '">' +
@@ -493,8 +499,8 @@
       '<div class="boostershelf__actions">' +
       '<button type="button" class="btn btn--primary" data-pack-buy="lobby"' + (total ? "" : " disabled") + ">" +
       icon("box") + " " + (total ? "Ouvrir un booster" : "Réserve vide") + "</button>" +
-      '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby"' + (canBuy ? "" : ' disabled title="Il te manque ' + (cost - coins) + ' tix"') + ">" +
-      icon("bolt") + " " + (canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
+      '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby"' + (canBuy ? "" : ' disabled title="' + (full ? "Réserve pleine : ouvre un booster avant d'en acheter un autre." : "Il te manque " + (cost - coins) + " tix") + '"') + ">" +
+      icon("bolt") + " " + (full ? "Réserve pleine · " + total + " boosters" : canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
       "</div>" +
       '<span class="boostershelf__timer">' + icon("hourglass") +
       (full ? " Réserve pleine" : " Prochain dans <b data-booster-countdown>" + formatCountdown(nextIn) + "</b>") +
@@ -993,7 +999,7 @@
       '<section class="rule"><span class="rule__k">' + icon("trophy") + " La lave</span><h2>Le terrain se referme</h2>" +
       "<p>À partir du tour 20, la carte active perd 5 PV au début de son tour. Au tour 30, 10 PV. Au tour 40, 18 PV. Personne ne joue éternellement.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("box") + " Boosters</span><h2>Agrandis ta collection</h2>" +
-      "<p>Chaque booster Lobby donne 6 cartes, dont une rare minimum, et chaque booster ouvert a 1 chance sur 3 500 d'être un god pack : 5 cartes légendaires ou mythiques et 1 carte promo. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2, MeepCity, Epic Minigames, Jailbreak) existent en plus de leur carte de base et sortent aussi dans les boosters. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster en plus (200 tix) et l'ouvrir quand tu veux, même quand ta réserve est pleine, ou ouvrir le pack ×10 (3 000 tix) qui ouvre 10 boosters d'un coup. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
+      "<p>Chaque booster Lobby donne 6 cartes, dont une rare minimum, et chaque booster ouvert a 1 chance sur 3 500 d'être un god pack : 5 cartes légendaires ou mythiques et 1 carte promo. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2, MeepCity, Epic Minigames, Jailbreak) existent en plus de leur carte de base et sortent aussi dans les boosters. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster en plus (200 tix), tant que ta réserve n'est pas pleine (six boosters maximum), ou ouvrir le pack ×10 (3 000 tix) qui ouvre 10 boosters d'un coup. Les boosters reçus en cadeau respectent aussi la limite de six : le reste est gardé dans le cadeau. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("users") + " Duels</span><h2>Défie un joueur en ligne</h2>" +
       "<p>Appuie sur Défier quelqu'un : le serveur te met face à un autre joueur connecté. Chacun joue avec sa propre équipe. Un duel gagné rapporte 75 tix, un duel perdu 25.</p></section>" +
       "</div>" +
@@ -1181,9 +1187,29 @@
 
   /* ---------------- routeur ---------------- */
 
+  /* Maintenance : les joueurs voient une page dédiée, l'admin garde le site. */
+  let siteReloading = false;
+
+  function maintenanceActive() {
+    return !!(window.TCGApi && TCGApi.state.site && TCGApi.state.site.maintenance && !(state.user && state.user.admin));
+  }
+
+  function maintenanceView() {
+    return (
+      '<div class="wrap maintenance"><section class="maintenance__card">' +
+      '<span class="maintenance__ico">' + icon("hourglass") + "</span>" +
+      '<p class="panel__label">Maintenance</p>' +
+      "<h1>Le site est en maintenance</h1>" +
+      "<p>Blox TCG revient très bientôt. Merci de ta patience !</p>" +
+      '<button type="button" class="btn btn--ghost" data-maintenance-retry>Réessayer</button>' +
+      "</section></div>"
+    );
+  }
+
   function setTitle(route) {
     const titles = {
       home: "Blox TCG — le TCG des jeux Roblox",
+      maintenance: "Maintenance — Blox TCG",
       connexion: "Connexion — Blox TCG",
       collection: "Les " + TCG_CARDS.length + " cartes — Blox TCG",
       equipe: "Ton équipe — Blox TCG",
@@ -1207,6 +1233,20 @@
     const route = segments[0] || "home";
     closeCard();
     closeSheet();
+    if (maintenanceActive()) {
+      if (window.TCGAccount && TCGAccount.closePack) TCGAccount.closePack();
+      if (TCGBattle.hasBattle()) TCGBattle.leave();
+      if (window.TCGPvP) TCGPvP.leave();
+      lastRoute = "maintenance";
+      document.body.dataset.route = "maintenance";
+      setTitle("maintenance");
+      main.innerHTML = maintenanceView();
+      paintChrome();
+      setNav("");
+      if (window.TCGTheme) TCGTheme.sync();
+      window.scrollTo(0, 0);
+      return;
+    }
     const routeChanged = route !== lastRoute;
     lastRoute = route;
 
@@ -1547,11 +1587,42 @@
 
   /* ---------------- démarrage ---------------- */
 
+  window.addEventListener("tcg:site", () => {
+    if (siteReloading) return;
+    const route = document.body.dataset.route;
+    if (maintenanceActive()) {
+      if (route !== "maintenance") render();
+    } else if (route === "maintenance" || route === "admin") {
+      render();
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-maintenance-retry]")) return;
+    if (!window.TCGApi || typeof TCGApi.loadSite !== "function") return;
+    siteReloading = true;
+    TCGApi.loadSite().then(() => {
+      location.reload();
+    });
+  });
+
   function boot() {
     startBoosterClock();
+    /* Vérifie le mode maintenance toutes les 20 s pour les joueurs déjà sur le site. */
+    setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      if (window.TCGApi && typeof TCGApi.loadSite === "function") TCGApi.loadSite().catch(() => {});
+    }, 20000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && window.TCGApi && typeof TCGApi.loadSite === "function") TCGApi.loadSite().catch(() => {});
+    });
     if (window.TCGApi && TCGApi.hasToken()) {
       main.innerHTML = '<div class="boot"><span class="boot__spark"></span><p>Connexion à ton compte…</p></div>';
       TCGApi.boot()
+        .then(() => render())
+        .catch(() => render());
+    } else if (window.TCGApi && typeof TCGApi.loadSite === "function") {
+      TCGApi.loadSite()
         .then(() => render())
         .catch(() => render());
     } else {

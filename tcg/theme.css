@@ -803,3 +803,7 @@ html[data-theme="dark"] .toast {
 }
 html[data-theme="dark"] .skip { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
 html[data-theme="dark"] .pack__godline { border-color: #b8860b; background: rgba(253, 230, 138, .12); color: var(--ink); }
+html[data-theme="dark"] .maintenance__card { background: var(--surface); border-color: var(--line-strong); box-shadow: 0 6px 0 #050912; }
+html[data-theme="dark"] .maintenance__card p { color: var(--ink-2); }
+html[data-theme="dark"] .maintenance__ico { background: #33290d; border-color: #b8860b; color: #ffd84d; }
+html[data-theme="dark"] .admin__panel--maint.is-on { background: #33290d; border-color: #b8860b; }

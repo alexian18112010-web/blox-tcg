@@ -238,7 +238,7 @@
     const nextIn = Math.max(0, (Number(current.nextBoosterAt) || 0) - Date.now());
     const cost = skipCost();
     const coins = Number(current.coins) || 0;
-    const canBuy = coins >= cost;
+    const canBuy = !full && coins >= cost;
     const missing = Math.max(0, cost - coins);
     const bCost = bundleCost();
     const bCount = bundleCount();
@@ -247,7 +247,7 @@
     return (
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Boosters</span></p>' +
-      '<div class="page-head__row"><div><h1>Boosters</h1><p>Un booster gratuit toutes les heures, six en réserve maximum. Avec des tix : un booster en plus (" + cost + " tix) à ouvrir quand tu veux, ou le pack ×" + bCount + " (" + formatTix(bCost) + " tix) qui ouvre " + bCount + " boosters d\'un coup.</p></div>' +
+      '<div class="page-head__row"><div><h1>Boosters</h1><p>Un booster gratuit toutes les heures, six en réserve maximum. Avec des tix : un booster en plus (" + cost + " tix) s\'il reste de la place, ou le pack ×" + bCount + " (" + formatTix(bCost) + " tix) qui ouvre " + bCount + " boosters d\'un coup.</p></div>' +
       '<div class="page-head__side"><span class="coinbalance">' + tixLogo() + " <b data-user-coins>" + current.coins + "</b> tix</span>" +
       '<span class="count"><b>' + (total > max ? total : total + " / " + max) + "</b> boosters</span>" +
       '<a class="btn btn--ghost btn--sm" href="#/collection">Ma collection</a></div></div></header>' +
@@ -257,16 +257,14 @@
       "<b>" + (total ? total + " booster" + (total > 1 ? "s" : "") + " prêt" + (total > 1 ? "s" : "") : "Réserve vide") + "</b>" +
       '<span class="openbar__timer">' + icon("hourglass") +
       (full
-        ? canBuy
-          ? " Réserve gratuite pleine · achat tix possible"
-          : " Réserve gratuite pleine · il te manque " + missing + " tix"
+        ? " Réserve pleine (" + total + " boosters)"
         : " Prochain gratuit dans <b data-booster-countdown>" + countdownText(nextIn) + "</b>") +
       "</span></div>" +
       '<div class="openbar__actions">' +
       '<button type="button" class="btn btn--primary" data-pack-buy="lobby"' + (total ? "" : " disabled") + ">" +
       icon("box") + " " + (total ? "Ouvrir le booster" : "Réserve vide") + "</button>" +
-      '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby"' + (canBuy ? "" : ' disabled title="Il te manque ' + missing + ' tix"') + ">" +
-      icon("bolt") + " " + (canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
+      '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby"' + (canBuy ? "" : ' disabled title="' + (full ? "Réserve pleine : ouvre un booster avant d'en acheter un autre." : "Il te manque " + missing + " tix") + '"') + ">" +
+      icon("bolt") + " " + (full ? "Réserve pleine · " + total + " boosters" : canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
       '<button type="button" class="btn btn--ghost openbtn" data-bundle-pack="lobby"' + (canBundle ? "" : ' disabled title="Il te manque ' + missingBundle + ' tix"') + ">" +
       icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " · " + formatTix(bCost) + " tix" : "Pack ×" + bCount + " · " + formatTix(missingBundle) + " tix manquants") + "</button>" +
       "</div></section>" +
@@ -279,7 +277,7 @@
         : '<div class="empty"><p>Le booster est indisponible. Recharge la page.</p></div>') +
       '<div class="shop__note">' +
       '<span class="shop__note-ico">' + icon("bulb") + "</span>" +
-      "<div><b>Comment ça marche ?</b><p>Chaque booster Lobby contient 6 cartes, dont une rare minimum, avec 1 chance sur " + formatTix(godPackDenom()) + " d'être un god pack : 5 légendaires ou mythiques + 1 carte promo. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2…) sortent aussi dans les boosters. Un doublon reste dans ta collection : il se revend depuis la fiche de la carte ou avec « Vendre tous les doublons ». Une version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil. Avec des tix, « Acheter un booster » ajoute un booster à ta réserve, même quand elle est pleine : il s'ouvre quand tu veux, et le minuteur du booster gratuit ne bouge pas. « Pack ×" + bCount + " » ouvre " + bCount + " boosters tout de suite pour " + formatTix(bCost) + " tix, chacun avec sa chance de god pack. La boutique permet aussi de passer l'attente du prochain booster gratuit pour " + cost + " tix.</p></div>" +
+      "<div><b>Comment ça marche ?</b><p>Chaque booster Lobby contient 6 cartes, dont une rare minimum, avec 1 chance sur " + formatTix(godPackDenom()) + " d'être un god pack : 5 légendaires ou mythiques + 1 carte promo. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2…) sortent aussi dans les boosters. Un doublon reste dans ta collection : il se revend depuis la fiche de la carte ou avec « Vendre tous les doublons ». Une version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil. Avec des tix, « Acheter un booster » ajoute un booster à ta réserve s'il reste de la place (six boosters maximum) : il s'ouvre quand tu veux, et le minuteur du booster gratuit ne bouge pas. « Pack ×" + bCount + " » ouvre " + bCount + " boosters tout de suite pour " + formatTix(bCost) + " tix, chacun avec sa chance de god pack. La boutique permet aussi de passer l'attente du prochain booster gratuit pour " + cost + " tix.</p></div>" +
       "</div></div>"
     );
   }
@@ -314,7 +312,7 @@
       '<button type="button" class="btn btn--primary" data-shop-skip' + (canBuy ? "" : " disabled") + ">" +
       icon("bolt") + " " + (full ? "Réserve pleine" : missing ? "Pas assez de tix" : "Passer le temps") + "</button></div>" +
       '<p class="offer__note">' +
-      (full ? "Ouvre un booster pour libérer une place. Pour acheter un booster en plus avec des tix, va sur la page Boosters." : missing ? "Il te manque " + missing + " tix. Gagne-en en combat." : "Un clic demande une confirmation avant de payer " + cost + " tix.") +
+      (full ? "Ouvre un booster pour libérer une place : la réserve est limitée à six boosters." : missing ? "Il te manque " + missing + " tix. Gagne-en en combat." : "Un clic demande une confirmation avant de payer " + cost + " tix.") +
       "</p></div></section>" +
       '<p class="shopboutique__legal">Les tix se gagnent en combat solo et en duel. Aucun achat réel.</p>' +
       "</div>"
@@ -370,12 +368,16 @@
       });
   }
 
-  /* Achat d'un booster avec des tix : il s'ajoute à la réserve et s'ouvre
-     plus tard, même quand la réserve gratuite est pleine. */
+  /* Achat d'un booster avec des tix : il s'ajoute à la réserve s'il reste de
+     la place (six boosters maximum) et s'ouvre plus tard. */
   async function buyBooster() {
     if (shopBusy || !window.TCGApi) return;
     const cost = skipCost();
     const current = user();
+    if (current && (Number(current.boosters) || 0) >= maxBoosters()) {
+      toast("Ta réserve est pleine (" + maxBoosters() + " boosters). Ouvre-en un avant d'en acheter un autre.");
+      return;
+    }
     if (current && (Number(current.coins) || 0) < cost) {
       toast("Il te faut " + cost + " tix pour acheter un booster.");
       return;
@@ -389,6 +391,7 @@
     } catch (error) {
       if (error.data && error.data.user) TCGApi.setUser(error.data.user);
       toast(error.message || "Impossible d'acheter un booster.");
+      if (app() && typeof app().refreshKeepScroll === "function") app().refreshKeepScroll();
     } finally {
       shopBusy = false;
     }
