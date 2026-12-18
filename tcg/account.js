@@ -167,6 +167,23 @@
     return (window.TCGApi && TCGApi.state.skipCost) || 200;
   }
 
+  function bundleCount() {
+    return (window.TCGApi && TCGApi.state.bundleCount) || 10;
+  }
+
+  function bundleCost() {
+    return (window.TCGApi && TCGApi.state.bundleCost) || 3000;
+  }
+
+  function godPackDenom() {
+    return (window.TCGApi && TCGApi.state.godPack) || 3500;
+  }
+
+  /* Prix lisible : 3000 -> "3 000". */
+  function formatTix(value) {
+    return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  }
+
   function packCard(pack) {
     const current = user();
     if (!current) return "";
@@ -182,6 +199,7 @@
       '<span class="tag tag--blue">' + icon("box") + " Booster unique</span>" +
       "<h2>" + esc(pack.name) + "</h2>" +
       '<p class="pack__tagline">' + esc(pack.tagline) + "</p>" +
+      '<p class="pack__godline">' + icon("sparkles") + " <span><b>God pack</b> · 1 booster sur " + formatTix(godPackDenom()) + " : 5 légendaires ou mythiques + 1 carte promo.</span></p>" +
       '<div class="pack__meta"><span>' + pack.count + " cartes</span><span>" + guarantee.name + " minimum</span><span>Gratuit</span></div>" +
       '<div class="booster-stockline"><b>' + (total > max ? total : total + " / " + max) + "</b> boosters prêts" + (total > max ? " · " + (total - max) + " en plus" : "") + "</div>" +
       TCGUI.boosterSlots(current, max) +
@@ -222,10 +240,14 @@
     const coins = Number(current.coins) || 0;
     const canBuy = coins >= cost;
     const missing = Math.max(0, cost - coins);
+    const bCost = bundleCost();
+    const bCount = bundleCount();
+    const canBundle = coins >= bCost;
+    const missingBundle = Math.max(0, bCost - coins);
     return (
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Boosters</span></p>' +
-      '<div class="page-head__row"><div><h1>Boosters</h1><p>Un booster gratuit toutes les heures, six en réserve maximum. Avec des tix, achète un booster en plus et ouvre-le quand tu veux, même quand ta réserve est pleine.</p></div>' +
+      '<div class="page-head__row"><div><h1>Boosters</h1><p>Un booster gratuit toutes les heures, six en réserve maximum. Avec des tix : un booster en plus (" + cost + " tix) à ouvrir quand tu veux, ou le pack ×" + bCount + " (" + formatTix(bCost) + " tix) qui ouvre " + bCount + " boosters d\'un coup.</p></div>' +
       '<div class="page-head__side"><span class="coinbalance">' + tixLogo() + " <b data-user-coins>" + current.coins + "</b> tix</span>" +
       '<span class="count"><b>' + (total > max ? total : total + " / " + max) + "</b> boosters</span>" +
       '<a class="btn btn--ghost btn--sm" href="#/collection">Ma collection</a></div></div></header>' +
@@ -245,6 +267,8 @@
       icon("box") + " " + (total ? "Ouvrir le booster" : "Réserve vide") + "</button>" +
       '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby"' + (canBuy ? "" : ' disabled title="Il te manque ' + missing + ' tix"') + ">" +
       icon("bolt") + " " + (canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
+      '<button type="button" class="btn btn--ghost openbtn" data-bundle-pack="lobby"' + (canBundle ? "" : ' disabled title="Il te manque ' + missingBundle + ' tix"') + ">" +
+      icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " · " + formatTix(bCost) + " tix" : "Pack ×" + bCount + " · " + formatTix(missingBundle) + " tix manquants") + "</button>" +
       "</div></section>" +
       '<div class="shop__progress">' +
       '<div class="shop__progress-copy"><p class="panel__label">Ta collection</p><b>' + owned + " / " + TCG_CARDS.length + " cartes</b></div>" +
@@ -255,7 +279,7 @@
         : '<div class="empty"><p>Le booster est indisponible. Recharge la page.</p></div>') +
       '<div class="shop__note">' +
       '<span class="shop__note-ico">' + icon("bulb") + "</span>" +
-      "<div><b>Comment ça marche ?</b><p>Chaque booster Lobby contient 6 cartes, dont une rare minimum. Un doublon reste dans ta collection : il se revend depuis la fiche de la carte ou avec « Vendre tous les doublons ». Une version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil. Avec des tix, « Acheter un booster » ajoute un booster à ta réserve, même quand elle est pleine : il s'ouvre quand tu veux, et le minuteur du booster gratuit ne bouge pas. La boutique permet aussi de passer l'attente du prochain booster gratuit pour " + cost + " tix.</p></div>" +
+      "<div><b>Comment ça marche ?</b><p>Chaque booster Lobby contient 6 cartes, dont une rare minimum, avec 1 chance sur " + formatTix(godPackDenom()) + " d'être un god pack : 5 légendaires ou mythiques + 1 carte promo. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2…) sortent aussi dans les boosters. Un doublon reste dans ta collection : il se revend depuis la fiche de la carte ou avec « Vendre tous les doublons ». Une version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil. Avec des tix, « Acheter un booster » ajoute un booster à ta réserve, même quand elle est pleine : il s'ouvre quand tu veux, et le minuteur du booster gratuit ne bouge pas. « Pack ×" + bCount + " » ouvre " + bCount + " boosters tout de suite pour " + formatTix(bCost) + " tix, chacun avec sa chance de god pack. La boutique permet aussi de passer l'attente du prochain booster gratuit pour " + cost + " tix.</p></div>" +
       "</div></div>"
     );
   }
@@ -370,18 +394,63 @@
     }
   }
 
+  /* Pack ×10 : paie 3 000 tix, ouvre 10 boosters d'un coup et affiche le
+     résumé groupé (60 cartes, 10 boosters, god packs signalés). */
+  function openBundle() {
+    if (packBusy || shopBusy || !window.TCGApi) return;
+    const count = bundleCount();
+    const cost = bundleCost();
+    const current = user();
+    if (!current) return;
+    if ((Number(current.coins) || 0) < cost) {
+      toast("Il te faut " + formatTix(cost) + " tix pour ouvrir " + count + " boosters.");
+      return;
+    }
+    const dialog = getPackDialog();
+    if (!dialog) return;
+    packBusy = true;
+    packBody.innerHTML =
+      '<div class="packopen"><div class="packopen__art packopen__art--photo"><img src="assets/booster-pack.png" alt="" aria-hidden="true"><i class="packopen__pulse"></i></div>' +
+      '<p class="packopen__k">Ouverture de ' + count + " boosters…</p>" +
+      '<p class="packopen__hint">' + formatTix(cost) + " tix · les cartes arrivent.</p></div>";
+    if (!dialog.open) dialog.showModal();
+    const wait = new Promise((resolve) => setTimeout(resolve, 900));
+    Promise.all([TCGApi.openBundle(), wait])
+      .then(([data]) => {
+        packBusy = false;
+        showBundleSummary(data);
+      })
+      .catch((error) => {
+        packBusy = false;
+        if (error.data && error.data.user && window.TCGApi) TCGApi.setUser(error.data.user);
+        packBody.innerHTML =
+          '<div class="packopen packopen--error"><p class="packopen__k">Pack ×' + count + ' impossible</p>' +
+          "<p>" + esc(error.message || "Réessaie dans un instant.") + "</p>" +
+          '<button type="button" class="btn btn--primary" data-close-pack>Fermer</button></div>';
+      });
+  }
+
   let reveal = null;
   let revealDown = null;
+
+  const GOD_BANNER_TEXT = "God pack ! 5 légendaires ou mythiques + 1 carte promo";
+
+  /* Bannière commune aux god packs (ouverture simple et pack ×10). */
+  function godBannerHTML(text) {
+    return '<p class="godbanner" role="status">' + icon("sparkles") + " " + (text || GOD_BANNER_TEXT) + "</p>";
+  }
 
   function revealHTML(pack, data) {
     const cards = data.cards || [];
     const current = data.user || user();
+    const god = !!data.god;
     return (
       '<div class="reveal" data-reveal>' +
       '<div class="reveal__head">' +
-      '<p class="reveal__k">' + esc(pack.name) + " · " + cards.length + " cartes</p>" +
+      '<p class="reveal__k">' + esc(pack.name) + " · " + (god ? "god pack" : cards.length + " cartes") + "</p>" +
       '<span class="reveal__count" data-reveal-count aria-live="polite">1 / ' + cards.length + "</span>" +
       "</div>" +
+      (god ? godBannerHTML() : "") +
       '<div class="reveal__stage" data-reveal-stage role="button" tabindex="0" aria-label="Voir la carte suivante">' +
       cards
         .map((entry, index) => {
@@ -469,8 +538,9 @@
     const variantCount = data.cards.filter((card) => card.variant).length;
     packBody.innerHTML =
       '<div class="packopened">' +
-      '<p class="packopened__k">' + esc(pack.name) + ' · ouvert</p>' +
+      '<p class="packopened__k">' + esc(pack.name) + " · " + (data.god ? "god pack" : "ouvert") + "</p>" +
       "<h2>" + newCount + " nouvelle" + (newCount > 1 ? "s" : "") + " carte" + (newCount > 1 ? "s" : "") + "</h2>" +
+      (data.god ? godBannerHTML() : "") +
       '<p class="packopened__sub">' +
       (dupCount > 0
         ? dupCount + " doublon" + (dupCount > 1 ? "s" : "") + " gardé" + (dupCount > 1 ? "s" : "") + " dans ta collection."
@@ -479,23 +549,7 @@
       (variantCount > 0 ? " " + variantCount + " variante" + (variantCount > 1 ? "s" : "") + " dans ce booster." : "") +
       "</p>" +
       (window.matchMedia("(max-width: 620px)").matches
-        ? '<div class="packgrid packgrid--mini">' +
-          data.cards
-            .map((entry) => {
-              const card = TCG_BY_ID[entry.id];
-              const rarity = TCG_RARITIES[card.rarity];
-              return (
-                '<div class="minicard' + (entry.variant ? " minicard--var minicard--var-" + entry.variant : "") + '" style="--rc:' + rarity.color + (entry.variant ? ";--vc:" + TCG_VARIANTS[entry.variant].color : "") + '">' +
-                '<span class="minicard__flag ' + (entry.isNew || entry.newVersion ? "is-new" : "is-dup") + '">' +
-                (entry.isNew ? "NEW" : entry.newVersion ? "VAR" : "×" + entry.copies) + "</span>" +
-                '<span class="minicard__art">' + TCG_ART.svg(card) + "</span>" +
-                '<span class="minicard__name">' + card.name + "</span>" +
-                '<span class="minicard__rar">' + rarity.name + (entry.variant ? " · " + TCG_VARIANTS[entry.variant].name : "") + "</span>" +
-                "</div>"
-              );
-            })
-            .join("") +
-          "</div>"
+        ? '<div class="packgrid packgrid--mini">' + data.cards.map(miniCardHTML).join("") + "</div>"
         : '<div class="packgrid packgrid--cards">' +
           data.cards
             .map((entry, index) => {
@@ -529,6 +583,62 @@
     const dialog = getPackDialog();
     if (dialog && dialog.open) dialog.close();
     if (packBody) packBody.innerHTML = "";
+  }
+
+  function miniCardHTML(entry) {
+    const card = TCG_BY_ID[entry.id];
+    const rarity = TCG_RARITIES[card.rarity];
+    const variant = entry.variant ? TCG_VARIANTS[entry.variant] : null;
+    return (
+      '<div class="minicard' + (variant ? " minicard--var minicard--var-" + entry.variant : "") + (card.rarity === "promo" ? " minicard--promo" : "") + '" style="--rc:' + rarity.color + (variant ? ";--vc:" + variant.color : "") + '">' +
+      '<span class="minicard__flag ' + (entry.isNew || entry.newVersion ? "is-new" : "is-dup") + '">' +
+      (entry.isNew ? "NEW" : entry.newVersion ? "VAR" : "×" + entry.copies) + "</span>" +
+      '<span class="minicard__art">' + TCG_ART.svg(card) + "</span>" +
+      '<span class="minicard__name">' + card.name + "</span>" +
+      '<span class="minicard__rar">' + rarity.name + (variant ? " · " + variant.name : "") + "</span>" +
+      "</div>"
+    );
+  }
+
+  function showBundleSummary(data) {
+    reveal = null;
+    const list = Array.isArray(data.packs) ? data.packs : [];
+    const current = data.user || user();
+    const all = [];
+    list.forEach((pack) => {
+      (pack.cards || []).forEach((entry) => all.push(entry));
+    });
+    const newCount = all.filter((entry) => entry.isNew).length;
+    const godIndexes = [];
+    list.forEach((pack, index) => {
+      if (pack.god) godIndexes.push(index + 1);
+    });
+    const godLine = godIndexes.length
+      ? "God pack" + (godIndexes.length > 1 ? "s" : "") + " : booster" + (godIndexes.length > 1 ? "s" : "") + " " + godIndexes.join(", ")
+      : "";
+    packBody.innerHTML =
+      '<div class="packopened packopened--bundle" data-bundle-summary>' +
+      '<p class="packopened__k">Pack ×' + list.length + " · ouvert</p>" +
+      "<h2>" + newCount + " nouvelle" + (newCount > 1 ? "s" : "") + " carte" + (newCount > 1 ? "s" : "") + "</h2>" +
+      (godIndexes.length ? godBannerHTML(godLine + " (5 légendaires ou mythiques + 1 promo)") : "") +
+      '<p class="packopened__sub">' + all.length + " cartes ouvertes dans " + list.length + " boosters. Chaque booster garde sa chance de god pack.</p>" +
+      '<div class="bundlegrid">' +
+      list
+        .map(
+          (pack, index) =>
+            '<section class="bundlepack' + (pack.god ? " bundlepack--god" : "") + '">' +
+            '<div class="bundlepack__head"><b>Booster ' + (index + 1) + "</b>" +
+            (pack.god ? '<span class="godtag">' + icon("sparkles") + " God pack</span>" : "") +
+            "</div>" +
+            '<div class="bundlepack__cards">' + (pack.cards || []).map(miniCardHTML).join("") + "</div>" +
+            "</section>"
+        )
+        .join("") +
+      "</div>" +
+      '<div class="packopened__foot">' +
+      '<span class="packopened__coins">' + tixLogo() + " <b>" + current.coins + "</b> tix · <b>" + current.boosters + "</b> boosters</span>" +
+      '<button type="button" class="btn btn--primary" data-close-pack>Continuer</button>' +
+      "</div></div>";
   }
 
   function handleClosePack() {
@@ -663,23 +773,26 @@
       openPack(buy.dataset.packBuy);
       return;
     }
-    const buyTix = event.target.closest("[data-buy-pack]");
+    const buyTix = event.target.closest("[data-buy-pack], [data-bundle-pack]");
     if (buyTix) {
       if (buyTix.disabled) return;
+      const isBundle = buyTix.hasAttribute("data-bundle-pack");
+      const price = isBundle ? bundleCost() : skipCost();
       if (buyTix.dataset.armed !== "1") {
         buyTix.dataset.armed = "1";
         buyTix.classList.add("is-armed");
         if (!buyTix.dataset.armedHtml) buyTix.dataset.armedHtml = buyTix.innerHTML;
-        buyTix.innerHTML = icon("check") + " Confirmer · " + skipCost() + " tix";
+        buyTix.innerHTML = icon("check") + " Confirmer · " + formatTix(price) + " tix";
         if (buyTimer) clearTimeout(buyTimer);
         buyTimer = setTimeout(() => {
           buyTimer = null;
-          document.querySelectorAll("[data-buy-pack][data-armed='1']").forEach(resetBuyButton);
+          document.querySelectorAll("[data-buy-pack][data-armed='1'], [data-bundle-pack][data-armed='1']").forEach(resetBuyButton);
         }, 4000);
         return;
       }
       resetBuyButton(buyTix);
-      buyBooster();
+      if (isBundle) openBundle();
+      else buyBooster();
       return;
     }
     const skip = event.target.closest("[data-shop-skip]");

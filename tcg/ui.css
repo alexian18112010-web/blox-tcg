@@ -804,6 +804,75 @@ body.sheet-open { overflow: hidden; }
 .packopened__coins .icon { width: 16px; height: 16px; color: #d99a00; }
 .packopened__coins b { color: var(--ink); }
 
+/* god pack, cartes promo & pack ×10 */
+.pack__godline {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 1.5px dashed #d99a00;
+  border-radius: 10px;
+  background: rgba(253, 230, 138, .28);
+  color: var(--ink-2);
+  font-size: .76rem;
+  line-height: 1.3;
+}
+.pack__godline .icon { width: 15px; height: 15px; flex: none; margin-top: 1px; color: #b45309; }
+.godbanner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 7px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fde68a, #fbcfe8 50%, #99f6e4);
+  color: #151d33;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: .8rem;
+  line-height: 1.2;
+  text-align: center;
+  box-shadow: 0 2px 0 var(--ink);
+}
+.godbanner .icon { width: 15px; height: 15px; flex: none; }
+.bundlegrid { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.bundlepack { padding: 8px 8px 10px; border: 1.5px solid var(--line); border-radius: 14px; }
+.bundlepack--god { border-color: #d99a00; box-shadow: 0 0 0 2px rgba(245, 158, 11, .28); }
+.bundlepack__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: .66rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.bundlepack__head b { color: var(--ink-2); }
+.godtag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1.5px solid #b45309;
+  border-radius: 999px;
+  background: #fde68a;
+  color: #7c2d12;
+  font-family: var(--font-display);
+  font-size: .6rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.godtag .icon { width: 12px; height: 12px; }
+.bundlepack__cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.minicard--promo { box-shadow: 0 0 0 2px rgba(45, 212, 191, .35), 0 0 14px -4px rgba(45, 212, 191, .8); }
+@media (max-width: 560px) { .bundlepack__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
 /* ---------------- compte ---------------- */
 
 .account { display: flex; flex-direction: column; gap: 16px; padding-bottom: 70px; }

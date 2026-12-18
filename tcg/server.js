@@ -82,7 +82,7 @@ function cardWithVariant(account, id) {
   return Object.assign({}, card, { variant, bonus: TCG_VARIANTS[variant].bonus || null });
 }
 
-const RARITY_ORDER = { commune: 1, rare: 2, epique: 3, legendaire: 4, mythique: 5 };
+const RARITY_ORDER = { commune: 1, rare: 2, epique: 3, legendaire: 4, mythique: 5, promo: 6 };
 
 /* ---------------- titres de profil ---------------- */
 
@@ -187,17 +187,26 @@ function rankedUsers() {
 const MAX_BOOSTERS = 6;
 const BOOSTER_INTERVAL = 60 * 60 * 1000;
 const SKIP_COST = 200;
+/* God pack : 1 booster sur 3 500 (5 légendaires ou mythiques + 1 promo). */
+const GOD_PACK_DENOM = 3500;
+/* Pack ×10 : 10 boosters ouverts d'un coup pour 3 000 tix. */
+const BUNDLE_COUNT = 10;
+const BUNDLE_COST = 3000;
+
+function formatTix(value) {
+  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
 
 /* Un seul booster : gratuit, six en réserve, un toutes les heures. */
 const PACKS = [
   {
     id: "lobby",
     name: "Booster Lobby",
-    tagline: "Six cartes, une rare minimum. Un booster gratuit toutes les heures.",
+    tagline: "Six cartes, une rare minimum, et une chance de god pack. Un booster gratuit toutes les heures.",
     count: 6,
     guarantee: "rare",
     accent: "#2F4BFF",
-    odds: { commune: 55, rare: 30, epique: 12, legendaire: 2.6, mythique: 0.4 }
+    odds: { commune: 54.5, rare: 30, epique: 12, legendaire: 2.6, mythique: 0.4, promo: 0.5 }
   }
 ];
 
@@ -454,10 +463,28 @@ function rollPack(pack) {
   return cards;
 }
 
+/* God pack : 5 cartes légendaires ou mythiques (60 % légendaire, 40 %
+   mythique) et 1 carte promo, sans doublon d'id dans le booster. */
+function rollGodPack() {
+  const chosen = new Set();
+  const cards = [];
+  for (let i = 0; i < 5; i += 1) {
+    const rarity = Math.random() < 0.6 ? "legendaire" : "mythique";
+    const card = pickCard(rarity, chosen);
+    chosen.add(card.id);
+    cards.push(card);
+  }
+  const promo = pickCard("promo", chosen);
+  cards.push(promo);
+  return cards;
+}
+
 /* Tire les cartes d'un booster et les ajoute à la collection. Ne touche ni à
-   la réserve gratuite ni au minuteur : c'est l'appelant qui les gère. */
+   la réserve gratuite ni au minuteur : c'est l'appelant qui les gère.
+   Chaque booster ouvert a 1 chance sur 3 500 d'être un god pack. */
 function grantPack(user, pack) {
-  const cards = rollPack(pack);
+  const god = Math.random() < 1 / GOD_PACK_DENOM;
+  const cards = god ? rollGodPack() : rollPack(pack);
   const owned = new Set(user.owned);
   if (!user.copies || typeof user.copies !== "object") user.copies = {};
   if (!user.active || typeof user.active !== "object") user.active = {};
@@ -488,7 +515,7 @@ function grantPack(user, pack) {
   });
 
   user.packsOpened += 1;
-  return result;
+  return { cards: result, god };
 }
 
 function openPack(user, pack) {
@@ -501,7 +528,8 @@ function openPack(user, pack) {
   user.boosters -= 1;
   if (wasFull) user.nextBoosterAt = Date.now() + BOOSTER_INTERVAL;
 
-  return { cards: grantPack(user, pack), user: publicUser(user) };
+  const granted = grantPack(user, pack);
+  return { cards: granted.cards, god: granted.god, user: publicUser(user) };
 }
 
 function packCatalog() {
@@ -552,10 +580,17 @@ function notifyOnline() {
   }
 }
 
+/* Une seule carte par nom de jeu dans une équipe (base et promo incompatibles). */
+function teamNamesUnique(team) {
+  const names = new Set(team.map((id) => String(TCG_BY_ID[id].name).trim().toLowerCase()));
+  return names.size === team.length;
+}
+
 function validTeam(user, team) {
   if (!Array.isArray(team) || team.length !== 3) return false;
   if (new Set(team).size !== 3) return false;
-  return team.every((id) => TCG_BY_ID[id] && user.owned.includes(id));
+  if (!team.every((id) => TCG_BY_ID[id] && user.owned.includes(id))) return false;
+  return teamNamesUnique(team);
 }
 
 function otherSide(side) {
@@ -640,7 +675,7 @@ function handlePvpMessage(ws, msg) {
   /* Un seul bouton : on rejoint une recherche ouverte, sinon on en ouvre une. */
   if (msg.type === "pvp:quick") {
     if (!validTeam(user, msg.team)) {
-      sendTo(userId, { type: "pvp:error", message: "Ton équipe doit contenir trois cartes que tu possèdes." });
+      sendTo(userId, { type: "pvp:error", message: "Ton équipe doit contenir trois cartes que tu possèdes, avec trois noms différents." });
       return;
     }
     if (userRoom.has(userId)) {
@@ -809,7 +844,7 @@ async function handleApi(request, url) {
   if (user && refreshBoosters(user)) await saveDb();
 
   if (request.method === "GET" && url.pathname === "/api/packs") {
-    return json({ packs: packCatalog(), rarity: TCG_RARITIES, maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST });
+    return json({ packs: packCatalog(), rarity: TCG_RARITIES, maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST, bundleCount: BUNDLE_COUNT, bundleCost: BUNDLE_COST, godPack: GOD_PACK_DENOM });
   }
 
   if (request.method === "POST" && url.pathname === "/api/signup") {
@@ -880,7 +915,7 @@ async function handleApi(request, url) {
 
   if (request.method === "GET" && url.pathname === "/api/me") {
     if (!user) return json({ error: "Session expirée. Reconnecte-toi." }, 401);
-    return json({ user: publicUser(user), packs: packCatalog(), maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST });
+    return json({ user: publicUser(user), packs: packCatalog(), maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST, bundleCount: BUNDLE_COUNT, bundleCost: BUNDLE_COST, godPack: GOD_PACK_DENOM });
   }
 
   if (request.method === "POST" && url.pathname === "/api/team") {
@@ -892,6 +927,10 @@ async function handleApi(request, url) {
     }
     if (!team.every((id) => TCG_BY_ID[id] && user.owned.includes(id))) {
       return json({ error: "Tu ne possèdes pas toutes ces cartes." }, 400);
+    }
+    /* Deux cartes du même nom (base et promo d'un même jeu) sont interdites. */
+    if (!teamNamesUnique(team)) {
+      return json({ error: "Une équipe ne peut pas avoir deux cartes avec le même nom." }, 400);
     }
     user.team = team.slice();
     await saveDb();
@@ -922,12 +961,29 @@ async function handleApi(request, url) {
     const cost = SKIP_COST;
     refreshBoosters(user);
     if ((Number(user.coins) || 0) < cost) {
-      return json({ error: "Il te faut " + cost + " tix pour acheter un booster.", user: publicUser(user), cost }, 400);
+      return json({ error: "Il te faut " + formatTix(cost) + " tix pour acheter un booster.", user: publicUser(user), cost }, 400);
     }
     user.coins = (Number(user.coins) || 0) - cost;
     user.boosters = (Number(user.boosters) || 0) + 1;
     await saveDb();
     return json({ user: publicUser(user), paid: cost });
+  }
+
+  /* Pack ×10 : 10 boosters ouverts tout de suite pour 3 000 tix. Chaque
+     booster a sa propre chance de god pack et remplit la collection. */
+  if (request.method === "POST" && url.pathname === "/api/packs/bundle") {
+    if (!user) return json({ error: "Connecte-toi pour ouvrir le pack ×10." }, 401);
+    refreshBoosters(user);
+    if ((Number(user.coins) || 0) < BUNDLE_COST) {
+      return json({ error: "Il te faut " + formatTix(BUNDLE_COST) + " tix pour ouvrir " + BUNDLE_COUNT + " boosters.", user: publicUser(user), cost: BUNDLE_COST }, 400);
+    }
+    user.coins = (Number(user.coins) || 0) - BUNDLE_COST;
+    const packs = [];
+    for (let i = 0; i < BUNDLE_COUNT; i += 1) {
+      packs.push(grantPack(user, PACKS[0]));
+    }
+    await saveDb();
+    return json({ packs, user: publicUser(user), paid: BUNDLE_COST });
   }
 
   if (request.method === "POST" && url.pathname === "/api/solo") {

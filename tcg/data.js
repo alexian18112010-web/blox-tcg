@@ -58,7 +58,8 @@ const TCG_RARITIES = {
   rare: { name: "Rare", color: "#38BDF8", rank: 2 },
   epique: { name: "Épique", color: "#A855F7", rank: 3 },
   legendaire: { name: "Légendaire", color: "#F59E0B", rank: 4 },
-  mythique: { name: "Mythique", color: "#F43F5E", rank: 5 }
+  mythique: { name: "Mythique", color: "#F43F5E", rank: 5 },
+  promo: { name: "Promo", color: "#2DD4BF", rank: 6 }
 };
 
 /* Variantes de finition. Une carte peut tomber en Water, Fire, Diamond ou
@@ -107,7 +108,7 @@ const TCG_VARIANTS = {
 };
 
 /* Prix de base d'un doublon, avant la valeur de la finition. */
-const TCG_CARD_PRICE = { commune: 15, rare: 40, epique: 90, legendaire: 200, mythique: 400 };
+const TCG_CARD_PRICE = { commune: 15, rare: 40, epique: 90, legendaire: 200, mythique: 400, promo: 600 };
 
 const TCG_SET = { code: "RA-01", name: "Série Lobby", total: 26 };
 
@@ -533,11 +534,114 @@ const TCG_LOBBY_CARDS = [
   }
 ];
 
+/* Les 6 cartes promo « OG » : les jeux classiques de Roblox en version
+   collector. Chacune porte le même nom que sa carte de base, qui existe
+   toujours : ce sont deux cartes différentes, interdites dans la même équipe.
+   Elles sortent dans les boosters et remplacent une carte dans chaque god pack. */
+const TCG_PROMO_CARDS = [
+  {
+    no: "177",
+    id: "promo-pizza-place",
+    name: "Work at a Pizza Place",
+    family: "creatif",
+    rarity: "promo",
+    hp: 118,
+    tagline: "La recette originale, version collector.",
+    quote: "La toute première pizza ne se rate pas.",
+    passive: { key: "armor", value: 4, name: "Four d'origine", text: "Subit 4 dégâts de moins sur chaque attaque." },
+    attacks: [
+      { name: "Pizza OG", cost: 1, power: 15, burn: [5, 2] },
+      { name: "Livraison express", cost: 2, power: 33, heal: 6 }
+    ],
+    art: { scene: "pizza", bg: ["#FFE8CC", "#FFB27A"], accent: "#FF3D00", skin: "#8D5524", shirt: "#FF3D00", pants: "#1E293B", hair: "#2B1B12", hat: "chef", prop: "pizza", face: "grin" }
+  },
+  {
+    no: "178",
+    id: "promo-natural-disaster",
+    name: "Natural Disaster Survival",
+    family: "survie",
+    rarity: "promo",
+    hp: 130,
+    tagline: "Le classique des catastrophes, en édition collector.",
+    quote: "Le toit tient toujours. Lui.",
+    passive: { key: "shieldStart", value: 18, name: "Abri d'origine", text: "Commence le combat avec 18 de bouclier." },
+    attacks: [
+      { name: "Secousse", cost: 1, power: 15, weaken: [5, 2] },
+      { name: "Éruption", cost: 3, power: 41, shield: 8 }
+    ],
+    art: { scene: "storm", bg: ["#DBEAFE", "#64748B"], accent: "#F97316", skin: "#C98B62", shirt: "#16A34A", pants: "#334155", hair: "#1F2937", hat: "helmet", prop: "none", face: "scared" }
+  },
+  {
+    no: "179",
+    id: "promo-epic-minigames",
+    name: "Epic Minigames",
+    family: "aventure",
+    rarity: "promo",
+    hp: 112,
+    tagline: "Soixante secondes, version collector.",
+    quote: "Il reste 5 secondes. Cours !",
+    passive: { key: "power", value: 5, name: "Chance du mini-jeu", text: "+5 dégâts sur chaque attaque." },
+    attacks: [
+      { name: "Sprint final", cost: 1, power: 17 },
+      { name: "Dernier mini-jeu", cost: 2, power: 29, heal: 8 }
+    ],
+    art: { scene: "confetti", bg: ["#FFF3C4", "#FFD166"], accent: "#FFB703", skin: "#F3C29B", shirt: "#FFD23F", pants: "#2F4BFF", hair: "#7C3AED", hat: "party", prop: "balloon", face: "grin" }
+  },
+  {
+    no: "180",
+    id: "promo-meepcity",
+    name: "MeepCity",
+    family: "creatif",
+    rarity: "promo",
+    hp: 124,
+    tagline: "La première ville chill de Roblox.",
+    quote: "Bienvenue à MeepCity, direction la piscine.",
+    passive: { key: "regen", value: 5, name: "Fête d'origine", text: "Soigne 5 PV à la fin de ton tour." },
+    attacks: [
+      { name: "Plongeon OG", cost: 1, power: 15, heal: 6 },
+      { name: "Meep !", cost: 2, power: 31, shield: 8 }
+    ],
+    art: { scene: "pool", bg: ["#DBEAFE", "#38BDF8"], accent: "#EC4899", skin: "#F3C29B", shirt: "#EC4899", pants: "#0EA5E9", hair: "#F59E0B", hat: "bunny", prop: "balloon", face: "grin" }
+  },
+  {
+    no: "181",
+    id: "promo-jailbreak",
+    name: "Jailbreak",
+    family: "combat",
+    rarity: "promo",
+    hp: 122,
+    tagline: "Le braquage le plus classique.",
+    quote: "La police arrive dans 10 secondes. Encore.",
+    passive: { key: "shieldStart", value: 12, name: "Évasion", text: "Commence le combat avec 12 de bouclier." },
+    attacks: [
+      { name: "Tir de pistolet", cost: 1, power: 18 },
+      { name: "Braquage OG", cost: 2, power: 28, rage: 6 }
+    ],
+    art: { scene: "neon", bg: ["#1E293B", "#475569"], accent: "#F97316", skin: "#C98B62", shirt: "#F97316", pants: "#111827", hair: "#111827", hat: "beanie", prop: "key", face: "angry" }
+  },
+  {
+    no: "182",
+    id: "promo-murder-mystery-2",
+    name: "Murder Mystery 2",
+    family: "combat",
+    rarity: "promo",
+    hp: 118,
+    tagline: "Le détective a déjà tout vu.",
+    quote: "Le détective sait qui a menti. Encore une fois.",
+    passive: { key: "armor", value: 4, name: "Détective", text: "Subit 4 dégâts de moins sur chaque attaque." },
+    attacks: [
+      { name: "Couteau lancé", cost: 2, power: 32 },
+      { name: "Preuve accablante", cost: 3, power: 40, weaken: [7, 2] }
+    ],
+    art: { scene: "mansion", bg: ["#1E1B4B", "#4C1D95"], accent: "#FBBF24", skin: "#F3C29B", shirt: "#111827", pants: "#1E293B", hair: "#111827", hat: "tophat", prop: "knife", face: "chill" }
+  }
+];
+
 const TCG_WEB_CARDS = (typeof module === "object" && typeof require === "function")
   ? require("./cards-web.js").TCG_WEB_CARDS
   : (typeof globalThis !== "undefined" && globalThis.TCG_WEB_CARDS) || [];
 
-const TCG_CARDS = TCG_LOBBY_CARDS.concat(TCG_WEB_CARDS);
+const TCG_CARDS = TCG_LOBBY_CARDS.concat(TCG_WEB_CARDS, TCG_PROMO_CARDS);
 TCG_SET.total = TCG_CARDS.length;
 
 const TCG_BY_ID = Object.fromEntries(TCG_CARDS.map((card) => [card.id, card]));

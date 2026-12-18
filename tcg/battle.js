@@ -43,7 +43,17 @@
       copy[i] = copy[j];
       copy[j] = tmp;
     }
-    return copy.slice(0, 3).map((card) => card.id);
+    /* Trois noms différents, comme dans l'équipe du joueur. */
+    const picked = [];
+    const names = new Set();
+    copy.forEach((card) => {
+      if (picked.length >= 3) return;
+      const key = String(card.name || "").trim().toLowerCase();
+      if (names.has(key)) return;
+      names.add(key);
+      picked.push(card.id);
+    });
+    return picked;
   }
 
   function pickName() {

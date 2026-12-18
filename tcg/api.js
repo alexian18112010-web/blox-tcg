@@ -11,6 +11,9 @@
     maxBoosters: 6,
     boosterInterval: 60 * 60 * 1000,
     skipCost: 200,
+    bundleCount: 10,
+    bundleCost: 3000,
+    godPack: 3500,
     booted: false
   };
 
@@ -75,6 +78,9 @@
     if (data.maxBoosters) state.maxBoosters = data.maxBoosters;
     if (data.boosterInterval) state.boosterInterval = data.boosterInterval;
     if (data.skipCost) state.skipCost = data.skipCost;
+    if (data.bundleCount) state.bundleCount = data.bundleCount;
+    if (data.bundleCost) state.bundleCost = data.bundleCost;
+    if (data.godPack) state.godPack = data.godPack;
   }
 
   async function loadPacks() {
@@ -159,6 +165,12 @@
 
   async function buyPack() {
     const data = await request("/api/packs/buy", { method: "POST", body: {} });
+    if (data.user) setUser(data.user);
+    return data;
+  }
+
+  async function openBundle() {
+    const data = await request("/api/packs/bundle", { method: "POST", body: {} });
     if (data.user) setUser(data.user);
     return data;
   }
@@ -250,6 +262,7 @@
     openPack: openPack,
     skipBoosterWait: skipBoosterWait,
     buyPack: buyPack,
+    openBundle: openBundle,
     refreshUser: refreshUser,
     soloResult: soloResult,
     leaderboardFull: leaderboardFull,

@@ -613,6 +613,11 @@ html[data-theme="dark"] .sellall.is-armed:hover { border-color: var(--ink); back
   flex-direction: column;
   height: 100%;
 }
+.pick.is-clash .card {
+  opacity: .45;
+  filter: grayscale(.4);
+}
+.pick.is-clash .pick__hit { cursor: not-allowed; }
 .card-cell .card__body,
 .pick .card__body {
   flex: 1;
@@ -646,6 +651,7 @@ html[data-theme="dark"] .sellall.is-armed:hover { border-color: var(--ink); back
 }
 .card[data-rarity="mythique"] { border-color: #8f1233; }
 .card[data-rarity="legendaire"] { border-color: #6b4a12; }
+.card[data-rarity="promo"] { border-color: #0f766e; box-shadow: 0 5px 0 rgba(15, 118, 110, .3), 0 0 18px -6px rgba(45, 212, 191, .85); }
 
 .card__band {
   display: flex;
@@ -970,6 +976,16 @@ html[data-theme="dark"] .sellall.is-armed:hover { border-color: var(--ink); back
     background: linear-gradient(115deg, transparent 35%, rgba(255, 232, 150, .32) 50%, transparent 65%);
     background-size: 280% 100%;
     animation: gleam 7s ease-in-out infinite;
+  }
+  .card[data-rarity="promo"] .card__art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 30%, rgba(45, 212, 191, .32) 45%, rgba(255, 255, 255, .28) 50%, rgba(45, 212, 191, .32) 55%, transparent 70%);
+    background-size: 280% 100%;
+    animation: gleam 6s ease-in-out infinite;
   }
   @keyframes foil { to { filter: hue-rotate(360deg); } }
   @keyframes gleam {

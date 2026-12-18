@@ -802,3 +802,4 @@ html[data-theme="dark"] .toast {
   box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
 }
 html[data-theme="dark"] .skip { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+html[data-theme="dark"] .pack__godline { border-color: #b8860b; background: rgba(253, 230, 138, .12); color: var(--ink); }

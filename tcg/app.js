@@ -78,6 +78,18 @@
     return !state.user || state.user.owned.indexOf(id) !== -1;
   }
 
+  /* Clé de comparaison des noms : une seule carte par nom dans une équipe. */
+  function nameKey(card) {
+    return String((card && card.name) || "").trim().toLowerCase();
+  }
+
+  /* Renvoie l'id de la carte de l'équipe qui porte déjà le même nom, sinon "". */
+  function teamNameClash(id) {
+    const card = TCG_BY_ID[id];
+    if (!card) return "";
+    return state.team.find((other) => other !== id && TCG_BY_ID[other] && nameKey(TCG_BY_ID[other]) === nameKey(card)) || "";
+  }
+
   function cardVariant(id) {
     return state.user && state.user.active ? state.user.active[id] || "" : "";
   }
@@ -422,7 +434,15 @@
 
   function teamFanCards() {
     if (state.team.length === 3) return state.team.slice();
-    const owned = ownedCards().slice(0, 3).map((card) => card.id);
+    const names = new Set();
+    const owned = [];
+    ownedCards().forEach((card) => {
+      if (owned.length >= 3) return;
+      const key = nameKey(card);
+      if (names.has(key)) return;
+      names.add(key);
+      owned.push(card.id);
+    });
     return owned.length ? owned : ["blox-fruits", "doors", "piggy"];
   }
 
@@ -777,7 +797,7 @@
     return (
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Équipe</span></p>' +
-      '<div class="page-head__row"><div><h1>Compose ton équipe</h1><p>Choisis trois cartes de ta collection. Ton équipe est enregistrée sur ton compte.</p></div>' +
+      '<div class="page-head__row"><div><h1>Compose ton équipe</h1><p>Choisis trois cartes de ta collection, avec trois noms de jeu différents. Ton équipe est enregistrée sur ton compte.</p></div>' +
       '<span class="count"><b id="team-count">' + state.team.length + " / 3</b> cartes</span></div></header>" +
       '<div class="wrap team-page">' +
       '<div class="team__bar"><div class="slots" id="team-slots"></div>' +
@@ -785,7 +805,7 @@
       '<button type="button" class="btn btn--ghost btn--sm" data-team-random>' + icon("dice") + " Équipe aléatoire</button>" +
       '<button type="button" class="btn btn--primary" data-team-fight disabled>Commencer le combat ' + icon("arrow") + "</button>" +
       "</div></div>" +
-      '<div class="pool-head"><div><h2>Ta collection · ' + owned.length + " cartes</h2><p>Clique sur une carte possédée pour l'ajouter ou la retirer.</p></div>" +
+      '<div class="pool-head"><div><h2>Ta collection · ' + owned.length + " cartes</h2><p>Clique sur une carte possédée pour l'ajouter ou la retirer. Une seule carte par nom de jeu dans l'équipe : la version promo et la version de base ne peuvent pas être alignées ensemble.</p></div>" +
       (owned.length < TCG_CARDS.length ? '<a class="sec-link" href="#/boosters">Débloquer des cartes ' + icon("arrow") + "</a>" : "") + "</div>" +
       (owned.length
         ? '<div class="grid" id="team-grid">' + owned.map(pickCell).join("") + "</div>"
@@ -803,8 +823,10 @@
       const card = TCG_BY_ID[id];
       const index = state.team.indexOf(id);
       const cell = button.closest(".pick");
+      const clash = index < 0 && !!teamNameClash(id);
       if (cell) {
         cell.classList.toggle("is-picked", index >= 0);
+        cell.classList.toggle("is-clash", clash);
         const mark = cell.querySelector(".pick__mark");
         if (mark) {
           mark.hidden = index < 0;
@@ -813,6 +835,8 @@
       }
       button.setAttribute("aria-pressed", String(index >= 0));
       button.setAttribute("aria-label", (index >= 0 ? "Retirer " : "Choisir ") + card.name);
+      if (clash) button.title = "Une seule carte « " + card.name + " » par équipe";
+      else button.removeAttribute("title");
     });
     const count = document.getElementById("team-count");
     if (count) count.textContent = state.team.length + " / 3";
@@ -843,6 +867,7 @@
       return { removed: true };
     }
     if (state.team.length >= 3) return { full: true };
+    if (teamNameClash(id)) return { sameName: true };
     state.team.push(id);
     saveTeam();
     return { added: true };
@@ -854,6 +879,10 @@
     const result = toggleTeam(id);
     if (result.full) {
       toast("Ton équipe est complète (3/3). Retire une carte d'abord.");
+      return;
+    }
+    if (result.sameName) {
+      toast("Une seule carte « " + card.name + " » par équipe. Retire l'autre d'abord.");
       return;
     }
     if (result.locked) return;
@@ -871,8 +900,13 @@
       copy[j] = tmp;
     }
     const picked = (exclude || []).slice();
+    const names = new Set(picked.map((other) => (TCG_BY_ID[other] ? nameKey(TCG_BY_ID[other]) : "")).filter(Boolean));
     copy.forEach((card) => {
-      if (picked.length < 3) picked.push(card.id);
+      if (picked.length >= 3) return;
+      const key = nameKey(card);
+      if (names.has(key)) return;
+      names.add(key);
+      picked.push(card.id);
     });
     return picked.slice(0, 3);
   }
@@ -944,7 +978,7 @@
       '<article class="wrap rules">' +
       '<section class="rule rule--wide"><span class="rule__k">' + icon("trophy") + " Le but</span>" +
       "<h2>Mets les trois jeux adverses KO</h2>" +
-      "<p>Chaque équipe aligne trois cartes, mais une seule se bat à la fois. Quand une carte tombe à 0 PV, la suivante entre automatiquement. Le premier camp qui n'a plus de carte vivante perd.</p></section>" +
+      "<p>Chaque équipe aligne trois cartes, mais une seule se bat à la fois. Quand une carte tombe à 0 PV, la suivante entre automatiquement. Le premier camp qui n'a plus de carte vivante perd.</p><p>Trois noms différents par équipe : la carte de base et la carte promo d'un même jeu ne peuvent pas être alignées ensemble.</p></section>" +
       '<div class="rules__grid">' +
       '<section class="rule"><span class="rule__k">' + icon("bolt") + " Énergie</span><h2>2 au départ, 6 au maximum</h2>" +
       "<p>Tu gagnes 2 points d'énergie au début de chacun de tes tours. L'énergie non dépensée reste. Une attaque coûte entre 1 et 4 points.</p></section>" +
@@ -959,7 +993,7 @@
       '<section class="rule"><span class="rule__k">' + icon("trophy") + " La lave</span><h2>Le terrain se referme</h2>" +
       "<p>À partir du tour 20, la carte active perd 5 PV au début de son tour. Au tour 30, 10 PV. Au tour 40, 18 PV. Personne ne joue éternellement.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("box") + " Boosters</span><h2>Agrandis ta collection</h2>" +
-      "<p>Chaque booster Lobby donne 6 cartes, dont une rare minimum. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster en plus (200 tix) et l'ouvrir quand tu veux, même quand ta réserve est pleine. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
+      "<p>Chaque booster Lobby donne 6 cartes, dont une rare minimum, et chaque booster ouvert a 1 chance sur 3 500 d'être un god pack : 5 cartes légendaires ou mythiques et 1 carte promo. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2, MeepCity, Epic Minigames, Jailbreak) existent en plus de leur carte de base et sortent aussi dans les boosters. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster en plus (200 tix) et l'ouvrir quand tu veux, même quand ta réserve est pleine, ou ouvrir le pack ×10 (3 000 tix) qui ouvre 10 boosters d'un coup. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("users") + " Duels</span><h2>Défie un joueur en ligne</h2>" +
       "<p>Appuie sur Défier quelqu'un : le serveur te met face à un autre joueur connecté. Chacun joue avec sa propre équipe. Un duel gagné rapporte 75 tix, un duel perdu 25.</p></section>" +
       "</div>" +
@@ -989,6 +1023,12 @@
       );
     }
     if (state.team.length < 3) {
+      if (teamNameClash(card.id)) {
+        return (
+          '<button type="button" class="btn" disabled>' + icon("lock") + " Déjà un « " + esc(card.name) + " » dans l'équipe</button>" +
+          '<a class="btn btn--ghost" href="#/equipe">Gérer mon équipe</a>'
+        );
+      }
       return '<button type="button" class="btn btn--primary" data-modal-add="' + card.id + '">' + icon("plus") + " Ajouter à mon équipe (" + state.team.length + "/3)</button>";
     }
     return (
@@ -1372,11 +1412,13 @@
     }
     const add = event.target.closest("[data-modal-add]");
     if (add) {
+      const card = TCG_BY_ID[add.dataset.modalAdd];
       const result = toggleTeam(add.dataset.modalAdd);
       if (result.full) toast("Ton équipe est complète. Retire une carte d'abord.");
+      else if (result.sameName) toast("Une seule carte « " + card.name + " » par équipe. Retire l'autre d'abord.");
       else if (result.locked) toast("Cette carte n'est pas encore dans ta collection.");
       else {
-        toast(TCG_BY_ID[add.dataset.modalAdd].name + " rejoint ton équipe.");
+        toast(card.name + " rejoint ton équipe.");
         refreshModal();
         if (document.querySelector(".team-page")) paintTeam();
       }
