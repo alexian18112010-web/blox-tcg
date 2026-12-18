@@ -84,7 +84,7 @@
           (num(row.gifts) ? '<span class="admin__gift" title="Cadeaux en attente">' + icon("gift") + num(row.gifts) + "</span>" : "") +
           "</span></td>" +
           '<td><b class="rank__num">' + num(row.coins) + "</b></td>" +
-          '<td><span class="admin__stock"><b>' + num(row.boosters) + "</b><small>/ " + num(maxBoosters) + "</small></span></td>" +
+          '<td><span class="admin__stock"><b>' + num(row.boosters) + "</b><small>" + (Number(row.boosters) > maxBoosters ? "boosters" : "/ " + num(maxBoosters)) + "</small></span></td>" +
           '<td class="admin__wide">' + num(row.cards) + " / " + TCG_SET.total + "</td>" +
           '<td class="admin__wide">' + num(row.wins) + " - " + num(row.losses) + "</td>" +
           "<td>" + num(row.pvpWins) + " - " + num(row.pvpLosses) + "</td>" +
@@ -193,7 +193,7 @@
       '<form class="admin__form" data-admin-form>' +
       '<label class="field"><span>Pseudo</span><input name="name" type="text" list="admin-players" placeholder="kaboubois" autocomplete="off" required></label>' +
       '<label class="field"><span>Tix</span><input name="tix" type="number" min="0" max="100000" step="10" value="100" inputmode="numeric"></label>' +
-      '<label class="field"><span>Boosters</span><input name="boosters" type="number" min="0" max="6" value="0" inputmode="numeric"></label>' +
+      '<label class="field"><span>Boosters</span><input name="boosters" type="number" min="0" max="100" value="0" inputmode="numeric"></label>' +
       '<button type="submit" class="btn btn--primary" data-admin-submit>' + icon("plus") + " Créditer</button>" +
       '<datalist id="admin-players"></datalist>' +
       "</form>" +

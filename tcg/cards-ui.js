@@ -156,8 +156,9 @@
   }
 
   function boosterSlots(user, max) {
-    const stock = Math.min(Math.max(0, Number(user && user.boosters) || 0), max);
-    let html = '<div class="booster-slots" role="group" aria-label="Boosters prêts : ' + stock + " sur " + max + '">';
+    const total = Math.max(0, Number(user && user.boosters) || 0);
+    const stock = Math.min(total, max);
+    let html = '<div class="booster-slots" role="group" aria-label="Boosters prêts : ' + (total > max ? total : total + " sur " + max) + '">';
     for (let i = 0; i < max; i += 1) {
       if (i < stock) {
         html +=

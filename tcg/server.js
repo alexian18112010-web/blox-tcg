@@ -309,7 +309,7 @@ function adminRow(account) {
     id: account.id,
     name: account.name,
     coins: Number(account.coins) || 0,
-    boosters: Math.min(Number(account.boosters) || 0, MAX_BOOSTERS),
+    boosters: Number(account.boosters) || 0,
     cards: Array.isArray(account.owned) ? account.owned.length : 0,
     wins: Number(account.wins) || 0,
     losses: Number(account.losses) || 0,
@@ -377,10 +377,8 @@ function refreshBoosters(user) {
     user.nextBoosterAt = now + BOOSTER_INTERVAL;
     changed = true;
   }
-  if (user.boosters > MAX_BOOSTERS) {
-    user.boosters = MAX_BOOSTERS;
-    changed = true;
-  }
+  /* Les boosters achetés avec des tix peuvent dépasser la réserve gratuite
+     de 6 : on ne plafonne jamais le compteur, on arrête juste le gratuit. */
   while (user.boosters < MAX_BOOSTERS && now >= user.nextBoosterAt) {
     user.boosters += 1;
     user.nextBoosterAt += BOOSTER_INTERVAL;
@@ -916,9 +914,9 @@ async function handleApi(request, url) {
     return json(result);
   }
 
-  /* Achat direct d'un booster avec des tix, même quand la réserve gratuite
-     est pleine. Le booster acheté est ouvert tout de suite : la réserve et le
-     minuteur du booster gratuit ne changent pas. */
+  /* Achat d'un booster avec des tix : il s'ajoute à la réserve (même quand la
+     réserve gratuite est pleine) et s'ouvre plus tard. Le minuteur du booster
+     gratuit ne change pas. */
   if (request.method === "POST" && url.pathname === "/api/packs/buy") {
     if (!user) return json({ error: "Connecte-toi pour acheter un booster." }, 401);
     const cost = SKIP_COST;
@@ -927,9 +925,9 @@ async function handleApi(request, url) {
       return json({ error: "Il te faut " + cost + " tix pour acheter un booster.", user: publicUser(user), cost }, 400);
     }
     user.coins = (Number(user.coins) || 0) - cost;
-    const cards = grantPack(user, PACKS[0]);
+    user.boosters = (Number(user.boosters) || 0) + 1;
     await saveDb();
-    return json({ cards, user: publicUser(user), paid: cost });
+    return json({ user: publicUser(user), paid: cost });
   }
 
   if (request.method === "POST" && url.pathname === "/api/solo") {
@@ -1083,32 +1081,21 @@ async function handleApi(request, url) {
     if (!targets.length) return json({ error: "Cadeau introuvable." }, 404);
     let tix = 0;
     let boosters = 0;
-    let left = 0;
-    const keep = [];
     for (const gift of targets) {
-      const giftTix = Number(gift.tix) || 0;
-      const giftBoosters = Number(gift.boosters) || 0;
-      const before = Number(user.boosters) || 0;
-      const add = Math.min(Math.max(0, MAX_BOOSTERS - before), giftBoosters);
+      const giftTix = Math.max(0, Number(gift.tix) || 0);
+      const giftBoosters = Math.max(0, Number(gift.boosters) || 0);
       user.coins = Math.max(0, (Number(user.coins) || 0) + giftTix);
-      user.boosters = before + add;
+      user.boosters = (Number(user.boosters) || 0) + giftBoosters;
       tix += giftTix;
-      boosters += add;
-      const rest = giftBoosters - add;
-      if (rest > 0) {
-        gift.tix = 0;
-        gift.boosters = rest;
-        keep.push(gift);
-        left += rest;
-      }
+      boosters += giftBoosters;
     }
-    user.gifts = list.filter((gift) => targets.indexOf(gift) === -1).concat(keep);
+    user.gifts = list.filter((gift) => targets.indexOf(gift) === -1);
     await saveDb();
     return json({
       user: publicUser(user),
-      opened: targets.length - keep.length,
+      opened: targets.length,
       granted: { tix, boosters },
-      left,
+      left: 0,
       gifts: (user.gifts || []).map((gift) => ({ ...gift }))
     });
   }

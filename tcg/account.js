@@ -171,7 +171,7 @@
     const current = user();
     if (!current) return "";
     const max = maxBoosters();
-    const stock = Math.min(Math.max(0, Number(current.boosters) || 0), max);
+    const total = Math.max(0, Number(current.boosters) || 0);
     const guarantee = TCG_RARITIES[pack.guarantee] || TCG_RARITIES.rare;
     return (
       '<article class="pack pack--hero" style="--pack:' + pack.accent + '">' +
@@ -183,7 +183,7 @@
       "<h2>" + esc(pack.name) + "</h2>" +
       '<p class="pack__tagline">' + esc(pack.tagline) + "</p>" +
       '<div class="pack__meta"><span>' + pack.count + " cartes</span><span>" + guarantee.name + " minimum</span><span>Gratuit</span></div>" +
-      '<div class="booster-stockline"><b>' + stock + " / " + max + "</b> boosters prêts</div>" +
+      '<div class="booster-stockline"><b>' + (total > max ? total : total + " / " + max) + "</b> boosters prêts" + (total > max ? " · " + (total - max) + " en plus" : "") + "</div>" +
       TCGUI.boosterSlots(current, max) +
       '<ul class="pack__odds">' +
       pack.odds
@@ -215,8 +215,8 @@
     const catalog = packs();
     const owned = current.owned.length;
     const max = maxBoosters();
-    const stock = Math.min(Math.max(0, Number(current.boosters) || 0), max);
-    const full = stock >= max;
+    const total = Math.max(0, Number(current.boosters) || 0);
+    const full = total >= max;
     const nextIn = Math.max(0, (Number(current.nextBoosterAt) || 0) - Date.now());
     const cost = skipCost();
     const coins = Number(current.coins) || 0;
@@ -225,26 +225,26 @@
     return (
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Boosters</span></p>' +
-      '<div class="page-head__row"><div><h1>Boosters</h1><p>Un booster gratuit toutes les heures, six en réserve maximum. Avec des tix, achète-en un et ouvre-le tout de suite, même quand ta réserve est pleine.</p></div>' +
+      '<div class="page-head__row"><div><h1>Boosters</h1><p>Un booster gratuit toutes les heures, six en réserve maximum. Avec des tix, achète un booster en plus et ouvre-le quand tu veux, même quand ta réserve est pleine.</p></div>' +
       '<div class="page-head__side"><span class="coinbalance">' + tixLogo() + " <b data-user-coins>" + current.coins + "</b> tix</span>" +
-      '<span class="count"><b>' + stock + " / " + max + "</b> boosters</span>" +
+      '<span class="count"><b>' + (total > max ? total : total + " / " + max) + "</b> boosters</span>" +
       '<a class="btn btn--ghost btn--sm" href="#/collection">Ma collection</a></div></div></header>' +
       '<div class="wrap shop">' +
       '<section class="openbar">' +
       '<div class="openbar__stock"><p class="panel__label">Ouvrir un booster</p>' +
-      "<b>" + (stock ? stock + " booster" + (stock > 1 ? "s" : "") + " prêt" + (stock > 1 ? "s" : "") : "Réserve vide") + "</b>" +
+      "<b>" + (total ? total + " booster" + (total > 1 ? "s" : "") + " prêt" + (total > 1 ? "s" : "") : "Réserve vide") + "</b>" +
       '<span class="openbar__timer">' + icon("hourglass") +
       (full
         ? canBuy
-          ? " Réserve pleine · achat tix possible"
-          : " Réserve pleine · il te manque " + missing + " tix"
+          ? " Réserve gratuite pleine · achat tix possible"
+          : " Réserve gratuite pleine · il te manque " + missing + " tix"
         : " Prochain gratuit dans <b data-booster-countdown>" + countdownText(nextIn) + "</b>") +
       "</span></div>" +
       '<div class="openbar__actions">' +
-      '<button type="button" class="btn btn--primary" data-pack-buy="lobby"' + (stock ? "" : " disabled") + ">" +
-      icon("box") + " " + (stock ? "Ouvrir le booster" : "Réserve vide") + "</button>" +
+      '<button type="button" class="btn btn--primary" data-pack-buy="lobby"' + (total ? "" : " disabled") + ">" +
+      icon("box") + " " + (total ? "Ouvrir le booster" : "Réserve vide") + "</button>" +
       '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby"' + (canBuy ? "" : ' disabled title="Il te manque ' + missing + ' tix"') + ">" +
-      icon("bolt") + " " + (canBuy ? "Acheter et ouvrir · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
+      icon("bolt") + " " + (canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
       "</div></section>" +
       '<div class="shop__progress">' +
       '<div class="shop__progress-copy"><p class="panel__label">Ta collection</p><b>' + owned + " / " + TCG_CARDS.length + " cartes</b></div>" +
@@ -255,7 +255,7 @@
         : '<div class="empty"><p>Le booster est indisponible. Recharge la page.</p></div>') +
       '<div class="shop__note">' +
       '<span class="shop__note-ico">' + icon("bulb") + "</span>" +
-      "<div><b>Comment ça marche ?</b><p>Chaque booster Lobby contient 6 cartes, dont une rare minimum. Un doublon reste dans ta collection : il se revend depuis la fiche de la carte ou avec « Vendre tous les doublons ». Une version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil. Avec des tix, « Acheter et ouvrir » donne un booster tout de suite, même réserve pleine : ta réserve gratuite et son minuteur ne bougent pas. La boutique permet aussi de passer l'attente du prochain booster gratuit pour " + cost + " tix.</p></div>" +
+      "<div><b>Comment ça marche ?</b><p>Chaque booster Lobby contient 6 cartes, dont une rare minimum. Un doublon reste dans ta collection : il se revend depuis la fiche de la carte ou avec « Vendre tous les doublons ». Une version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil. Avec des tix, « Acheter un booster » ajoute un booster à ta réserve, même quand elle est pleine : il s'ouvre quand tu veux, et le minuteur du booster gratuit ne bouge pas. La boutique permet aussi de passer l'attente du prochain booster gratuit pour " + cost + " tix.</p></div>" +
       "</div></div>"
     );
   }
@@ -264,8 +264,9 @@
     const current = user();
     if (!current) return "";
     const max = maxBoosters();
-    const stock = Math.min(Math.max(0, Number(current.boosters) || 0), max);
-    const full = stock >= max;
+    const total = Math.max(0, Number(current.boosters) || 0);
+    const stock = Math.min(total, max);
+    const full = total >= max;
     const nextIn = Math.max(0, (Number(current.nextBoosterAt) || 0) - Date.now());
     const cost = skipCost();
     const canBuy = !full && current.coins >= cost;
@@ -275,7 +276,7 @@
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Boutique</span></p>' +
       '<div class="page-head__row"><div><h1>Boutique</h1><p>Dépense tes tix pour gagner du temps.</p></div>' +
       '<div class="page-head__side"><span class="coinbalance">' + tixLogo() + " <b data-user-coins>" + current.coins + "</b> tix</span>" +
-      '<span class="count"><b>' + stock + " / " + max + "</b> boosters</span></div></div></header>" +
+      '<span class="count"><b>' + (total > max ? total : total + " / " + max) + "</b> boosters</span></div></div></header>" +
       '<div class="wrap shopboutique">' +
       '<section class="offer">' +
       '<div class="offer__art"><img src="assets/booster-pack.png" alt="Booster Lobby" width="440" height="592" loading="lazy" decoding="async"></div>' +
@@ -283,13 +284,13 @@
       '<span class="tag tag--blue">' + icon("hourglass") + " Boosters</span>" +
       "<h2>Passer le temps d'un booster</h2>" +
       '<p class="offer__txt">Ton prochain booster arrive tout de suite. Tu gardes ta réserve de six.</p>' +
-      '<div class="offer__state"><span><b>' + stock + " / " + max + "</b> prêts</span>" +
+      '<div class="offer__state"><span><b>' + (total > max ? total : stock + " / " + max) + "</b> prêts</span>" +
       "<span>" + (full ? "Réserve pleine" : "Prochain dans <b data-booster-countdown>" + countdownText(nextIn) + "</b>") + "</span></div>" +
       '<div class="offer__foot"><div class="offer__price"><b>' + cost + "</b><span>tix</span></div>" +
       '<button type="button" class="btn btn--primary" data-shop-skip' + (canBuy ? "" : " disabled") + ">" +
       icon("bolt") + " " + (full ? "Réserve pleine" : missing ? "Pas assez de tix" : "Passer le temps") + "</button></div>" +
       '<p class="offer__note">' +
-      (full ? "Ouvre un booster pour libérer une place. Pour en ouvrir un tout de suite avec des tix, va sur la page Boosters." : missing ? "Il te manque " + missing + " tix. Gagne-en en combat." : "Un clic demande une confirmation avant de payer " + cost + " tix.") +
+      (full ? "Ouvre un booster pour libérer une place. Pour acheter un booster en plus avec des tix, va sur la page Boosters." : missing ? "Il te manque " + missing + " tix. Gagne-en en combat." : "Un clic demande une confirmation avant de payer " + cost + " tix.") +
       "</p></div></section>" +
       '<p class="shopboutique__legal">Les tix se gagnent en combat solo et en duel. Aucun achat réel.</p>' +
       "</div>"
@@ -311,20 +312,12 @@
     }
   }
 
-  /* Ouvre un booster : gratuit (la réserve baisse de 1) ou acheté avec des
-     tix (payé 200 tix, la réserve gratuite et son minuteur ne bougent pas). */
-  function runPack(packId, paid) {
+  function openPack(packId) {
     if (packBusy || !window.TCGApi) return;
     const pack = packs().find((item) => item.id === packId) || packs()[0];
     const current = user();
     if (!pack || !current) return;
-    const cost = skipCost();
-    if (paid) {
-      if ((Number(current.coins) || 0) < cost) {
-        toast("Il te faut " + cost + " tix pour acheter un booster.");
-        return;
-      }
-    } else if ((Number(current.boosters) || 0) < 1) {
+    if ((Number(current.boosters) || 0) < 1) {
       toast("Ton prochain booster n'est pas encore prêt.");
       return;
     }
@@ -333,12 +326,12 @@
     packBusy = true;
     packBody.innerHTML =
       '<div class="packopen"><div class="packopen__art packopen__art--photo"><img src="assets/booster-pack.png" alt="" aria-hidden="true"><i class="packopen__pulse"></i></div>' +
-      '<p class="packopen__k">' + (paid ? "Achat et ouverture du " : "Ouverture du ") + esc(pack.name) + "…</p>" +
-      '<p class="packopen__hint">' + (paid ? cost + " tix · les cartes arrivent." : "Les cartes arrivent.") + "</p></div>";
+      '<p class="packopen__k">Ouverture du ' + esc(pack.name) + "…</p>" +
+      '<p class="packopen__hint">Les cartes arrivent.</p></div>';
     if (!dialog.open) dialog.showModal();
 
     const wait = new Promise((resolve) => setTimeout(resolve, 750));
-    Promise.all([paid ? TCGApi.buyPack() : TCGApi.openPack(), wait])
+    Promise.all([TCGApi.openPack(), wait])
       .then(([data]) => {
         packBusy = false;
         startReveal(pack, data);
@@ -347,10 +340,34 @@
         packBusy = false;
         if (error.data && error.data.user && window.TCGApi) TCGApi.setUser(error.data.user);
         packBody.innerHTML =
-          '<div class="packopen packopen--error"><p class="packopen__k">' + (paid ? "Achat impossible" : "Booster impossible") + "</p>" +
+          '<div class="packopen packopen--error"><p class="packopen__k">Booster impossible</p>' +
           "<p>" + esc(error.message || "Réessaie dans un instant.") + "</p>" +
           '<button type="button" class="btn btn--primary" data-close-pack>Fermer</button></div>';
       });
+  }
+
+  /* Achat d'un booster avec des tix : il s'ajoute à la réserve et s'ouvre
+     plus tard, même quand la réserve gratuite est pleine. */
+  async function buyBooster() {
+    if (shopBusy || !window.TCGApi) return;
+    const cost = skipCost();
+    const current = user();
+    if (current && (Number(current.coins) || 0) < cost) {
+      toast("Il te faut " + cost + " tix pour acheter un booster.");
+      return;
+    }
+    shopBusy = true;
+    try {
+      await TCGApi.buyPack();
+      toast("Booster acheté ! Ouvre-le quand tu veux.");
+      if (app() && typeof app().refreshKeepScroll === "function") app().refreshKeepScroll();
+      else if (app() && typeof app().refresh === "function") app().refresh();
+    } catch (error) {
+      if (error.data && error.data.user) TCGApi.setUser(error.data.user);
+      toast(error.message || "Impossible d'acheter un booster.");
+    } finally {
+      shopBusy = false;
+    }
   }
 
   let reveal = null;
@@ -497,13 +514,8 @@
           "</div>") +
       '<div class="packopened__foot">' +
       '<span class="packopened__coins">' + tixLogo() + " <b>" + current.coins + "</b> tix · <b>" + current.boosters + "</b> boosters</span>" +
-      '<div class="packopened__actions">' +
-      (Number(current.coins) >= skipCost()
-        ? '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby">' +
-          icon("bolt") + " Acheter et ouvrir · " + skipCost() + " tix</button>"
-        : "") +
       '<button type="button" class="btn btn--primary" data-close-pack>Continuer</button>' +
-      "</div></div>" +
+      "</div>" +
       '<p class="packopened__next">' +
       (current.boosters >= maxBoosters()
         ? "Réserve pleine."
@@ -648,7 +660,7 @@
     }
     const buy = event.target.closest("[data-pack-buy]");
     if (buy) {
-      runPack(buy.dataset.packBuy, false);
+      openPack(buy.dataset.packBuy);
       return;
     }
     const buyTix = event.target.closest("[data-buy-pack]");
@@ -667,7 +679,7 @@
         return;
       }
       resetBuyButton(buyTix);
-      runPack(buyTix.dataset.buyPack || "lobby", true);
+      buyBooster();
       return;
     }
     const skip = event.target.closest("[data-shop-skip]");
@@ -724,7 +736,7 @@
     boostersView: boostersView,
     shopView: shopView,
     accountView: accountView,
-    runPack: runPack,
+    openPack: openPack,
     closePack: closePack
   };
 })();

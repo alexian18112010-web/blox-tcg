@@ -800,8 +800,6 @@ body.sheet-open { overflow: hidden; }
 .minicard--var { border-color: var(--vc); box-shadow: inset 0 0 0 2px var(--vc); }
 @media (max-width: 380px) { .packgrid--mini { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .packopened__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
-.packopened__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-.packopened__actions .btn { flex: none; }
 .packopened__coins { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: .76rem; color: var(--ink-2); }
 .packopened__coins .icon { width: 16px; height: 16px; color: #d99a00; }
 .packopened__coins b { color: var(--ink); }
@@ -1316,8 +1314,6 @@ body.sheet-open { overflow: hidden; }
   .pack__word { font-size: 2.2rem; }
   .packgrid--cards { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
   .packopened__foot { flex-direction: column-reverse; align-items: stretch; text-align: center; }
-  .packopened__actions { flex-direction: column-reverse; align-items: stretch; width: 100%; }
-  .packopened__actions .btn { width: 100%; }
   .packopened__coins { justify-content: center; }
   .shop__progress { gap: 10px; padding: 12px; }
   .shop__note { padding: 12px; }

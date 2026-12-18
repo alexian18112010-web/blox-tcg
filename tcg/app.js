@@ -444,36 +444,37 @@
     const user = state.user;
     if (!user) return "";
     const max = (window.TCGApi && TCGApi.state.maxBoosters) || 6;
-    const stock = Math.min(Math.max(0, Number(user.boosters) || 0), max);
-    const full = stock >= max;
+    const total = Math.max(0, Number(user.boosters) || 0);
+    const stock = Math.min(total, max);
+    const full = total >= max;
     const nextIn = Math.max(0, (Number(user.nextBoosterAt) || 0) - Date.now());
     const cost = (window.TCGApi && TCGApi.state.skipCost) || 200;
     const coins = Number(user.coins) || 0;
     const canBuy = coins >= cost;
     const dots = Array.from({ length: max }, (_, i) => '<i class="' + (i < stock ? "is-on" : "") + '"></i>').join("");
     return (
-      '<div class="boostershelf' + (stock ? "" : " is-empty") + '">' +
+      '<div class="boostershelf' + (total ? "" : " is-empty") + '">' +
       '<div class="boostershelf__head">' +
       '<div><p class="panel__label">Tes boosters</p><h2>' +
-      (stock ? (stock > 1 ? stock + " boosters prêts" : "1 booster prêt") : "Ta réserve se recharge") +
+      (total ? (total > 1 ? total + " boosters prêts" : "1 booster prêt") : "Ta réserve se recharge") +
       "</h2></div>" +
       "</div>" +
       '<div class="boostershelf__body">' +
-      '<button type="button" class="boosterbig' + (stock ? " is-ready" : "") + '" data-pack-buy="lobby"' + (stock ? "" : " disabled") + ' aria-label="' + (stock ? "Ouvrir un booster" : "Aucun booster prêt") + '">' +
+      '<button type="button" class="boosterbig' + (total ? " is-ready" : "") + '" data-pack-buy="lobby"' + (total ? "" : " disabled") + ' aria-label="' + (total ? "Ouvrir un booster" : "Aucun booster prêt") + '">' +
       '<img src="assets/booster-pack.png" alt="" width="440" height="592" decoding="async">' +
-      '<span class="boosterbig__tag">' + (stock ? "Ouvrir" : icon("lock") + " Vide") + "</span>" +
+      '<span class="boosterbig__tag">' + (total ? "Ouvrir" : icon("lock") + " Vide") + "</span>" +
       "</button>" +
       '<div class="boostershelf__meta">' +
-      '<p class="boosterdots__label"><b>' + stock + "</b> booster" + (stock > 1 ? "s" : "") + " sur <b>" + max + "</b></p>" +
-      '<div class="boosterdots" role="img" aria-label="' + stock + " boosters prêts sur " + max + '">' + dots + "</div>" +
-      '<p class="boostershelf__hint">' + (full ? "Réserve pleine. Ouvre un booster." : stock ? "Un nouveau booster chaque heure." : "Recharge en cours, ou achète-en un avec tes tix.") + "</p>" +
+      '<p class="boosterdots__label">' + (total > max ? "<b>" + total + "</b> boosters prêts" : "<b>" + total + "</b> booster" + (total > 1 ? "s" : "") + " sur <b>" + max + "</b>") + "</p>" +
+      '<div class="boosterdots" role="img" aria-label="' + total + " booster" + (total > 1 ? "s" : "") + " prêt" + (total > 1 ? "s" : "") + '">' + dots + "</div>" +
+      '<p class="boostershelf__hint">' + (full ? (total > max ? "Réserve gratuite pleine, " + (total - max) + " en plus." : "Réserve pleine. Ouvre un booster.") : total ? "Un nouveau booster chaque heure." : "Recharge en cours, ou achète-en un avec tes tix.") + "</p>" +
       "</div></div>" +
       '<div class="boostershelf__foot">' +
       '<div class="boostershelf__actions">' +
-      '<button type="button" class="btn btn--primary" data-pack-buy="lobby"' + (stock ? "" : " disabled") + ">" +
-      icon("box") + " " + (stock ? "Ouvrir un booster" : "Réserve vide") + "</button>" +
+      '<button type="button" class="btn btn--primary" data-pack-buy="lobby"' + (total ? "" : " disabled") + ">" +
+      icon("box") + " " + (total ? "Ouvrir un booster" : "Réserve vide") + "</button>" +
       '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby"' + (canBuy ? "" : ' disabled title="Il te manque ' + (cost - coins) + ' tix"') + ">" +
-      icon("bolt") + " " + (canBuy ? "Acheter et ouvrir · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
+      icon("bolt") + " " + (canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
       "</div>" +
       '<span class="boostershelf__timer">' + icon("hourglass") +
       (full ? " Réserve pleine" : " Prochain dans <b data-booster-countdown>" + formatCountdown(nextIn) + "</b>") +
@@ -958,7 +959,7 @@
       '<section class="rule"><span class="rule__k">' + icon("trophy") + " La lave</span><h2>Le terrain se referme</h2>" +
       "<p>À partir du tour 20, la carte active perd 5 PV au début de son tour. Au tour 30, 10 PV. Au tour 40, 18 PV. Personne ne joue éternellement.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("box") + " Boosters</span><h2>Agrandis ta collection</h2>" +
-      "<p>Chaque booster Lobby donne 6 cartes, dont une rare minimum. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster et l'ouvrir tout de suite, même quand ta réserve est pleine (200 tix). La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
+      "<p>Chaque booster Lobby donne 6 cartes, dont une rare minimum. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster en plus (200 tix) et l'ouvrir quand tu veux, même quand ta réserve est pleine. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("users") + " Duels</span><h2>Défie un joueur en ligne</h2>" +
       "<p>Appuie sur Défier quelqu'un : le serveur te met face à un autre joueur connecté. Chacun joue avec sa propre équipe. Un duel gagné rapporte 75 tix, un duel perdu 25.</p></section>" +
       "</div>" +
