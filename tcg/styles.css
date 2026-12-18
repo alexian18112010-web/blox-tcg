@@ -596,6 +596,10 @@ svg { display: block; }
 .modal__sell .btn.is-armed { border-color: var(--ink); background: var(--ink); color: #fff; }
 html[data-theme="dark"] .modal__sell .btn.is-armed { color: #101828; }
 .modal__sell.is-off p { max-width: 46ch; }
+.sellall.is-armed,
+.sellall.is-armed:hover { border-color: var(--ink); background: var(--ink); color: #fff; }
+html[data-theme="dark"] .sellall.is-armed,
+html[data-theme="dark"] .sellall.is-armed:hover { border-color: var(--ink); background: var(--ink); color: #101828; }
 .card-cell:hover .card {
   transform: translateY(-6px) rotate(-.35deg);
   box-shadow: 0 13px 0 -7px rgba(21, 29, 51, .18), 0 24px 30px -22px rgba(21, 29, 51, .55);

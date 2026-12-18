@@ -202,6 +202,12 @@
     return data;
   }
 
+  async function sellAllDuplicates() {
+    const data = await request("/api/cards/sell-all", { method: "POST", body: {} });
+    if (data.user) setUser(data.user);
+    return data;
+  }
+
   async function player(name) {
     const data = await request("/api/players/" + encodeURIComponent(name));
     return data.player || null;
@@ -245,6 +251,7 @@
     saveTitle: saveTitle,
     chooseVariant: chooseVariant,
     sellDuplicate: sellDuplicate,
+    sellAllDuplicates: sellAllDuplicates,
     player: player,
     gifts: gifts,
     openGift: openGift,

@@ -417,6 +417,9 @@
       "</p>" +
       '<div class="result__stats"><div><span>Dégâts infligés</span><b>' + me.dealt + '</b></div><div><span>Tours</span><b>' + battle.round + "</b></div></div>" +
       '<p class="result__reward" data-result-reward>' + (remote ? "Duel" : reward > 0 ? "Récompense" : "Récompense déjà reçue") + (reward > 0 ? " · +" + reward + " tix" : "") + "</p>" +
+      (remote && remoteMeta && remoteMeta.titleWon
+        ? '<p class="result__title" data-result-title>' + TCGUI.icon("trophy") + " Titre débloqué : <b>" + remoteMeta.titleWon + "</b></p>"
+        : "") +
       '<div class="result__actions">' +
       (remote
         ? '<button type="button" class="btn btn--primary" data-remote-leave>Retour au lobby</button>' +

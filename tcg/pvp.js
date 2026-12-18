@@ -218,9 +218,9 @@
     }
     if (msg.type === "pvp:end") {
       if (msg.user && window.TCGApi) TCGApi.setUser(msg.user);
-      if (window.TCGBattle) TCGBattle.remoteUpdate(msg.state, msg.events, { reward: msg.reward, won: msg.won });
+      if (window.TCGBattle) TCGBattle.remoteUpdate(msg.state, msg.events, { reward: msg.reward, won: msg.won, titleWon: msg.titleWon || "" });
       room = null;
-      toast((msg.won ? "Duel gagné" : "Duel perdu") + " · +" + msg.reward + " tix");
+      toast((msg.won ? "Duel gagné" : "Duel perdu") + " · +" + msg.reward + " tix" + (msg.titleWon ? " · Titre débloqué : " + msg.titleWon : ""));
       return;
     }
     if (msg.type === "pvp:error") {

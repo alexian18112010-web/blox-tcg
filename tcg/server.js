@@ -99,6 +99,7 @@ function mythicCount(account) {
 }
 
 const STAFF_HOW = "Réservé au staff";
+const ADMIN_BEAT_TITLE = "tombeur-kaboubois";
 
 const TITLES = [
   /* progression de base */
@@ -129,6 +130,7 @@ const TITLES = [
   { id: "bretteur", name: "Bretteur", how: "Gagne 5 duels", test: (a) => (Number(a.pvpWins) || 0) >= 5 },
   { id: "champion", name: "Champion", how: "Gagne 50 duels", test: (a) => (Number(a.pvpWins) || 0) >= 50 },
   { id: "invaincu", name: "Invaincu", how: "Gagne 10 duels sans en perdre un", test: (a) => (Number(a.pvpWins) || 0) >= 10 && (Number(a.pvpLosses) || 0) === 0 },
+  { id: ADMIN_BEAT_TITLE, name: "Tombeur de kaboubois", how: "Bats kaboubois en duel en ligne", test: (a) => (Number(a.adminWins) || 0) >= 1 },
   { id: "combattant", name: "Combattant", how: "Gagne 10 combats solo", test: (a) => (Number(a.wins) || 0) >= 10 },
   { id: "soldat", name: "Soldat", how: "Gagne 25 combats solo", test: (a) => (Number(a.wins) || 0) >= 25 },
   { id: "marathonien", name: "Marathonien", how: "Termine 200 combats solo", test: (a) => (Number(a.wins) || 0) + (Number(a.losses) || 0) >= 200 },
@@ -713,10 +715,21 @@ function handlePvpMessage(ws, msg) {
     participants.forEach((participant) => {
       const won = participant.id === winnerId;
       const reward = won ? PVP_WIN : PVP_LOSS;
+      const foe = participants.find((other) => other.id !== participant.id) || null;
       participant.coins += reward;
-      if (won) participant.pvpWins += 1;
-      else participant.pvpLosses += 1;
-      rewards[participant.id] = { won, reward };
+      let titleWon = "";
+      if (won) {
+        participant.pvpWins += 1;
+        /* Battre kaboubois en duel débloque le titre « Tombeur de kaboubois ». */
+        if (foe && isAdmin(foe)) {
+          const already = titleUnlocked(participant, ADMIN_BEAT_TITLE);
+          participant.adminWins = (Number(participant.adminWins) || 0) + 1;
+          if (!already) titleWon = titleInfo(ADMIN_BEAT_TITLE).name;
+        }
+      } else {
+        participant.pvpLosses += 1;
+      }
+      rewards[participant.id] = { won, reward, titleWon };
     });
 
     participants.forEach((participant) => {
@@ -728,6 +741,7 @@ function handlePvpMessage(ws, msg) {
         events,
         won: info.won,
         reward: info.reward,
+        titleWon: info.titleWon || "",
         user: publicUser(participant),
         opponent: participant.id === room.hostId ? (db.users[room.guestId] || {}).name : (db.users[room.hostId] || {}).name
       });
@@ -820,6 +834,7 @@ async function handleApi(request, url) {
       losses: 0,
       pvpWins: 0,
       pvpLosses: 0,
+      adminWins: 0,
       packsOpened: 0,
       title: "",
       createdAt: new Date().toISOString(),
@@ -952,6 +967,30 @@ async function handleApi(request, url) {
     user.coins = (Number(user.coins) || 0) + price;
     await saveDb();
     return json({ user: publicUser(user), price, left: versionCount(user, id, variant) });
+  }
+
+  /* Vente de tous les doublons : garde une copie de chaque version possédée. */
+  if (request.method === "POST" && url.pathname === "/api/cards/sell-all") {
+    if (!user) return json({ error: "Connecte-toi pour vendre une carte." }, 401);
+    let sold = 0;
+    let total = 0;
+    Object.keys(user.copies || {}).forEach((id) => {
+      const card = TCG_BY_ID[id];
+      const bag = user.copies[id];
+      if (!card || !bag || typeof bag !== "object") return;
+      Object.keys(bag).forEach((variant) => {
+        const count = Number(bag[variant]) || 0;
+        if (count < 2) return;
+        const extra = count - 1;
+        bag[variant] = 1;
+        sold += extra;
+        total += extra * sellPrice(card, variant);
+      });
+    });
+    if (!sold) return json({ error: "Aucun doublon à vendre." }, 400);
+    user.coins = (Number(user.coins) || 0) + total;
+    await saveDb();
+    return json({ user: publicUser(user), sold, total });
   }
 
   if (request.method === "GET" && url.pathname.startsWith("/api/players/")) {

@@ -641,6 +641,8 @@ html[data-theme="dark"] .log li[data-side="player"] .log__tag { background: #1b2
 html[data-theme="dark"] .log li[data-side="ai"] .log__tag { background: #3a1a18; color: #ffad9a; }
 html[data-theme="dark"] .result { background: rgba(6, 10, 19, .9); }
 html[data-theme="dark"] .result__reward { background: #2a2411; border-color: #7c6a2a; color: #fde68a; }
+html[data-theme="dark"] .result__title { background: #2a1b3d; border-color: #6d4a9c; color: #e9d5ff; }
+html[data-theme="dark"] .result__title .icon { color: #fbbf24; }
 
 html[data-theme="dark"] .account__coins { background: var(--paper-2); border-color: var(--line-strong); }
 html[data-theme="dark"] .stat span { color: var(--muted); }

@@ -28,6 +28,7 @@
   let modalCardId = null;
   let modalVariant = "";
   let sellTimer = null;
+  let sellAllTimer = null;
   let toastTimer = null;
   let teamSaveTimer = null;
   let keepScroll = false;
@@ -111,6 +112,26 @@
 
   function versionName(variant) {
     return variant && TCG_VARIANTS[variant] ? TCG_VARIANTS[variant].name : "Standard";
+  }
+
+  /* Total des doublons : chaque version garde une copie, le reste se vend. */
+  function duplicatesSummary() {
+    let count = 0;
+    let total = 0;
+    if (!state.user || !state.user.copies) return { count, total };
+    Object.keys(state.user.copies).forEach((id) => {
+      const card = TCG_BY_ID[id];
+      const bag = state.user.copies[id];
+      if (!card || !bag) return;
+      Object.keys(bag).forEach((variant) => {
+        const extra = (Number(bag[variant]) || 0) - 1;
+        if (extra > 0) {
+          count += extra;
+          total += extra * sellPrice(card, variant);
+        }
+      });
+    });
+    return { count, total };
   }
 
   function ownedCards() {
@@ -655,6 +676,7 @@
 
   function collectionView() {
     const owned = state.user ? state.user.owned.length : 0;
+    const dupes = duplicatesSummary();
     return (
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Cartes</span></p>' +
@@ -664,6 +686,7 @@
         : "Six familles, cinq raretés. Clique sur une carte pour lire son passif et ses attaques complètes.") + "</p></div>" +
       '<div class="page-head__side">' +
       (state.user ? '<span class="collection-owned">' + icon("check") + " <b>" + owned + "</b> / " + TCG_CARDS.length + " possédées</span>" : "") +
+      (dupes.count ? '<button type="button" class="btn btn--ghost btn--sm sellall" data-sell-all data-sell-total="' + dupes.total + '">' + icon("coin") + " Vendre tous les doublons</button>" : "") +
       (state.user ? '<a class="btn btn--primary btn--sm" href="#/boosters">' + icon("box") + " Ouvrir un booster</a>" : '<a class="btn btn--primary btn--sm" href="#/connexion">Créer mon compte</a>') +
       "</div></div></header>" +
       '<div class="wrap collection">' +
@@ -928,7 +951,7 @@
       '<section class="rule"><span class="rule__k">' + icon("trophy") + " La lave</span><h2>Le terrain se referme</h2>" +
       "<p>À partir du tour 20, la carte active perd 5 PV au début de son tour. Au tour 30, 10 PV. Au tour 40, 18 PV. Personne ne joue éternellement.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("box") + " Boosters</span><h2>Agrandis ta collection</h2>" +
-      "<p>Chaque booster Lobby donne 6 cartes, dont une rare minimum. Une carte déjà possédée devient des tix : 15, 40, 90, 200 ou 400 selon sa rareté. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
+      "<p>Chaque booster Lobby donne 6 cartes, dont une rare minimum. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("users") + " Duels</span><h2>Défie un joueur en ligne</h2>" +
       "<p>Appuie sur Défier quelqu'un : le serveur te met face à un autre joueur connecté. Chacun joue avec sa propre équipe. Un duel gagné rapporte 75 tix, un duel perdu 25.</p></section>" +
       "</div>" +
@@ -1049,6 +1072,38 @@
   function repaintKeepScroll() {
     keepScroll = true;
     render();
+  }
+
+  function resetSellAll(button) {
+    if (!button) return;
+    button.dataset.armed = "";
+    button.disabled = false;
+    button.classList.remove("is-armed");
+    button.innerHTML = icon("coin") + " Vendre tous les doublons";
+  }
+
+  function armSellAll(button) {
+    const total = Number(button.dataset.sellTotal) || 0;
+    button.dataset.armed = "1";
+    button.textContent = "Confirmer · +" + total + " tix";
+    button.classList.add("is-armed");
+    clearTimeout(sellAllTimer);
+    sellAllTimer = setTimeout(() => resetSellAll(button), 4000);
+  }
+
+  function sellAllDuplicates(button) {
+    if (!window.TCGApi || !state.user) return;
+    clearTimeout(sellAllTimer);
+    button.disabled = true;
+    TCGApi.sellAllDuplicates()
+      .then((data) => {
+        toast(data.sold + " doublon" + (data.sold > 1 ? "s" : "") + " vendu" + (data.sold > 1 ? "s" : "") + " · +" + data.total + " tix");
+        repaintKeepScroll();
+      })
+      .catch((error) => {
+        resetSellAll(button);
+        toast(error.message || "Vente impossible.");
+      });
   }
 
   function pickVariant(id, variant) {
@@ -1203,6 +1258,12 @@
     const varPick = event.target.closest("[data-var-pick]");
     if (varPick && modalCardId) {
       pickVariant(modalCardId, varPick.dataset.varPick);
+      return;
+    }
+    const sellAll = event.target.closest("[data-sell-all]");
+    if (sellAll) {
+      if (sellAll.dataset.armed !== "1") armSellAll(sellAll);
+      else sellAllDuplicates(sellAll);
       return;
     }
     const sell = event.target.closest("[data-sell-card]");

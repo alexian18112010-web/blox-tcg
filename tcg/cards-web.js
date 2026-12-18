@@ -1612,7 +1612,7 @@
     "id": "the-forge-49560",
     "name": "The Forge",
     "family": "combat",
-    "rarity": "rare",
+    "rarity": "legendaire",
     "hp": 106,
     "tagline": "Ta lame ne tremble pas.",
     "quote": "La victoire ne se partage pas.",

@@ -259,13 +259,17 @@ function rarityFor(index) {
   return "mythique";
 }
 
+/* Raretés choisies à la main : elles restent si on régénère le fichier. */
+const RARITY_OVERRIDE = { "the-forge-49560": "legendaire" };
+
 const RARITY_POWER = { commune: 0, rare: 4, epique: 9, legendaire: 15, mythique: 21 };
 const RARITY_HP = { commune: 0, rare: 5, epique: 9, legendaire: 13, mythique: 16 };
 
 function makeCard(game, index, shot) {
   const rand = rngFrom(hash(game.name + ":" + game.universeId));
   const family = game.family;
-  const rarity = rarityFor(index);
+  const id = slug(game.name, game.universeId);
+  const rarity = RARITY_OVERRIDE[id] || rarityFor(index);
   const no = String(27 + index).padStart(3, "0");
   const hp = 95 + RARITY_HP[rarity] + Math.floor(rand() * 12);
   const bump = RARITY_POWER[rarity];
@@ -291,7 +295,7 @@ function makeCard(game, index, shot) {
   const bg = pick(rand, ART_BG);
   const card = {
     no,
-    id: slug(game.name, game.universeId),
+    id,
     name: game.name,
     family,
     rarity,
