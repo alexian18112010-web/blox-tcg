@@ -112,7 +112,8 @@ const TCG_CARD_PRICE = { commune: 15, rare: 40, epique: 90, legendaire: 200, myt
 const TCG_SET = { code: "RA-01", name: "Série Lobby", total: 26 };
 
 /* Les 26 cartes écrites à la main. Les cartes des jeux récents viennent de
-   cards-web.js, généré par tcg/tools/make-cards.mjs depuis l'API de Roblox. */
+   cards-web.js, généré par tcg/tools/make-cards.mjs et tcg/tools/add-cards.mjs
+   depuis l'API de Roblox. */
 const TCG_LOBBY_CARDS = [
   {
     no: "001",

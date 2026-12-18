@@ -69,14 +69,14 @@
       order
         .map((entry, index) => {
           const place = places[index];
-          const wins = num(entry.pvpWins);
+          const cards = num(entry.cards);
           return (
             '<article class="rank__pod rank__pod--' + place + '">' +
             '<span class="rank__medal">' + place + "</span>" +
             '<span class="rank__av" style="--av:' + color(entry.name) + '">' + esc(initial(entry.name)) + "</span>" +
             "<b>" + esc(entry.name) + "</b>" +
             titleTag(entry) +
-            '<span class="rank__podscore">' + wins + " duel" + (wins > 1 ? "s" : "") + " gagné" + (wins > 1 ? "s" : "") + "</span>" +
+            '<span class="rank__podscore">' + cards + " / " + TCG_SET.total + " cartes</span>" +
             "</article>"
           );
         })
@@ -98,10 +98,10 @@
           '<td><span class="rank__who"><span class="rank__av" style="--av:' + color(entry.name) + '">' + esc(initial(entry.name)) + "</span>" +
           '<a class="rank__name" href="' + profileLink(entry.name) + '">' + esc(entry.name) + "</a>" +
           titleTag(entry) + (me ? '<span class="rank__me">toi</span>' : "") + "</span></td>" +
-          '<td><b class="rank__num">' + num(entry.pvpWins) + '</b><small class="rank__small">' + pvpLosses + " perdu" + (pvpLosses > 1 ? "s" : "") + "</small></td>" +
-          '<td><b class="rank__num">' + num(entry.wins) + '</b><small class="rank__small">' + losses + " défaite" + (losses > 1 ? "s" : "") + "</small></td>" +
-          '<td class="rank__wide"><span class="rank__coll"><b>' + num(entry.cards) + " / " + TCG_SET.total +
+          '<td class="rank__cards"><span class="rank__coll"><b>' + num(entry.cards) + " / " + TCG_SET.total +
           '</b><span class="rank__bar" aria-hidden="true"><i style="width:' + cardsPct + '%"></i></span></span></td>' +
+          '<td><b class="rank__num">' + num(entry.pvpWins) + '</b><small class="rank__small">' + pvpLosses + " perdu" + (pvpLosses > 1 ? "s" : "") + "</small></td>" +
+          '<td class="rank__wide"><b class="rank__num">' + num(entry.wins) + '</b><small class="rank__small">' + losses + " défaite" + (losses > 1 ? "s" : "") + "</small></td>" +
           "</tr>"
         );
       })
@@ -111,7 +111,7 @@
   function tableHTML(list) {
     return (
       '<div class="rank__tablewrap"><table class="rank__table">' +
-      '<thead><tr><th class="rank__pos">#</th><th>Joueur</th><th>Duels</th><th>Solo</th><th class="rank__wide">Cartes</th></tr></thead>' +
+      '<thead><tr><th class="rank__pos">#</th><th>Joueur</th><th class="rank__cards">Cartes</th><th>Duels</th><th class="rank__wide">Solo</th></tr></thead>' +
       "<tbody>" + rowsHTML(list) + "</tbody></table></div>"
     );
   }
@@ -185,7 +185,7 @@
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Classement</span></p>' +
       '<div class="page-head__row"><div><h1>Classement</h1>' +
-      "<p>Les duels gagnés font monter. Les victoires solo départagent les égalités. L'argent ne compte pas.</p></div>" +
+      "<p>Le nombre de cartes possédées fait monter. Les duels gagnés puis les victoires solo départagent les égalités. L'argent ne compte pas.</p></div>" +
       '<span class="count">' + icon("trophy") + " Série Lobby</span></div></header>" +
       '<div class="wrap rank">' +
       '<div class="rank__kpis" data-rank-kpis>' + kpi("Joueurs", "—") + kpi("Duels joués", "—") + kpi("Cartes en jeu", "—") + "</div>" +
@@ -194,7 +194,7 @@
       '<span class="count" data-rank-count>Connexion…</span></div>' +
       '<div data-rank-body><p class="rank__loading">Chargement du classement…</p></div>' +
       "</section>" +
-      '<p class="rank__note">' + icon("bulb") + " Tous les comptes apparaissent. Les tix ne comptent pas : seuls les combats font monter.</p>" +
+      '<p class="rank__note">' + icon("bulb") + " Tous les comptes apparaissent. Le classement se fait sur le nombre de cartes : les tix ne comptent pas.</p>" +
       "</div>"
     );
   }

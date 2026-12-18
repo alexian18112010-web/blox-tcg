@@ -654,12 +654,6 @@ body.sheet-open { overflow: hidden; }
 .pack__odds b { margin-left: auto; color: var(--ink-2); font-family: var(--font-mono); font-size: .6rem; font-weight: 500; }
 .pack__finishk { margin: 8px 0 2px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: .66rem; font-weight: 700; }
 .pack__finishnote { margin: 0 0 6px; color: var(--muted); font-size: .64rem; line-height: 1.4; }
-.pack__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
-.pack__price { display: flex; align-items: baseline; gap: 5px; }
-.pack__price .icon { width: 15px; height: 15px; color: #d99a00; align-self: center; }
-.pack__price b { font-family: var(--font-display); font-size: 1.25rem; }
-.pack__price span { color: var(--muted); font-size: .64rem; }
-.pack__foot .btn { padding: 9px 12px; font-size: .8rem; }
 .shop__note { display: flex; gap: 12px; margin-top: 22px; padding: 14px 16px; border: 1.5px dashed var(--line-strong); border-radius: 14px; background: #fff; }
 .shop__note-ico { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 10px; background: #fff4bf; color: #b45309; }
 .shop__note-ico .icon { width: 17px; height: 17px; }
@@ -806,6 +800,8 @@ body.sheet-open { overflow: hidden; }
 .minicard--var { border-color: var(--vc); box-shadow: inset 0 0 0 2px var(--vc); }
 @media (max-width: 380px) { .packgrid--mini { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .packopened__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+.packopened__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.packopened__actions .btn { flex: none; }
 .packopened__coins { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: .76rem; color: var(--ink-2); }
 .packopened__coins .icon { width: 16px; height: 16px; color: #d99a00; }
 .packopened__coins b { color: var(--ink); }
@@ -1320,6 +1316,8 @@ body.sheet-open { overflow: hidden; }
   .pack__word { font-size: 2.2rem; }
   .packgrid--cards { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
   .packopened__foot { flex-direction: column-reverse; align-items: stretch; text-align: center; }
+  .packopened__actions { flex-direction: column-reverse; align-items: stretch; width: 100%; }
+  .packopened__actions .btn { width: 100%; }
   .packopened__coins { justify-content: center; }
   .shop__progress { gap: 10px; padding: 12px; }
   .shop__note { padding: 12px; }
@@ -1352,6 +1350,7 @@ body.sheet-open { overflow: hidden; }
   .rank__kpis .stat b,
   .admin__kpis .stat b { font-size: 1.15rem; }
   .rank__wide { display: none; }
+  .rank__cards .rank__bar { width: 44px; }
   .rank__table { min-width: 0; }
   .rank__table th,
   .rank__table td { padding: 8px; }

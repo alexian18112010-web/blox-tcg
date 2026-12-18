@@ -156,8 +156,8 @@ html[data-theme="dark"] .theme-toggle__moon { display: none; }
   gap: 10px;
   margin-top: 13px;
 }
+.boostershelf__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .boostershelf__timer,
-.pack__timer,
 .packopened__next {
   display: inline-flex;
   align-items: center;
@@ -167,10 +167,8 @@ html[data-theme="dark"] .theme-toggle__moon { display: none; }
   font-size: .66rem;
   line-height: 1.3;
 }
-.boostershelf__timer .icon,
-.pack__timer .icon { width: 14px; height: 14px; }
+.boostershelf__timer .icon { width: 14px; height: 14px; }
 .boostershelf__timer b,
-.pack__timer b,
 .packopened__next b { color: var(--ink-2); font-weight: 500; }
 
 /* un seul booster visible, plus le total sur six */
@@ -227,6 +225,37 @@ html[data-theme="dark"] .theme-toggle__moon { display: none; }
 
 /* ---------------- page boosters ---------------- */
 
+/* barre d'ouverture en haut de la page Boosters : visible sans défiler */
+.openbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+  padding: 13px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--shadow-hard);
+}
+.openbar__stock { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.openbar__stock .panel__label { margin: 0; }
+.openbar__stock > b { font-family: var(--font-display); font-size: 1.1rem; line-height: 1.15; letter-spacing: -.03em; }
+.openbar__timer { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-family: var(--font-mono); font-size: .66rem; line-height: 1.3; }
+.openbar__timer .icon { width: 14px; height: 14px; flex: none; }
+.openbar__timer b { color: var(--ink-2); font-weight: 500; }
+.openbar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+html[data-theme="dark"] .openbar { border-color: var(--line-strong); background: var(--surface); box-shadow: 0 4px 0 #050912; }
+html[data-theme="dark"] .openbar__stock > b { color: var(--ink); }
+html[data-theme="dark"] .openbar__timer b { color: var(--ink-2); }
+
+/* bouton à confirmation en deux clics (achat tix, vente de doublons...) */
+.btn.openbtn.is-armed,
+.btn.openbtn.is-armed:hover { border-color: var(--ink); background: var(--ink); color: #fff; }
+html[data-theme="dark"] .btn.openbtn.is-armed,
+html[data-theme="dark"] .btn.openbtn.is-armed:hover { border-color: var(--ink); background: var(--ink); color: #101828; }
+
 .packgrid--single { grid-template-columns: minmax(0, 880px); }
 .pack--hero { flex-direction: row; }
 .pack--hero .pack__art--photo {
@@ -258,7 +287,6 @@ html[data-theme="dark"] .theme-toggle__moon { display: none; }
 .booster-stockline b { color: var(--ink); font-weight: 500; }
 .pack--hero .booster-slots { margin: 4px 0 10px; }
 .pack--hero .booster-slot { max-width: 82px; }
-.pack__timer { margin-top: 2px; }
 .packopened__next { justify-content: flex-end; margin-top: 8px; }
 .packopen__art--photo {
   display: block;
@@ -360,8 +388,12 @@ html[data-theme="dark"] .theme-toggle__moon { display: none; }
 @media (max-width: 560px) {
   .booster-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .boostershelf { padding: 13px; margin-top: 18px; }
+  .boostershelf__actions { width: 100%; flex-direction: column; align-items: stretch; }
   .boostershelf__foot .btn { width: 100%; }
   .boostershelf__timer { width: 100%; justify-content: center; }
+  .openbar { padding: 12px 13px; }
+  .openbar__actions { width: 100%; flex-direction: column; align-items: stretch; }
+  .openbar__actions .btn { width: 100%; }
   .pack--hero .pack__art--photo { height: 220px; }
   .pack--hero .booster-slot { max-width: none; }
   .packopened__next { justify-content: center; }
@@ -722,7 +754,6 @@ html[data-theme="dark"] .pack__meta span { background: var(--paper-2); color: va
 html[data-theme="dark"] .pack__odds li,
 html[data-theme="dark"] .pack__odds b { color: var(--muted); }
 html[data-theme="dark"] .pack__odds b { color: var(--ink-2); }
-html[data-theme="dark"] .pack__foot { border-color: var(--line); }
 html[data-theme="dark"] .pack__art--photo { background: radial-gradient(circle at 50% 20%, rgba(255,255,255,.12), transparent 42%), linear-gradient(155deg, #263a70, #0d1424); }
 html[data-theme="dark"] .pack__photo { filter: drop-shadow(0 12px 26px rgba(0, 0, 0, .35)); }
 html[data-theme="dark"] .booster-slot { border-color: var(--line-strong); background: var(--paper-2); }

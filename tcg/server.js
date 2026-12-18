@@ -172,9 +172,12 @@ function titleList(account) {
   return TITLES.map((title) => ({ id: title.id, name: title.name, how: title.how, staff: !!title.staff, unlocked: !!account && title.test(account) }));
 }
 
+/* Le classement se fait sur le nombre de cartes possédées ; les duels gagnés,
+   puis les victoires solo départagent les égalités. L'argent ne compte pas. */
 function rankedUsers() {
   return Object.values(db.users).sort(
     (a, b) =>
+      cardsOf(b).length - cardsOf(a).length ||
       (Number(b.pvpWins) || 0) - (Number(a.pvpWins) || 0) ||
       (Number(b.wins) || 0) - (Number(a.wins) || 0) ||
       String(a.name).localeCompare(String(b.name), "fr")
@@ -453,16 +456,9 @@ function rollPack(pack) {
   return cards;
 }
 
-function openPack(user, pack) {
-  refreshBoosters(user);
-  if (user.boosters < 1) {
-    return { error: "Ton prochain booster arrive dans " + boosterWaitLabel(user) + "." };
-  }
-
-  const wasFull = user.boosters >= MAX_BOOSTERS;
-  user.boosters -= 1;
-  if (wasFull) user.nextBoosterAt = Date.now() + BOOSTER_INTERVAL;
-
+/* Tire les cartes d'un booster et les ajoute à la collection. Ne touche ni à
+   la réserve gratuite ni au minuteur : c'est l'appelant qui les gère. */
+function grantPack(user, pack) {
   const cards = rollPack(pack);
   const owned = new Set(user.owned);
   if (!user.copies || typeof user.copies !== "object") user.copies = {};
@@ -494,7 +490,20 @@ function openPack(user, pack) {
   });
 
   user.packsOpened += 1;
-  return { cards: result, user: publicUser(user) };
+  return result;
+}
+
+function openPack(user, pack) {
+  refreshBoosters(user);
+  if (user.boosters < 1) {
+    return { error: "Ton prochain booster arrive dans " + boosterWaitLabel(user) + "." };
+  }
+
+  const wasFull = user.boosters >= MAX_BOOSTERS;
+  user.boosters -= 1;
+  if (wasFull) user.nextBoosterAt = Date.now() + BOOSTER_INTERVAL;
+
+  return { cards: grantPack(user, pack), user: publicUser(user) };
 }
 
 function packCatalog() {
@@ -905,6 +914,22 @@ async function handleApi(request, url) {
     if (result.error) return json({ error: result.error, user: publicUser(user) }, 400);
     await saveDb();
     return json(result);
+  }
+
+  /* Achat direct d'un booster avec des tix, même quand la réserve gratuite
+     est pleine. Le booster acheté est ouvert tout de suite : la réserve et le
+     minuteur du booster gratuit ne changent pas. */
+  if (request.method === "POST" && url.pathname === "/api/packs/buy") {
+    if (!user) return json({ error: "Connecte-toi pour acheter un booster." }, 401);
+    const cost = SKIP_COST;
+    refreshBoosters(user);
+    if ((Number(user.coins) || 0) < cost) {
+      return json({ error: "Il te faut " + cost + " tix pour acheter un booster.", user: publicUser(user), cost }, 400);
+    }
+    user.coins = (Number(user.coins) || 0) - cost;
+    const cards = grantPack(user, PACKS[0]);
+    await saveDb();
+    return json({ cards, user: publicUser(user), paid: cost });
   }
 
   if (request.method === "POST" && url.pathname === "/api/solo") {

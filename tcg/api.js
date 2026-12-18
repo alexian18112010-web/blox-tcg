@@ -157,6 +157,12 @@
     return data;
   }
 
+  async function buyPack() {
+    const data = await request("/api/packs/buy", { method: "POST", body: {} });
+    if (data.user) setUser(data.user);
+    return data;
+  }
+
   async function refreshUser() {
     const data = await request("/api/me");
     if (data.packs) state.packs = data.packs;
@@ -243,6 +249,7 @@
     saveTeam: saveTeam,
     openPack: openPack,
     skipBoosterWait: skipBoosterWait,
+    buyPack: buyPack,
     refreshUser: refreshUser,
     soloResult: soloResult,
     leaderboardFull: leaderboardFull,
