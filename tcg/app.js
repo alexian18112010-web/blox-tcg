@@ -1312,6 +1312,14 @@
       main.innerHTML = state.user ? dashboardView() : guestHomeView();
     }
 
+    /* L'admin garde le site ouvert pendant la maintenance : bandeau de rappel. */
+    if (route !== "admin" && state.user && state.user.admin && window.TCGApi && TCGApi.state.site && TCGApi.state.site.maintenance) {
+      main.innerHTML =
+        '<div class="wrap maintbar"><p>' + icon("lock") + " Maintenance active : les joueurs voient la page de maintenance.</p>" +
+        '<a class="btn btn--ghost btn--sm" href="#/admin">Gérer</a></div>' +
+        main.innerHTML;
+    }
+
     document.body.dataset.route = route;
     paintChrome();
     setNav(route);

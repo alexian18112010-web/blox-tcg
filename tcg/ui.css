@@ -909,6 +909,23 @@ body.sheet-open { overflow: hidden; }
 .admin__panel--maint { border-color: #d99a00; }
 .admin__panel--maint.is-on { background: #fff8e1; }
 .admin__maint-txt { margin: 10px 0 14px; max-width: 640px; color: var(--ink-2); font-size: .86rem; line-height: 1.45; }
+.maintbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1.5px solid #d99a00;
+  border-radius: 12px;
+  background: #fff8e1;
+  color: #7c2d12;
+  font-size: .82rem;
+  font-weight: 600;
+}
+.maintbar p { display: flex; align-items: center; gap: 8px; margin: 0; }
+.maintbar .icon { width: 16px; height: 16px; flex: none; }
 
 /* ---------------- compte ---------------- */
 

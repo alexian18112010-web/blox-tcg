@@ -247,7 +247,7 @@
     return (
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Boosters</span></p>' +
-      '<div class="page-head__row"><div><h1>Boosters</h1><p>Un booster gratuit toutes les heures, six en réserve maximum. Avec des tix : un booster en plus (" + cost + " tix) s\'il reste de la place, ou le pack ×" + bCount + " (" + formatTix(bCost) + " tix) qui ouvre " + bCount + " boosters d\'un coup.</p></div>' +
+      '<div class="page-head__row"><div><h1>Boosters</h1><p>Un booster gratuit toutes les heures, six en réserve maximum. Avec des tix : un booster en plus (' + cost + " tix) s'il reste de la place, ou le pack ×" + bCount + " (" + formatTix(bCost) + " tix) qui ouvre " + bCount + " boosters d'un coup.</p></div>" +
       '<div class="page-head__side"><span class="coinbalance">' + tixLogo() + " <b data-user-coins>" + current.coins + "</b> tix</span>" +
       '<span class="count"><b>' + (total > max ? total : total + " / " + max) + "</b> boosters</span>" +
       '<a class="btn btn--ghost btn--sm" href="#/collection">Ma collection</a></div></div></header>' +

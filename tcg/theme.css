@@ -807,3 +807,4 @@ html[data-theme="dark"] .maintenance__card { background: var(--surface); border-
 html[data-theme="dark"] .maintenance__card p { color: var(--ink-2); }
 html[data-theme="dark"] .maintenance__ico { background: #33290d; border-color: #b8860b; color: #ffd84d; }
 html[data-theme="dark"] .admin__panel--maint.is-on { background: #33290d; border-color: #b8860b; }
+html[data-theme="dark"] .maintbar { background: #33290d; border-color: #b8860b; color: #ffd84d; }
