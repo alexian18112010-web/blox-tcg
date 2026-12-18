@@ -475,8 +475,13 @@
     const full = total >= max;
     const nextIn = Math.max(0, (Number(user.nextBoosterAt) || 0) - Date.now());
     const cost = (window.TCGApi && TCGApi.state.skipCost) || 200;
+    const bCount = (window.TCGApi && TCGApi.state.bundleCount) || 10;
+    const bCost = (window.TCGApi && TCGApi.state.bundleCost) || 3000;
     const coins = Number(user.coins) || 0;
     const canBuy = !full && coins >= cost;
+    const canBundle = coins >= bCost;
+    const missingBundle = Math.max(0, bCost - coins);
+    const formatPrice = (value) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
     const dots = Array.from({ length: max }, (_, i) => '<i class="' + (i < stock ? "is-on" : "") + '"></i>').join("");
     return (
       '<div class="boostershelf' + (total ? "" : " is-empty") + '">' +
@@ -501,6 +506,8 @@
       icon("box") + " " + (total ? "Ouvrir un booster" : "Réserve vide") + "</button>" +
       '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby"' + (canBuy ? "" : ' disabled title="' + (full ? "Réserve pleine : ouvre un booster avant d'en acheter un autre." : "Il te manque " + (cost - coins) + " tix") + '"') + ">" +
       icon("bolt") + " " + (full ? "Réserve pleine · " + total + " boosters" : canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
+      '<button type="button" class="btn btn--ghost openbtn" data-bundle-pack="lobby"' + (canBundle ? "" : ' disabled title="Il te manque ' + missingBundle + ' tix"') + ">" +
+      icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " · " + formatPrice(bCost) + " tix" : "Pack ×" + bCount + " · " + formatPrice(missingBundle) + " tix manquants") + "</button>" +
       "</div>" +
       '<span class="boostershelf__timer">' + icon("hourglass") +
       (full ? " Réserve pleine" : " Prochain dans <b data-booster-countdown>" + formatCountdown(nextIn) + "</b>") +
