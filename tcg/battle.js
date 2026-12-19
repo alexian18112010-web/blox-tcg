@@ -24,7 +24,6 @@
   const PVP_REWARD = { win: 75, lose: 25 };
 
   let battle = null;
-  let saved = null;
   let timer = null;
   let lastEvents = [];
   let busy = false;
@@ -166,7 +165,6 @@
       aiIds.map((id) => TCG_BY_ID[id]),
       { aiName: aiName }
     );
-    saved = { player: playerIds.slice(), ai: aiIds.slice(), name: aiName, difficulty: soloDifficulty };
   }
 
   function start(playerIds, aiIds, difficulty) {
@@ -193,7 +191,6 @@
       onLeave: typeof config.onLeave === "function" ? config.onLeave : function () {}
     };
     battle = config.state;
-    saved = null;
     const host = $("#battle-root");
     if (!host) return;
     host.onclick = onClick;
@@ -300,13 +297,7 @@
     }
     const actionBtn = event.target.closest("[data-act]");
     if (!actionBtn) return;
-    const action = actionBtn.dataset.act;
-    if (action === "wait") playerAction({ type: "wait" });
-    if (action === "replay" && saved) {
-      create(saved.player, saved.ai, saved.name, saved.difficulty);
-      window.scrollTo(0, 0);
-      render();
-    }
+    if (actionBtn.dataset.act === "wait") playerAction({ type: "wait" });
   }
 
   function benchHTML(side, isPlayer) {
@@ -477,7 +468,7 @@
       (won
         ? "Il te reste " + left + (left > 1 ? " jeux debout" : " jeu debout") + ". " + foe.name + " n'a plus rien à jouer."
         : foe.name + " garde " + foeLeft + (foeLeft > 1 ? " jeux debout" : " jeu debout") + "." +
-          (remote ? " Retourne au lobby pour relancer un duel." : " Change d'équipe et prends ta revanche.")) +
+          (remote ? " Retourne au lobby pour relancer un duel." : " Change d'équipe ou retourne au jeu.")) +
       "</p>" +
       '<div class="result__stats"><div><span>Dégâts infligés</span><b>' + me.dealt + '</b></div><div><span>Tours</span><b>' + battle.round + "</b></div></div>" +
       '<p class="result__reward" data-result-reward>' + (remote ? "Duel" : reward > 0 ? "Récompense" : "Récompense déjà reçue") + (reward > 0 ? " · +" + reward + " tix" : "") + "</p>" +
@@ -488,9 +479,8 @@
       (remote
         ? '<button type="button" class="btn btn--primary" data-remote-leave>Retour au lobby</button>' +
           '<a class="btn btn--ghost" href="#/regles">Voir les règles</a>'
-        : '<button type="button" class="btn btn--primary" data-act="replay">Revanche</button>' +
-          '<a class="btn btn--ghost" href="#/equipe">Changer d\'équipe</a>' +
-          '<a class="btn btn--ghost" href="#/jouer">Retour au jeu</a>') +
+        : '<a class="btn btn--primary" href="#/jouer">Retour au jeu</a>' +
+          '<a class="btn btn--ghost" href="#/equipe">Changer d\'équipe</a>') +
       "</div>" +
       "</div>"
     );
@@ -545,9 +535,8 @@
         ? remote
           ? '<div class="panel__over"><p class="panel__hint">Duel terminé. Retourne au lobby pour une nouvelle partie.</p>' +
             '<button type="button" class="btn btn--primary btn--sm" data-remote-leave>Retour au lobby</button></div>'
-          : '<div class="panel__over"><p class="panel__hint">Combat terminé. Relance ou change d\'équipe.</p>' +
-            '<button type="button" class="btn btn--primary btn--sm" data-act="replay">Revanche</button>' +
-            '<a class="btn btn--ghost btn--sm" href="#/jouer">Retour au jeu</a></div>'
+          : '<div class="panel__over"><p class="panel__hint">Combat terminé. Retourne au jeu pour relancer un combat.</p>' +
+            '<a class="btn btn--primary btn--sm" href="#/jouer">Retour au jeu</a></div>'
         : yourTurn
           ? '<p class="panel__hint">Une action par tour. Les attaques coûtent de l\'énergie.</p>'
           : '<p class="panel__hint">' + (remote ? "" : '<span class="thinking"><i></i><i></i><i></i></span> ') + foe.name + (remote ? " joue…" : " choisit son attaque…") + "</p>") +
