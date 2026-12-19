@@ -108,7 +108,7 @@ const TCG_VARIANTS = {
 };
 
 /* Prix de base d'un doublon, avant la valeur de la finition. */
-const TCG_CARD_PRICE = { commune: 15, rare: 40, epique: 90, legendaire: 200, mythique: 400, promo: 600 };
+const TCG_CARD_PRICE = { commune: 5, rare: 15, epique: 35, legendaire: 90, mythique: 200, promo: 350 };
 
 const TCG_SET = { code: "RA-01", name: "Série Lobby", total: 26 };
 

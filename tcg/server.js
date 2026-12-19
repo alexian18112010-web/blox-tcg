@@ -90,7 +90,7 @@ function activeMap(account) {
 }
 
 function sellPrice(card, variant) {
-  const base = TCG_CARD_PRICE[card.rarity] || 15;
+  const base = TCG_CARD_PRICE[card.rarity] || 5;
   const meta = variant && TCG_VARIANTS[variant];
   const factor = (meta && meta.sell) || 1;
   return Math.max(5, Math.round((base * factor) / 5) * 5);

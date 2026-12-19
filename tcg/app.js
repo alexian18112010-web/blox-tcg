@@ -136,7 +136,7 @@
 
   function sellPrice(card, variant) {
     const factor = (TCG_VARIANTS[variant] && TCG_VARIANTS[variant].sell) || 1;
-    return Math.max(5, Math.round(((TCG_CARD_PRICE[card.rarity] || 15) * factor) / 5) * 5);
+    return Math.max(5, Math.round(((TCG_CARD_PRICE[card.rarity] || 5) * factor) / 5) * 5);
   }
 
   function versionName(variant) {
