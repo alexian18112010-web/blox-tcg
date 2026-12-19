@@ -658,7 +658,7 @@ const TCG_ADMIN_CARDS = [
     adminOnly: true,
     family: "creatif",
     rarity: "admin",
-    hp: 140,
+    hp: 150,
     tagline: "Le compte qui construit Roblox depuis le premier jour.",
     quote: "Un bloc à la fois.",
     passive: { key: "shieldStart", value: 18, name: "Accès admin", text: "Commence le combat avec 18 de bouclier." },
@@ -676,13 +676,13 @@ const TCG_ADMIN_CARDS = [
     adminOnly: true,
     family: "creatif",
     rarity: "admin",
-    hp: 130,
+    hp: 140,
     tagline: "L'atelier secret où naissent les jeux.",
     quote: "Publie, teste, recommence.",
     passive: { key: "regen", value: 6, name: "Sauvegarde auto", text: "Soigne 6 PV à la fin de ton tour." },
     attacks: [
       { name: "Script parfait", cost: 1, power: 16, rage: 4 },
-      { name: "Test en ligne", cost: 2, power: 34, shield: 12 }
+      { name: "Test en ligne", cost: 2, power: 44, shield: 12 }
     ],
     art: { scene: "lab", bg: ["#E0F2FE", "#93C5FD"], accent: "#2F4BFF", skin: "#F9D5B5", shirt: "#2F4BFF", pants: "#1E293B", hair: "#1F2937", hat: "beanie", prop: "orb", face: "glow" }
   },
@@ -694,13 +694,13 @@ const TCG_ADMIN_CARDS = [
     adminOnly: true,
     family: "simu",
     rarity: "admin",
-    hp: 135,
+    hp: 130,
     tagline: "Le jeu de cartes qui collectionne les jeux.",
     quote: "Une carte, mille parties.",
     passive: { key: "power", value: 6, name: "God pack", text: "+6 dégâts sur chaque attaque." },
     attacks: [
       { name: "Tirage légendaire", cost: 2, power: 30, burn: [5, 2] },
-      { name: "Légende des séries", cost: 3, power: 46, pierce: true }
+      { name: "Légende des séries", cost: 2, power: 50, pierce: true }
     ],
     art: { scene: "confetti", bg: ["#1E1B4B", "#4C1D95"], accent: "#B8F14A", skin: "#F3C29B", shirt: "#B8F14A", pants: "#111827", hair: "#7C3AED", hat: "crown", prop: "coin", face: "happy" }
   }

@@ -1,5 +1,7 @@
 /* Photos officielles des jeux Roblox — projet de fan, non affilié à Roblox.
-   Images : Roblox et les créateurs de chaque jeu. */
+   Images : Roblox et les créateurs de chaque jeu.
+   Cartes Admin : avatar officiel de Builderman (Roblox), logo officiel Roblox Studio
+   (Roblox, via Wikimedia Commons), logo Blox TCG (marque du site). */
 
 window.TCG_GAME_PHOTOS = {
   "adopt-me": "assets/games/adopt-me.png",
@@ -33,5 +35,8 @@ window.TCG_GAME_PHOTOS = {
   "promo-epic-minigames": "assets/games/epic-minigames.png",
   "promo-meepcity": "assets/games/meepcity.png",
   "promo-jailbreak": "assets/games/jailbreak.png",
-  "promo-murder-mystery-2": "assets/games/murder-mystery-2.png"
+  "promo-murder-mystery-2": "assets/games/murder-mystery-2.png",
+  "admin-builderman": "assets/games/admin-builderman.png?v=62",
+  "admin-roblox-studio": "assets/games/admin-roblox-studio.png?v=62",
+  "admin-blox-tcg": "assets/games/admin-blox-tcg.png?v=62"
 };
