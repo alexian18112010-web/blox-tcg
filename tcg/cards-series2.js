@@ -1,5 +1,5 @@
 /* Blox TCG — Série 2 : 250 cartes générées depuis l'API publique de Roblox.
-   Fichier produit par tcg/tools/make-series2.mjs. Ne pas modifier à la main.
+   Fichier produit par tcg/tools/make-series2.mjs et tcg/tools/fix-series2.mjs. Ne pas modifier à la main.
    Les images restent sur le CDN de Roblox : rien n'est stocké ici. */
 (function (root, list) {
   if (typeof module === "object" && module.exports) {
@@ -212,54 +212,57 @@
   },
   {
     "no": "005",
-    "id": "s2-sol-s-rng-x-ado-32378",
+    "id": "s2-bike-engine-11325",
     "series": 2,
-    "name": "Sol's RNG x Ado",
+    "name": "Bike Engine",
     "family": "simu",
     "rarity": "commune",
-    "hp": 103,
-    "tagline": "Les chiffres montent vite.",
+    "hp": 101,
+    "tagline": "Le prochain palier est proche.",
     "quote": "Encore une seconde de farm.",
     "passive": {
       "key": "regen",
-      "value": 4,
+      "value": 6,
       "name": "Rendement",
-      "text": "Soigne 4 PV à la fin de ton tour."
+      "text": "Soigne 6 PV à la fin de ton tour."
     },
     "attacks": [
       {
-        "name": "Récolte",
+        "name": "Récolte dorée",
         "cost": 1,
-        "power": 16,
-        "shield": 8
+        "power": 14,
+        "heal": 6
       },
       {
-        "name": "Coffre",
-        "cost": 2,
-        "power": 28,
-        "pierce": true
+        "name": "Pluie de tix",
+        "cost": 3,
+        "power": 22,
+        "burn": [
+          5,
+          2
+        ]
       }
     ],
     "art": {
-      "scene": "space",
+      "scene": "obby",
       "bg": [
-        "#1E1B4B",
-        "#4F46E5"
+        "#FCE7F3",
+        "#F9A8D4"
       ],
       "accent": "#38BDF8",
-      "skin": "#F9D5B5",
-      "shirt": "#0EA5E9",
-      "pants": "#1E293B",
-      "hair": "#111827",
-      "hat": "cap",
-      "prop": "orb",
-      "face": "monster"
+      "skin": "#8D5524",
+      "shirt": "#F43F5E",
+      "pants": "#164E63",
+      "hair": "#5B3A2E",
+      "hat": "bunny",
+      "prop": "pet",
+      "face": "chill"
     },
     "roblox": {
-      "universeId": 5361032378,
-      "players": 35142
+      "universeId": 10780711325,
+      "players": 17185
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-1be6b07906067a9c41c891599ebaf186/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-5a1aac0575d6b1d37d017c0372860ea0/480/270/Image/Png/noFilter"
   },
   {
     "no": "006",
@@ -723,54 +726,57 @@
   },
   {
     "no": "015",
-    "id": "s2-mvsd-murderers-vs-sherif-29796",
+    "id": "s2-lucy-says-25739",
     "series": 2,
-    "name": "MVSD Murderers VS Sheriffs",
-    "family": "combat",
+    "name": "Lucy Says!",
+    "family": "horreur",
     "rarity": "commune",
     "hp": 95,
-    "tagline": "La pression monte vite ici.",
-    "quote": "La victoire ne se partage pas.",
+    "tagline": "Quelqu'un t'attend au sous-sol.",
+    "quote": "Le silence n'est pas bon signe.",
     "passive": {
-      "key": "power",
-      "value": 5,
-      "name": "Acharnement",
-      "text": "+5 dégâts sur chaque attaque."
+      "key": "armor",
+      "value": 3,
+      "name": "Sang-froid",
+      "text": "Subit 3 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Coup critique",
+        "name": "Chuchotement",
         "cost": 1,
         "power": 12,
-        "shield": 6
+        "shield": 8
       },
       {
-        "name": "Assaut",
-        "cost": 2,
-        "power": 23,
-        "rage": 4
+        "name": "Traque",
+        "cost": 3,
+        "power": 29,
+        "burn": [
+          4,
+          2
+        ]
       }
     ],
     "art": {
-      "scene": "temple",
+      "scene": "runway",
       "bg": [
-        "#FCE7F3",
-        "#F9A8D4"
+        "#E0F7FA",
+        "#7DD3FC"
       ],
       "accent": "#38BDF8",
-      "skin": "#F3C29B",
-      "shirt": "#10B981",
+      "skin": "#8D5524",
+      "shirt": "#F43F5E",
       "pants": "#164E63",
-      "hair": "#B45309",
-      "hat": "beanie",
-      "prop": "rod",
-      "face": "monster"
+      "hair": "#5B3A2E",
+      "hat": "cap",
+      "prop": "coin",
+      "face": "scared"
     },
     "roblox": {
-      "universeId": 4348829796,
-      "players": 10405
+      "universeId": 10780225739,
+      "players": 4681
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-acbe8ecf780f25605ba4bd8fa7a9f656/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-a016a323c2088486f28191f41234d776/480/270/Image/Png/noFilter"
   },
   {
     "no": "016",
@@ -875,53 +881,57 @@
   },
   {
     "no": "018",
-    "id": "s2-ragdoll-wars-44071",
+    "id": "s2-depth-incremental-35283",
     "series": 2,
-    "name": "Ragdoll Wars!",
-    "family": "combat",
+    "name": "Depth Incremental",
+    "family": "simu",
     "rarity": "commune",
-    "hp": 104,
-    "tagline": "Pas de pitié dans l'arène.",
-    "quote": "La victoire ne se partage pas.",
+    "hp": 97,
+    "tagline": "La fortune sourit aux patients.",
+    "quote": "Les chiffres ne mentent pas.",
     "passive": {
-      "key": "power",
-      "value": 3,
-      "name": "Acharnement",
-      "text": "+3 dégâts sur chaque attaque."
+      "key": "regen",
+      "value": 5,
+      "name": "Rendement",
+      "text": "Soigne 5 PV à la fin de ton tour."
     },
     "attacks": [
       {
-        "name": "Contre-attaque",
+        "name": "Achat en gros",
         "cost": 1,
-        "power": 17
+        "power": 19,
+        "shield": 8
       },
       {
-        "name": "Assaut",
-        "cost": 3,
-        "power": 23,
-        "life": true
+        "name": "Click rapide",
+        "cost": 2,
+        "power": 27,
+        "burn": [
+          5,
+          2
+        ]
       }
     ],
     "art": {
-      "scene": "garden",
+      "scene": "pool",
       "bg": [
-        "#FEF3C7",
-        "#FBD34D"
+        "#E0F2FE",
+        "#A5DDFC"
       ],
       "accent": "#38BDF8",
-      "skin": "#8D5524",
+      "skin": "#C98B62",
       "shirt": "#10B981",
-      "pants": "#1E293B",
-      "hair": "#111827",
-      "hat": "none",
-      "prop": "bee",
+      "pants": "#312E81",
+      "hair": "#5B3A2E",
+      "hat": "ears",
+      "prop": "flower",
       "face": "scared"
     },
     "roblox": {
-      "universeId": 10771544071,
-      "players": 8892
+      "universeId": 10769835283,
+      "players": 4465
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-584392cd49c8d6a995f66208c295249d/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-2148fca52465ccfffa0dd934f087302f/480/270/Image/Png/noFilter"
   },
   {
     "no": "019",
@@ -1128,57 +1138,53 @@
   },
   {
     "no": "023",
-    "id": "s2-technical-ragdoll-mma-89425",
+    "id": "s2-dragon-ball-rage-29893",
     "series": 2,
-    "name": "Technical Ragdoll MMA",
-    "family": "combat",
+    "name": "Dragon Ball Rage",
+    "family": "aventure",
     "rarity": "commune",
-    "hp": 105,
-    "tagline": "Vise juste avant l'autre.",
-    "quote": "Le dernier debout rit.",
+    "hp": 104,
+    "tagline": "Suis la lumière, trouve la sortie.",
+    "quote": "Personne ne t'attend en haut.",
     "passive": {
-      "key": "power",
-      "value": 5,
-      "name": "Acharnement",
-      "text": "+5 dégâts sur chaque attaque."
+      "key": "armor",
+      "value": 4,
+      "name": "Agilité",
+      "text": "Subit 4 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Blocage",
+        "name": "Saut périlleux",
         "cost": 1,
-        "power": 13,
-        "shield": 7
+        "power": 13
       },
       {
-        "name": "Frappe rapide",
+        "name": "Chute contrôlée",
         "cost": 3,
-        "power": 30,
-        "burn": [
-          3,
-          2
-        ]
+        "power": 23,
+        "shield": 13
       }
     ],
     "art": {
-      "scene": "pizza",
+      "scene": "obby",
       "bg": [
-        "#FFE4D6",
-        "#FFAE93"
+        "#FCE7F3",
+        "#F9A8D4"
       ],
       "accent": "#38BDF8",
-      "skin": "#C98B62",
+      "skin": "#F9D5B5",
       "shirt": "#F97316",
       "pants": "#1E293B",
       "hair": "#5B3A2E",
-      "hat": "none",
+      "hat": "halo",
       "prop": "key",
       "face": "glow"
     },
     "roblox": {
-      "universeId": 10772689425,
-      "players": 7398
+      "universeId": 98929893,
+      "players": 2875
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-ae1547c251818b92d185f3b7c0a3deee/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-ecc4dc3cd57925fa777ca5cfab85d886/480/270/Image/Png/noFilter"
   },
   {
     "no": "024",
@@ -1439,106 +1445,106 @@
   },
   {
     "no": "029",
-    "id": "s2-murder-arena-48940",
+    "id": "s2-simple-drift-08240",
     "series": 2,
-    "name": "Murder Arena",
-    "family": "combat",
+    "name": "Simple Drift",
+    "family": "simu",
     "rarity": "commune",
-    "hp": 98,
-    "tagline": "Chaque coup compte.",
-    "quote": "Un round, une légende.",
+    "hp": 95,
+    "tagline": "Encore un coup, tu es riche.",
+    "quote": "Un de plus et j'arrête.",
     "passive": {
-      "key": "power",
+      "key": "regen",
       "value": 5,
-      "name": "Acharnement",
-      "text": "+5 dégâts sur chaque attaque."
+      "name": "Rendement",
+      "text": "Soigne 5 PV à la fin de ton tour."
     },
     "attacks": [
       {
-        "name": "Estoc",
+        "name": "Bonus d'xp",
         "cost": 1,
-        "power": 16
+        "power": 13
       },
       {
-        "name": "Combo",
+        "name": "Click rapide",
         "cost": 3,
-        "power": 21,
-        "life": true
-      }
-    ],
-    "art": {
-      "scene": "space",
-      "bg": [
-        "#FFE4D6",
-        "#FFAE93"
-      ],
-      "accent": "#38BDF8",
-      "skin": "#F9D5B5",
-      "shirt": "#0EA5E9",
-      "pants": "#164E63",
-      "hair": "#111827",
-      "hat": "none",
-      "prop": "key",
-      "face": "angry"
-    },
-    "roblox": {
-      "universeId": 10755048940,
-      "players": 6558
-    },
-    "shot": "https://tr.rbxcdn.com/180DAY-1f9f756c362d052d4213d69b04cf87e8/480/270/Image/Png/noFilter"
-  },
-  {
-    "no": "030",
-    "id": "s2-jupiter-incident-survive-15624",
-    "series": 2,
-    "name": "JUPITER INCIDENT Survive Keys",
-    "family": "survie",
-    "rarity": "commune",
-    "hp": 102,
-    "tagline": "Cours, il arrive.",
-    "quote": "La nuit ne pardonne pas.",
-    "passive": {
-      "key": "shieldStart",
-      "value": 9,
-      "name": "Abri",
-      "text": "Commence le combat avec 9 de bouclier."
-    },
-    "attacks": [
-      {
-        "name": "Dernier souffle",
-        "cost": 1,
-        "power": 14
-      },
-      {
-        "name": "Barricade",
-        "cost": 2,
-        "power": 29,
+        "power": 22,
         "burn": [
-          3,
+          5,
           2
         ]
       }
     ],
     "art": {
-      "scene": "portal",
+      "scene": "obby",
       "bg": [
-        "#E0F7FA",
-        "#7DD3FC"
+        "#FEF3C7",
+        "#FBD34D"
       ],
       "accent": "#38BDF8",
       "skin": "#C98B62",
-      "shirt": "#0EA5E9",
+      "shirt": "#A855F7",
       "pants": "#312E81",
+      "hair": "#7C3AED",
+      "hat": "halo",
+      "prop": "flower",
+      "face": "grin"
+    },
+    "roblox": {
+      "universeId": 10771508240,
+      "players": 2439
+    },
+    "shot": "https://tr.rbxcdn.com/180DAY-62571160c3d2a779cd10d014c6565948/480/270/Image/Png/noFilter"
+  },
+  {
+    "no": "030",
+    "id": "s2-secret-killer-51093",
+    "series": 2,
+    "name": "Secret Killer",
+    "family": "horreur",
+    "rarity": "commune",
+    "hp": 96,
+    "tagline": "La lampe faiblit.",
+    "quote": "Le bruit vient du grenier.",
+    "passive": {
+      "key": "armor",
+      "value": 3,
+      "name": "Sang-froid",
+      "text": "Subit 3 dégâts de moins sur chaque attaque."
+    },
+    "attacks": [
+      {
+        "name": "Couloir sombre",
+        "cost": 1,
+        "power": 12
+      },
+      {
+        "name": "Cri dans le noir",
+        "cost": 3,
+        "power": 26,
+        "rage": 3
+      }
+    ],
+    "art": {
+      "scene": "confetti",
+      "bg": [
+        "#D1FAE5",
+        "#86EFAC"
+      ],
+      "accent": "#38BDF8",
+      "skin": "#F9D5B5",
+      "shirt": "#F43F5E",
+      "pants": "#164E63",
       "hair": "#111827",
-      "hat": "ears",
+      "hat": "straw",
       "prop": "balloon",
       "face": "chill"
     },
     "roblox": {
-      "universeId": 10778915624,
-      "players": 6510
+      "universeId": 5544551093,
+      "players": 2075
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-e0d27bf282999ace2555004d2407d7a1/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-b3aa01d2ce82d1ead363c365e2063cef/480/270/Image/Png/noFilter"
   },
   {
     "no": "031",
@@ -1906,53 +1912,53 @@
   },
   {
     "no": "038",
-    "id": "s2-superpower-ragdoll-physi-78943",
+    "id": "s2-build-a-keyboard-82707",
     "series": 2,
-    "name": "Superpower Ragdoll Physics",
-    "family": "combat",
+    "name": "Build a Keyboard!",
+    "family": "simu",
     "rarity": "commune",
-    "hp": 99,
-    "tagline": "Ta lame ne tremble pas.",
-    "quote": "Le dernier debout rit.",
+    "hp": 103,
+    "tagline": "Le prochain palier est proche.",
+    "quote": "La récolte sera belle.",
     "passive": {
-      "key": "power",
+      "key": "regen",
       "value": 4,
-      "name": "Acharnement",
-      "text": "+4 dégâts sur chaque attaque."
+      "name": "Rendement",
+      "text": "Soigne 4 PV à la fin de ton tour."
     },
     "attacks": [
       {
-        "name": "Tourbillon",
+        "name": "Click rapide",
         "cost": 1,
-        "power": 14
+        "power": 15
       },
       {
-        "name": "Lame croisée",
+        "name": "Pluie de tix",
         "cost": 2,
         "power": 26,
-        "shield": 10
+        "shield": 11
       }
     ],
     "art": {
       "scene": "space",
       "bg": [
-        "#FEF3C7",
-        "#FBD34D"
+        "#EDE9FE",
+        "#C4B5FD"
       ],
       "accent": "#38BDF8",
-      "skin": "#C98B62",
+      "skin": "#F9D5B5",
       "shirt": "#F43F5E",
-      "pants": "#1E293B",
+      "pants": "#164E63",
       "hair": "#111827",
-      "hat": "helmet",
-      "prop": "pet",
-      "face": "grin"
+      "hat": "ears",
+      "prop": "coin",
+      "face": "glow"
     },
     "roblox": {
-      "universeId": 10776778943,
-      "players": 5791
+      "universeId": 10593482707,
+      "players": 2043
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-e1c8fcadd6f9d8b7d65ddbe4c3f3ae0e/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-d315eee12dce7869768dbf115b81030c/480/270/Image/Png/noFilter"
   },
   {
     "no": "039",
@@ -2010,57 +2016,53 @@
   },
   {
     "no": "040",
-    "id": "s2-sniper-arena-05677",
+    "id": "s2-break-in-71886",
     "series": 2,
-    "name": "Sniper Arena",
-    "family": "combat",
+    "name": "Break In",
+    "family": "aventure",
     "rarity": "commune",
-    "hp": 95,
-    "tagline": "Ta lame ne tremble pas.",
-    "quote": "Le dernier debout rit.",
+    "hp": 97,
+    "tagline": "Le parcours ne pardonne pas.",
+    "quote": "Un saut raté et tout s'arrête.",
     "passive": {
-      "key": "power",
-      "value": 5,
-      "name": "Acharnement",
-      "text": "+5 dégâts sur chaque attaque."
+      "key": "armor",
+      "value": 2,
+      "name": "Agilité",
+      "text": "Subit 2 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Assaut",
+        "name": "Ligne d'arrivée",
         "cost": 1,
-        "power": 19,
-        "heal": 7
+        "power": 12
       },
       {
-        "name": "Frappe rapide",
+        "name": "Tyrolienne",
         "cost": 3,
         "power": 28,
-        "burn": [
-          3,
-          2
-        ]
+        "pierce": true
       }
     ],
     "art": {
-      "scene": "garden",
+      "scene": "storm",
       "bg": [
-        "#E0F2FE",
-        "#A5DDFC"
+        "#E0F7FA",
+        "#7DD3FC"
       ],
       "accent": "#38BDF8",
       "skin": "#F9D5B5",
-      "shirt": "#0EA5E9",
-      "pants": "#1E293B",
-      "hair": "#7C3AED",
-      "hat": "beanie",
-      "prop": "bee",
+      "shirt": "#F43F5E",
+      "pants": "#164E63",
+      "hair": "#5B3A2E",
+      "hat": "none",
+      "prop": "pizza",
       "face": "monster"
     },
     "roblox": {
-      "universeId": 9534705677,
-      "players": 5704
+      "universeId": 1318971886,
+      "players": 1938
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-153757956264a4369f567549a4260eae/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-f1bf07ece48a0234176a7ff9b6e7059d/480/270/Image/Png/noFilter"
   },
   {
     "no": "041",
@@ -2471,56 +2473,53 @@
   },
   {
     "no": "049",
-    "id": "s2-raise-an-ant-colony-86114",
+    "id": "s2-underground-war-2-0-23521",
     "series": 2,
-    "name": "Raise an Ant Colony",
-    "family": "simu",
+    "name": "Underground War 2.0",
+    "family": "combat",
     "rarity": "commune",
-    "hp": 100,
-    "tagline": "Les chiffres montent vite.",
-    "quote": "La récolte sera belle.",
+    "hp": 97,
+    "tagline": "Vise juste avant l'autre.",
+    "quote": "Frappe le premier, frappe fort.",
     "passive": {
-      "key": "regen",
-      "value": 5,
-      "name": "Rendement",
-      "text": "Soigne 5 PV à la fin de ton tour."
+      "key": "power",
+      "value": 4,
+      "name": "Acharnement",
+      "text": "+4 dégâts sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Bonus d'xp",
+        "name": "Frappe rapide",
         "cost": 1,
-        "power": 18
+        "power": 14
       },
       {
-        "name": "Pluie de tix",
-        "cost": 2,
-        "power": 21,
-        "burn": [
-          3,
-          2
-        ]
+        "name": "Blocage",
+        "cost": 3,
+        "power": 24,
+        "life": true
       }
     ],
     "art": {
-      "scene": "city",
+      "scene": "runway",
       "bg": [
-        "#E0F7FA",
-        "#7DD3FC"
+        "#E0F2FE",
+        "#A5DDFC"
       ],
       "accent": "#38BDF8",
       "skin": "#F3C29B",
-      "shirt": "#F97316",
+      "shirt": "#A855F7",
       "pants": "#312E81",
-      "hair": "#7C3AED",
-      "hat": "cap",
-      "prop": "pet",
+      "hair": "#111827",
+      "hat": "none",
+      "prop": "bee",
       "face": "chill"
     },
     "roblox": {
-      "universeId": 10771886114,
-      "players": 5214
+      "universeId": 3624423521,
+      "players": 1908
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-27a5d7f37994e27c9f48dbe906003c1f/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-3c12a7f2b5065410145a525cf550c329/480/270/Image/Png/noFilter"
   },
   {
     "no": "050",
@@ -2937,104 +2936,106 @@
   },
   {
     "no": "058",
-    "id": "s2-garden-tower-defense-14594",
+    "id": "s2-insane-elevator-33289",
     "series": 2,
-    "name": "Garden Tower Defense",
-    "family": "simu",
-    "rarity": "commune",
-    "hp": 104,
-    "tagline": "Le prochain palier est proche.",
-    "quote": "Les chiffres ne mentent pas.",
-    "passive": {
-      "key": "regen",
-      "value": 6,
-      "name": "Rendement",
-      "text": "Soigne 6 PV à la fin de ton tour."
-    },
-    "attacks": [
-      {
-        "name": "Mutation",
-        "cost": 1,
-        "power": 18
-      },
-      {
-        "name": "Coffre",
-        "cost": 3,
-        "power": 27,
-        "life": true
-      }
-    ],
-    "art": {
-      "scene": "horror",
-      "bg": [
-        "#FFE4D6",
-        "#FFAE93"
-      ],
-      "accent": "#38BDF8",
-      "skin": "#C98B62",
-      "shirt": "#F43F5E",
-      "pants": "#164E63",
-      "hair": "#7C3AED",
-      "hat": "bunny",
-      "prop": "pizza",
-      "face": "angry"
-    },
-    "roblox": {
-      "universeId": 7703614594,
-      "players": 4987
-    },
-    "shot": "https://tr.rbxcdn.com/180DAY-2c7573acd1501bf4b4160065b0cbd194/480/270/Image/Png/noFilter"
-  },
-  {
-    "no": "059",
-    "id": "s2-lethal-ape-47363",
-    "series": 2,
-    "name": "Lethal Ape",
+    "name": "Insane Elevator!",
     "family": "horreur",
     "rarity": "commune",
-    "hp": 99,
-    "tagline": "Ne fais pas de bruit.",
-    "quote": "Il te suit depuis le début.",
+    "hp": 103,
+    "tagline": "La porte était fermée.",
+    "quote": "Ne ouvre pas cette porte.",
     "passive": {
       "key": "armor",
-      "value": 4,
+      "value": 3,
       "name": "Sang-froid",
-      "text": "Subit 4 dégâts de moins sur chaque attaque."
+      "text": "Subit 3 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Chuchotement",
+        "name": "Sursaut",
         "cost": 1,
-        "power": 17,
-        "shield": 5
+        "power": 15
       },
       {
-        "name": "Cri dans le noir",
-        "cost": 2,
+        "name": "Couloir sombre",
+        "cost": 3,
         "power": 28,
-        "life": true
+        "burn": [
+          5,
+          2
+        ]
       }
     ],
     "art": {
-      "scene": "town",
+      "scene": "space",
       "bg": [
-        "#FFE4D6",
-        "#FFAE93"
+        "#D1FAE5",
+        "#86EFAC"
       ],
       "accent": "#38BDF8",
       "skin": "#8D5524",
-      "shirt": "#0EA5E9",
-      "pants": "#164E63",
-      "hair": "#7C3AED",
-      "hat": "none",
-      "prop": "bee",
+      "shirt": "#A855F7",
+      "pants": "#312E81",
+      "hair": "#B45309",
+      "hat": "bunny",
+      "prop": "orb",
+      "face": "happy"
+    },
+    "roblox": {
+      "universeId": 1358133289,
+      "players": 1890
+    },
+    "shot": "https://tr.rbxcdn.com/180DAY-191e4af79865c1da84add14b42682d8b/480/270/Image/Png/noFilter"
+  },
+  {
+    "no": "059",
+    "id": "s2-pet-story-47177",
+    "series": 2,
+    "name": "Pet Story",
+    "family": "simu",
+    "rarity": "commune",
+    "hp": 102,
+    "tagline": "Le compteur ne s'arrête jamais.",
+    "quote": "Un de plus et j'arrête.",
+    "passive": {
+      "key": "regen",
+      "value": 4,
+      "name": "Rendement",
+      "text": "Soigne 4 PV à la fin de ton tour."
+    },
+    "attacks": [
+      {
+        "name": "Achat en gros",
+        "cost": 1,
+        "power": 15
+      },
+      {
+        "name": "Récolte dorée",
+        "cost": 3,
+        "power": 23,
+        "life": true
+      }
+    ],
+    "art": {
+      "scene": "confetti",
+      "bg": [
+        "#E0F2FE",
+        "#A5DDFC"
+      ],
+      "accent": "#38BDF8",
+      "skin": "#8D5524",
+      "shirt": "#F97316",
+      "pants": "#312E81",
+      "hair": "#B45309",
+      "hat": "antennae",
+      "prop": "coin",
       "face": "monster"
     },
     "roblox": {
-      "universeId": 10422547363,
-      "players": 4867
+      "universeId": 2727447177,
+      "players": 1872
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-0dcfd7dd18fd90a0da86808097f2a49e/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-afe60ef4b32a7bc60d10eadf1e84fcda/480/270/Image/Png/noFilter"
   },
   {
     "no": "060",
@@ -3240,53 +3241,53 @@
   },
   {
     "no": "064",
-    "id": "s2-pixel-blade-49307",
+    "id": "s2-fnaf-eternal-nights-93514",
     "series": 2,
-    "name": "Pixel Blade",
-    "family": "aventure",
+    "name": "FNAF: Eternal Nights",
+    "family": "horreur",
     "rarity": "commune",
-    "hp": 105,
-    "tagline": "Un saut de plus et tu y es.",
-    "quote": "Personne ne t'attend en haut.",
+    "hp": 99,
+    "tagline": "La lampe faiblit.",
+    "quote": "La lampe ne suffit pas.",
     "passive": {
       "key": "armor",
       "value": 4,
-      "name": "Agilité",
+      "name": "Sang-froid",
       "text": "Subit 4 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Double saut",
+        "name": "Cache-cache",
         "cost": 1,
-        "power": 14
+        "power": 16
       },
       {
-        "name": "Ascension",
-        "cost": 3,
-        "power": 22,
-        "life": true
+        "name": "Cri dans le noir",
+        "cost": 2,
+        "power": 25,
+        "shield": 12
       }
     ],
     "art": {
-      "scene": "confetti",
+      "scene": "lab",
       "bg": [
-        "#E0F2FE",
-        "#A5DDFC"
+        "#FFE4D6",
+        "#FFAE93"
       ],
       "accent": "#38BDF8",
       "skin": "#C98B62",
-      "shirt": "#A855F7",
-      "pants": "#312E81",
+      "shirt": "#0EA5E9",
+      "pants": "#1E293B",
       "hair": "#7C3AED",
-      "hat": "ears",
-      "prop": "coin",
+      "hat": "bunny",
+      "prop": "orb",
       "face": "glow"
     },
     "roblox": {
-      "universeId": 6161049307,
-      "players": 4724
+      "universeId": 4053293514,
+      "players": 1841
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-20db188019904d0ba66acd4dce35c45c/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-631fe41fab0007e80c7deba26ea72781/480/270/Image/Png/noFilter"
   },
   {
     "no": "065",
@@ -3544,54 +3545,54 @@
   },
   {
     "no": "070",
-    "id": "s2-rush-00315",
+    "id": "s2-sail-me-63811",
     "series": 2,
-    "name": "RUSH",
-    "family": "combat",
+    "name": "Sail Me!",
+    "family": "aventure",
     "rarity": "commune",
-    "hp": 106,
-    "tagline": "Pas de pitié dans l'arène.",
-    "quote": "Un round, une légende.",
+    "hp": 100,
+    "tagline": "Un saut de plus et tu y es.",
+    "quote": "Personne ne t'attend en haut.",
     "passive": {
-      "key": "power",
-      "value": 5,
-      "name": "Acharnement",
-      "text": "+5 dégâts sur chaque attaque."
+      "key": "armor",
+      "value": 3,
+      "name": "Agilité",
+      "text": "Subit 3 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Charge",
+        "name": "Ligne d'arrivée",
         "cost": 1,
         "power": 12,
-        "shield": 9
+        "shield": 5
       },
       {
-        "name": "Lame croisée",
-        "cost": 2,
+        "name": "Saut périlleux",
+        "cost": 3,
         "power": 23,
-        "pierce": true
+        "life": true
       }
     ],
     "art": {
-      "scene": "temple",
+      "scene": "city",
       "bg": [
-        "#EDE9FE",
-        "#C4B5FD"
+        "#E0F7FA",
+        "#7DD3FC"
       ],
       "accent": "#38BDF8",
       "skin": "#C98B62",
-      "shirt": "#F43F5E",
+      "shirt": "#0EA5E9",
       "pants": "#1E293B",
       "hair": "#5B3A2E",
-      "hat": "none",
-      "prop": "orb",
-      "face": "chill"
+      "hat": "straw",
+      "prop": "flower",
+      "face": "monster"
     },
     "roblox": {
-      "universeId": 9938400315,
-      "players": 4559
+      "universeId": 10335163811,
+      "players": 1829
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-9d50f51ee2efa16ad793a5e9b7d70830/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-a078dd645a89b8942a1067944086e943/480/270/Image/Png/noFilter"
   },
   {
     "no": "071",
@@ -3901,53 +3902,57 @@
   },
   {
     "no": "077",
-    "id": "s2-toilet-masters-tower-def-77027",
+    "id": "s2-threshold-20648",
     "series": 2,
-    "name": "Toilet Masters Tower Defense",
-    "family": "simu",
+    "name": "THRESHOLD",
+    "family": "horreur",
     "rarity": "commune",
-    "hp": 96,
-    "tagline": "Le prochain palier est proche.",
-    "quote": "Les chiffres ne mentent pas.",
+    "hp": 102,
+    "tagline": "Quelqu'un t'attend au sous-sol.",
+    "quote": "Ne ouvre pas cette porte.",
     "passive": {
-      "key": "regen",
-      "value": 6,
-      "name": "Rendement",
-      "text": "Soigne 6 PV à la fin de ton tour."
+      "key": "armor",
+      "value": 2,
+      "name": "Sang-froid",
+      "text": "Subit 2 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Coffre",
+        "name": "Sursaut",
         "cost": 1,
-        "power": 17
+        "power": 12,
+        "shield": 5
       },
       {
-        "name": "Bonus d'xp",
-        "cost": 2,
-        "power": 29,
-        "life": true
+        "name": "Ombre",
+        "cost": 3,
+        "power": 28,
+        "burn": [
+          4,
+          2
+        ]
       }
     ],
     "art": {
       "scene": "space",
       "bg": [
-        "#E0F2FE",
-        "#A5DDFC"
+        "#D1FAE5",
+        "#86EFAC"
       ],
       "accent": "#38BDF8",
-      "skin": "#F9D5B5",
+      "skin": "#C98B62",
       "shirt": "#A855F7",
-      "pants": "#164E63",
-      "hair": "#5B3A2E",
-      "hat": "crown",
-      "prop": "pet",
+      "pants": "#1E293B",
+      "hair": "#7C3AED",
+      "hat": "hood",
+      "prop": "coin",
       "face": "happy"
     },
     "roblox": {
-      "universeId": 10771877027,
-      "players": 4303
+      "universeId": 10665420648,
+      "players": 1799
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-47fab5ae5e164d93ecffeb0102c1959d/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-a7eeb04484cabd7f153a6c6acefbc098/480/270/Image/Png/noFilter"
   },
   {
     "no": "078",
@@ -4206,54 +4211,57 @@
   },
   {
     "no": "083",
-    "id": "s2-build-your-anime-team-00555",
+    "id": "s2-makeup-all-stars-24921",
     "series": 2,
-    "name": "Build Your Anime Team",
+    "name": "MAKEUP ALL STARS",
     "family": "creatif",
     "rarity": "commune",
-    "hp": 102,
-    "tagline": "Invente ta propre histoire.",
-    "quote": "Une ville ne se construit pas seule.",
+    "hp": 105,
+    "tagline": "Ta maison, ton style.",
+    "quote": "Un bloc de plus ne fait pas de mal.",
     "passive": {
       "key": "shieldStart",
-      "value": 10,
+      "value": 12,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 10 de bouclier."
+      "text": "Commence le combat avec 12 de bouclier."
     },
     "attacks": [
       {
-        "name": "Coup de peinture",
+        "name": "Mobilier",
         "cost": 1,
-        "power": 17,
-        "heal": 6
+        "power": 16,
+        "heal": 4
       },
       {
-        "name": "Vitrine",
+        "name": "Clôture",
         "cost": 3,
-        "power": 22,
-        "pierce": true
+        "power": 25,
+        "burn": [
+          4,
+          2
+        ]
       }
     ],
     "art": {
       "scene": "pool",
       "bg": [
-        "#D1FAE5",
-        "#86EFAC"
+        "#FEF3C7",
+        "#FBD34D"
       ],
       "accent": "#38BDF8",
-      "skin": "#C98B62",
-      "shirt": "#F97316",
-      "pants": "#1E293B",
-      "hair": "#111827",
-      "hat": "hood",
-      "prop": "orb",
+      "skin": "#F3C29B",
+      "shirt": "#0EA5E9",
+      "pants": "#312E81",
+      "hair": "#7C3AED",
+      "hat": "none",
+      "prop": "bee",
       "face": "angry"
     },
     "roblox": {
-      "universeId": 10775800555,
-      "players": 4094
+      "universeId": 10769324921,
+      "players": 1783
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-3285be977d72bc7ec3ae8e8a97c9cec3/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-5f1ea0ba422c4849bfe8c507a7b303ce/480/270/Image/Png/noFilter"
   },
   {
     "no": "084",
@@ -5383,53 +5391,53 @@
   },
   {
     "no": "106",
-    "id": "s2-animal-simulator-80558",
+    "id": "s2-voxel-element-arena-15554",
     "series": 2,
-    "name": "Animal Simulator",
-    "family": "simu",
+    "name": "Voxel Element Arena",
+    "family": "combat",
     "rarity": "rare",
-    "hp": 110,
-    "tagline": "Le compteur ne s'arrête jamais.",
-    "quote": "Les chiffres ne mentent pas.",
+    "hp": 102,
+    "tagline": "La pression monte vite ici.",
+    "quote": "Chaque duel laisse une marque.",
     "passive": {
-      "key": "regen",
+      "key": "power",
       "value": 5,
-      "name": "Rendement",
-      "text": "Soigne 5 PV à la fin de ton tour."
+      "name": "Acharnement",
+      "text": "+5 dégâts sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Click rapide",
+        "name": "Tourbillon",
         "cost": 1,
         "power": 14
       },
       {
-        "name": "Récolte dorée",
+        "name": "Charge",
         "cost": 2,
-        "power": 31,
-        "pierce": true
+        "power": 26,
+        "life": true
       }
     ],
     "art": {
-      "scene": "storm",
+      "scene": "portal",
       "bg": [
-        "#FEF3C7",
-        "#FBD34D"
+        "#FFE4D6",
+        "#FFAE93"
       ],
       "accent": "#38BDF8",
-      "skin": "#F3C29B",
-      "shirt": "#0EA5E9",
-      "pants": "#312E81",
+      "skin": "#8D5524",
+      "shirt": "#A855F7",
+      "pants": "#1E293B",
       "hair": "#111827",
-      "hat": "halo",
-      "prop": "pet",
-      "face": "glow"
+      "hat": "bunny",
+      "prop": "pizza",
+      "face": "happy"
     },
     "roblox": {
-      "universeId": 2023680558,
-      "players": 3531
+      "universeId": 10776415554,
+      "players": 1782
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-b443af489ef7c6b529051885a726e43b/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-b106367fb6097f25e320be92672df9c1/480/270/Image/Png/noFilter"
   },
   {
     "no": "107",
@@ -5588,54 +5596,57 @@
   },
   {
     "no": "110",
-    "id": "s2-killstreak-ffa-46554",
+    "id": "s2-destruction-engine-testi-79884",
     "series": 2,
-    "name": "Killstreak FFA",
-    "family": "combat",
+    "name": "Destruction Engine Testing",
+    "family": "survie",
     "rarity": "rare",
-    "hp": 111,
-    "tagline": "Chaque coup compte.",
-    "quote": "Un round, une légende.",
+    "hp": 102,
+    "tagline": "Le refuge est loin.",
+    "quote": "Le dernier round est le plus long.",
     "passive": {
-      "key": "power",
-      "value": 3,
-      "name": "Acharnement",
-      "text": "+3 dégâts sur chaque attaque."
+      "key": "shieldStart",
+      "value": 11,
+      "name": "Abri",
+      "text": "Commence le combat avec 11 de bouclier."
     },
     "attacks": [
       {
-        "name": "Tourbillon",
+        "name": "Barricade",
         "cost": 1,
-        "power": 20,
-        "heal": 5
+        "power": 19,
+        "shield": 7
       },
       {
-        "name": "Contre-attaque",
+        "name": "Signal de détresse",
         "cost": 3,
-        "power": 28,
-        "pierce": true
+        "power": 26,
+        "burn": [
+          3,
+          2
+        ]
       }
     ],
     "art": {
-      "scene": "storm",
+      "scene": "runway",
       "bg": [
-        "#FCE7F3",
-        "#F9A8D4"
+        "#1E1B4B",
+        "#4F46E5"
       ],
       "accent": "#38BDF8",
       "skin": "#F3C29B",
-      "shirt": "#10B981",
+      "shirt": "#A855F7",
       "pants": "#1E293B",
-      "hair": "#B45309",
-      "hat": "straw",
-      "prop": "bee",
-      "face": "chill"
+      "hair": "#7C3AED",
+      "hat": "helmet",
+      "prop": "coin",
+      "face": "grin"
     },
     "roblox": {
-      "universeId": 10777546554,
-      "players": 3496
+      "universeId": 10418879884,
+      "players": 1778
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-7cb84d6bc42010e32e16a2e91136eb98/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-b9128b4bc039f4f33dddea911e556d30/480/270/Image/Png/noFilter"
   },
   {
     "no": "111",
@@ -6153,54 +6164,53 @@
   },
   {
     "no": "121",
-    "id": "s2-elemental-magic-arena-76643",
+    "id": "s2-camper-van-56685",
     "series": 2,
-    "name": "Elemental Magic Arena",
-    "family": "combat",
+    "name": "Camper Van",
+    "family": "aventure",
     "rarity": "rare",
-    "hp": 111,
-    "tagline": "Le dernier debout gagne.",
-    "quote": "Frappe le premier, frappe fort.",
+    "hp": 101,
+    "tagline": "Chaque plateforme est un piège.",
+    "quote": "Le chemin se mérite.",
     "passive": {
-      "key": "power",
-      "value": 5,
-      "name": "Acharnement",
-      "text": "+5 dégâts sur chaque attaque."
+      "key": "armor",
+      "value": 4,
+      "name": "Agilité",
+      "text": "Subit 4 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Charge",
+        "name": "Rebond",
         "cost": 1,
-        "power": 16,
-        "shield": 8
+        "power": 14
       },
       {
-        "name": "Coup critique",
-        "cost": 2,
-        "power": 32,
-        "pierce": true
+        "name": "Double saut",
+        "cost": 3,
+        "power": 33,
+        "shield": 13
       }
     ],
     "art": {
-      "scene": "confetti",
+      "scene": "pool",
       "bg": [
-        "#FCE7F3",
-        "#F9A8D4"
+        "#1E1B4B",
+        "#4F46E5"
       ],
       "accent": "#38BDF8",
-      "skin": "#F3C29B",
-      "shirt": "#10B981",
-      "pants": "#312E81",
-      "hair": "#5B3A2E",
-      "hat": "cap",
-      "prop": "balloon",
-      "face": "chill"
+      "skin": "#8D5524",
+      "shirt": "#A855F7",
+      "pants": "#1E293B",
+      "hair": "#B45309",
+      "hat": "antennae",
+      "prop": "coin",
+      "face": "angry"
     },
     "roblox": {
-      "universeId": 2822776643,
-      "players": 3266
+      "universeId": 1794056685,
+      "players": 1726
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-37169e85b55e22942101d0945db19dd6/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-469e69eb8568cbf6eeee4bf9f16274f2/480/270/Image/Png/noFilter"
   },
   {
     "no": "122",
@@ -6258,14 +6268,14 @@
   },
   {
     "no": "123",
-    "id": "s2-untitled-rpg-76289",
+    "id": "s2-gear-slap-tower-71374",
     "series": 2,
-    "name": "UNTITLED RPG",
+    "name": "Gear Slap Tower",
     "family": "aventure",
     "rarity": "rare",
-    "hp": 102,
-    "tagline": "Le parcours ne pardonne pas.",
-    "quote": "Personne ne t'attend en haut.",
+    "hp": 103,
+    "tagline": "Un pas de travers et tout s'arrête.",
+    "quote": "La sortie est encore loin.",
     "passive": {
       "key": "armor",
       "value": 4,
@@ -6274,40 +6284,38 @@
     },
     "attacks": [
       {
-        "name": "Saut périlleux",
+        "name": "Chute contrôlée",
         "cost": 1,
-        "power": 19
+        "power": 15,
+        "heal": 5
       },
       {
-        "name": "Chute contrôlée",
-        "cost": 3,
-        "power": 29,
-        "burn": [
-          3,
-          2
-        ]
+        "name": "Plateforme piégée",
+        "cost": 2,
+        "power": 24,
+        "shield": 8
       }
     ],
     "art": {
-      "scene": "pool",
+      "scene": "garden",
       "bg": [
-        "#D1FAE5",
-        "#86EFAC"
+        "#FCE7F3",
+        "#F9A8D4"
       ],
       "accent": "#38BDF8",
-      "skin": "#C98B62",
-      "shirt": "#A855F7",
+      "skin": "#8D5524",
+      "shirt": "#10B981",
       "pants": "#312E81",
-      "hair": "#111827",
-      "hat": "straw",
-      "prop": "pizza",
-      "face": "glow"
+      "hair": "#7C3AED",
+      "hat": "crown",
+      "prop": "key",
+      "face": "grin"
     },
     "roblox": {
-      "universeId": 8570876289,
-      "players": 3240
+      "universeId": 8365871374,
+      "players": 1707
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-eb0e998309e6b7295171106e06d3cc8c/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-65d12f296e0e9995974ee753cb9380a8/480/270/Image/Png/noFilter"
   },
   {
     "no": "124",
@@ -6771,13 +6779,63 @@
   },
   {
     "no": "133",
-    "id": "s2-fight-in-a-school-66680",
+    "id": "s2-scp-roleplay-64997",
     "series": 2,
-    "name": "fight in a school",
+    "name": "SCP: Roleplay",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 101,
-    "tagline": "Le quartier est à toi.",
+    "hp": 108,
+    "tagline": "Ici, tout se construit.",
+    "quote": "Une ville ne se construit pas seule.",
+    "passive": {
+      "key": "shieldStart",
+      "value": 11,
+      "name": "Bâtisseur",
+      "text": "Commence le combat avec 11 de bouclier."
+    },
+    "attacks": [
+      {
+        "name": "Plan de la ville",
+        "cost": 1,
+        "power": 18
+      },
+      {
+        "name": "Décoration",
+        "cost": 2,
+        "power": 30,
+        "shield": 9
+      }
+    ],
+    "art": {
+      "scene": "city",
+      "bg": [
+        "#1E1B4B",
+        "#4F46E5"
+      ],
+      "accent": "#38BDF8",
+      "skin": "#F3C29B",
+      "shirt": "#F97316",
+      "pants": "#312E81",
+      "hair": "#5B3A2E",
+      "hat": "none",
+      "prop": "key",
+      "face": "scared"
+    },
+    "roblox": {
+      "universeId": 1742264997,
+      "players": 1673
+    },
+    "shot": "https://tr.rbxcdn.com/180DAY-925a631e433365bf68f3e10196773bac/480/270/Image/Png/noFilter"
+  },
+  {
+    "no": "134",
+    "id": "s2-seaside-rp-city-rp-66812",
+    "series": 2,
+    "name": "Seaside RP City RP",
+    "family": "creatif",
+    "rarity": "rare",
+    "hp": 100,
+    "tagline": "Chaque détail a son charme.",
     "quote": "Ma base, ma loi.",
     "passive": {
       "key": "shieldStart",
@@ -6787,88 +6845,38 @@
     },
     "attacks": [
       {
-        "name": "Construction",
+        "name": "Vitrine",
         "cost": 1,
-        "power": 19,
-        "shield": 9
+        "power": 18,
+        "heal": 6
       },
       {
-        "name": "Plan de la ville",
+        "name": "Mobilier",
         "cost": 2,
-        "power": 28,
-        "pierce": true
-      }
-    ],
-    "art": {
-      "scene": "horror",
-      "bg": [
-        "#FCE7F3",
-        "#F9A8D4"
-      ],
-      "accent": "#38BDF8",
-      "skin": "#F3C29B",
-      "shirt": "#F43F5E",
-      "pants": "#312E81",
-      "hair": "#7C3AED",
-      "hat": "none",
-      "prop": "bee",
-      "face": "glow"
-    },
-    "roblox": {
-      "universeId": 6061766680,
-      "players": 2948
-    },
-    "shot": "https://tr.rbxcdn.com/180DAY-7673b5e1c0a3a7b07c67aa457adf05ea/480/270/Image/Png/noFilter"
-  },
-  {
-    "no": "134",
-    "id": "s2-speed-clicker-91584",
-    "series": 2,
-    "name": "Speed Clicker",
-    "family": "simu",
-    "rarity": "rare",
-    "hp": 102,
-    "tagline": "Une récolte, un empire.",
-    "quote": "La récolte sera belle.",
-    "passive": {
-      "key": "regen",
-      "value": 5,
-      "name": "Rendement",
-      "text": "Soigne 5 PV à la fin de ton tour."
-    },
-    "attacks": [
-      {
-        "name": "Récolte dorée",
-        "cost": 1,
-        "power": 15
-      },
-      {
-        "name": "Click rapide",
-        "cost": 2,
-        "power": 26,
+        "power": 24,
         "rage": 3
       }
     ],
     "art": {
-      "scene": "portal",
+      "scene": "city",
       "bg": [
-        "#EDE9FE",
-        "#C4B5FD"
+        "#E0F7FA",
+        "#7DD3FC"
       ],
       "accent": "#38BDF8",
-      "skin": "#F9D5B5",
-      "shirt": "#F43F5E",
+      "skin": "#8D5524",
+      "shirt": "#0EA5E9",
       "pants": "#164E63",
-      "hair": "#111827",
-      "hat": "chef",
-      "prop": "sword",
-      "face": "chill"
+      "hair": "#5B3A2E",
+      "hat": "crown",
+      "prop": "key",
+      "face": "grin"
     },
     "roblox": {
-      "universeId": 7005891584,
-      "players": 2778
+      "universeId": 4197966812,
+      "players": 1657
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-cdd634774a06c0f92c135b9f5ccaa69a/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-8a46abd501304fd6a24e7851ad8e3761/480/270/Image/Png/noFilter"
   },
   {
     "no": "135",
@@ -8463,106 +8471,104 @@
   },
   {
     "no": "166",
-    "id": "s2-the-mimic-68059",
+    "id": "s2-ground-war-26485",
     "series": 2,
-    "name": "The Mimic",
-    "family": "horreur",
+    "name": "Ground War",
+    "family": "combat",
     "rarity": "rare",
-    "hp": 111,
-    "tagline": "Ne fais pas de bruit.",
-    "quote": "Le silence n'est pas bon signe.",
+    "hp": 100,
+    "tagline": "Le dernier debout gagne.",
+    "quote": "Un round, une légende.",
     "passive": {
-      "key": "armor",
-      "value": 4,
-      "name": "Sang-froid",
-      "text": "Subit 4 dégâts de moins sur chaque attaque."
+      "key": "power",
+      "value": 3,
+      "name": "Acharnement",
+      "text": "+3 dégâts sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Sursaut",
+        "name": "Frappe rapide",
         "cost": 1,
-        "power": 13
+        "power": 14
       },
       {
-        "name": "Cache-cache",
+        "name": "Contre-attaque",
         "cost": 2,
-        "power": 24,
-        "burn": [
-          3,
-          2
-        ]
-      }
-    ],
-    "art": {
-      "scene": "horror",
-      "bg": [
-        "#EDE9FE",
-        "#C4B5FD"
-      ],
-      "accent": "#38BDF8",
-      "skin": "#C98B62",
-      "shirt": "#F97316",
-      "pants": "#312E81",
-      "hair": "#111827",
-      "hat": "none",
-      "prop": "bee",
-      "face": "chill"
-    },
-    "roblox": {
-      "universeId": 2294168059,
-      "players": 2411
-    },
-    "shot": "https://tr.rbxcdn.com/180DAY-7b8bddd7ad68ea5c58f7b1e62d79d323/480/270/Image/Png/noFilter"
-  },
-  {
-    "no": "167",
-    "id": "s2-apocalypse-rising-2-76974",
-    "series": 2,
-    "name": "Apocalypse Rising 2",
-    "family": "survie",
-    "rarity": "rare",
-    "hp": 109,
-    "tagline": "Le refuge est loin.",
-    "quote": "Le dernier round est le plus long.",
-    "passive": {
-      "key": "shieldStart",
-      "value": 10,
-      "name": "Abri",
-      "text": "Commence le combat avec 10 de bouclier."
-    },
-    "attacks": [
-      {
-        "name": "Planque",
-        "cost": 1,
-        "power": 18
-      },
-      {
-        "name": "Campement",
-        "cost": 2,
-        "power": 24,
+        "power": 27,
         "pierce": true
       }
     ],
     "art": {
-      "scene": "horror",
+      "scene": "garden",
       "bg": [
-        "#EDE9FE",
-        "#C4B5FD"
+        "#FCE7F3",
+        "#F9A8D4"
       ],
       "accent": "#38BDF8",
       "skin": "#F9D5B5",
-      "shirt": "#0EA5E9",
+      "shirt": "#F97316",
       "pants": "#312E81",
-      "hair": "#7C3AED",
-      "hat": "beanie",
-      "prop": "coin",
-      "face": "angry"
+      "hair": "#111827",
+      "hat": "halo",
+      "prop": "sword",
+      "face": "chill"
     },
     "roblox": {
-      "universeId": 358276974,
-      "players": 2386
+      "universeId": 6583326485,
+      "players": 1626
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-ab934cc3ce160ba182d6f1a5129734d5/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-af344493791d8f5f2566fd3736d8f82a/480/270/Image/Png/noFilter"
+  },
+  {
+    "no": "167",
+    "id": "s2-military-army-tycoon-16738",
+    "series": 2,
+    "name": "Military Army Tycoon",
+    "family": "simu",
+    "rarity": "rare",
+    "hp": 109,
+    "tagline": "Le prochain palier est proche.",
+    "quote": "La récolte sera belle.",
+    "passive": {
+      "key": "regen",
+      "value": 6,
+      "name": "Rendement",
+      "text": "Soigne 6 PV à la fin de ton tour."
+    },
+    "attacks": [
+      {
+        "name": "Automatisation",
+        "cost": 1,
+        "power": 18,
+        "heal": 6
+      },
+      {
+        "name": "Récolte dorée",
+        "cost": 2,
+        "power": 33,
+        "life": true
+      }
+    ],
+    "art": {
+      "scene": "portal",
+      "bg": [
+        "#E0F7FA",
+        "#7DD3FC"
+      ],
+      "accent": "#38BDF8",
+      "skin": "#C98B62",
+      "shirt": "#A855F7",
+      "pants": "#1E293B",
+      "hair": "#5B3A2E",
+      "hat": "beanie",
+      "prop": "key",
+      "face": "grin"
+    },
+    "roblox": {
+      "universeId": 10698216738,
+      "players": 1624
+    },
+    "shot": "https://tr.rbxcdn.com/180DAY-835a81a7ce7cce0c9e289c668d28fd83/480/270/Image/Png/noFilter"
   },
   {
     "no": "168",
@@ -9020,53 +9026,56 @@
   },
   {
     "no": "177",
-    "id": "s2-build-to-fight-zombies-99716",
+    "id": "s2-swat-elite-force-56110",
     "series": 2,
-    "name": "Build to Fight Zombies",
-    "family": "creatif",
+    "name": "SWAT: Elite Force",
+    "family": "combat",
     "rarity": "epique",
     "hp": 112,
-    "tagline": "Construis, décore, recommence.",
-    "quote": "Ma base, ma loi.",
+    "tagline": "Pas de pitié dans l'arène.",
+    "quote": "Un round, une légende.",
     "passive": {
-      "key": "shieldStart",
-      "value": 13,
-      "name": "Bâtisseur",
-      "text": "Commence le combat avec 13 de bouclier."
+      "key": "power",
+      "value": 5,
+      "name": "Acharnement",
+      "text": "+5 dégâts sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Construction",
+        "name": "Frappe rapide",
         "cost": 1,
         "power": 21
       },
       {
-        "name": "Vitrine",
-        "cost": 3,
-        "power": 30,
-        "pierce": true
+        "name": "Estoc",
+        "cost": 2,
+        "power": 38,
+        "burn": [
+          5,
+          2
+        ]
       }
     ],
     "art": {
-      "scene": "sea",
+      "scene": "portal",
       "bg": [
-        "#FCE7F3",
-        "#F9A8D4"
+        "#EDE9FE",
+        "#C4B5FD"
       ],
       "accent": "#38BDF8",
-      "skin": "#F9D5B5",
-      "shirt": "#10B981",
+      "skin": "#8D5524",
+      "shirt": "#F43F5E",
       "pants": "#312E81",
-      "hair": "#5B3A2E",
-      "hat": "helmet",
-      "prop": "sword",
-      "face": "scared"
+      "hair": "#7C3AED",
+      "hat": "crown",
+      "prop": "pet",
+      "face": "chill"
     },
     "roblox": {
-      "universeId": 10768999716,
-      "players": 2305
+      "universeId": 10769256110,
+      "players": 1623
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-070392559967c05550e2b45a26fcb236/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-a8b9bb9c479d83dc1e8d60fb754b69bb/480/270/Image/Png/noFilter"
   },
   {
     "no": "178",
@@ -9171,53 +9180,53 @@
   },
   {
     "no": "180",
-    "id": "s2-anime-ragdoll-fighters-67456",
+    "id": "s2-chakra-battlegrounds-36252",
     "series": 2,
-    "name": "anime ragdoll fighters",
+    "name": "Chakra Battlegrounds",
     "family": "combat",
     "rarity": "epique",
-    "hp": 105,
+    "hp": 112,
     "tagline": "Pas de pitié dans l'arène.",
-    "quote": "Un round, une légende.",
+    "quote": "Chaque duel laisse une marque.",
     "passive": {
       "key": "power",
-      "value": 6,
+      "value": 4,
       "name": "Acharnement",
-      "text": "+6 dégâts sur chaque attaque."
+      "text": "+4 dégâts sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Coup critique",
+        "name": "Tourbillon",
         "cost": 1,
-        "power": 17
+        "power": 18
       },
       {
-        "name": "Lame croisée",
-        "cost": 2,
-        "power": 32,
+        "name": "Assaut",
+        "cost": 3,
+        "power": 34,
         "pierce": true
       }
     ],
     "art": {
-      "scene": "pizza",
+      "scene": "lab",
       "bg": [
-        "#FFE4D6",
-        "#FFAE93"
+        "#EDE9FE",
+        "#C4B5FD"
       ],
       "accent": "#38BDF8",
-      "skin": "#C98B62",
-      "shirt": "#10B981",
-      "pants": "#1E293B",
-      "hair": "#111827",
-      "hat": "party",
-      "prop": "none",
-      "face": "angry"
+      "skin": "#F3C29B",
+      "shirt": "#0EA5E9",
+      "pants": "#312E81",
+      "hair": "#7C3AED",
+      "hat": "beanie",
+      "prop": "rod",
+      "face": "happy"
     },
     "roblox": {
-      "universeId": 10777067456,
-      "players": 2294
+      "universeId": 10769136252,
+      "players": 1615
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-186e297f93fb6c25b7f8291bb0fd07ac/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-9aa6107ae6e45381566ee10291d77323/480/270/Image/Png/noFilter"
   },
   {
     "no": "181",
@@ -10083,36 +10092,36 @@
   },
   {
     "no": "198",
-    "id": "s2-build-and-sell-houses-62432",
+    "id": "s2-flag-wars-89089",
     "series": 2,
-    "name": "Build and Sell Houses!",
-    "family": "creatif",
+    "name": "Flag Wars",
+    "family": "combat",
     "rarity": "epique",
-    "hp": 108,
-    "tagline": "Le quartier est à toi.",
-    "quote": "Un bloc de plus ne fait pas de mal.",
+    "hp": 115,
+    "tagline": "Pas de pitié dans l'arène.",
+    "quote": "La victoire ne se partage pas.",
     "passive": {
-      "key": "shieldStart",
-      "value": 13,
-      "name": "Bâtisseur",
-      "text": "Commence le combat avec 13 de bouclier."
+      "key": "power",
+      "value": 5,
+      "name": "Acharnement",
+      "text": "+5 dégâts sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Mobilier",
+        "name": "Combo",
         "cost": 1,
-        "power": 17,
+        "power": 23,
         "heal": 4
       },
       {
-        "name": "Décoration",
+        "name": "Charge",
         "cost": 3,
-        "power": 34,
-        "pierce": true
+        "power": 33,
+        "life": true
       }
     ],
     "art": {
-      "scene": "sea",
+      "scene": "pool",
       "bg": [
         "#D1FAE5",
         "#86EFAC"
@@ -10120,17 +10129,17 @@
       "accent": "#38BDF8",
       "skin": "#8D5524",
       "shirt": "#0EA5E9",
-      "pants": "#312E81",
+      "pants": "#1E293B",
       "hair": "#5B3A2E",
-      "hat": "party",
-      "prop": "rod",
-      "face": "angry"
+      "hat": "hood",
+      "prop": "pet",
+      "face": "scared"
     },
     "roblox": {
-      "universeId": 10771362432,
-      "players": 2128
+      "universeId": 1160789089,
+      "players": 1613
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-659b9eafe9a929245adacfbb151e5111/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-172cd0bd9085399c3e90ade832989ab5/480/270/Image/Png/noFilter"
   },
   {
     "no": "199",
@@ -10445,57 +10454,54 @@
   },
   {
     "no": "205",
-    "id": "s2-don-t-miss-your-flight-69378",
+    "id": "s2-monstrous-battlegrounds-63366",
     "series": 2,
-    "name": "Don’t Miss Your Flight!",
-    "family": "simu",
+    "name": "Monstrous Battlegrounds",
+    "family": "combat",
     "rarity": "epique",
-    "hp": 106,
-    "tagline": "Le compteur ne s'arrête jamais.",
-    "quote": "La récolte sera belle.",
+    "hp": 110,
+    "tagline": "Un seul tour peut tout changer.",
+    "quote": "Frappe le premier, frappe fort.",
     "passive": {
-      "key": "regen",
-      "value": 7,
-      "name": "Rendement",
-      "text": "Soigne 7 PV à la fin de ton tour."
+      "key": "power",
+      "value": 4,
+      "name": "Acharnement",
+      "text": "+4 dégâts sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Coffre",
+        "name": "Tourbillon",
         "cost": 1,
-        "power": 23,
-        "shield": 7
+        "power": 18,
+        "heal": 7
       },
       {
-        "name": "Récolte dorée",
+        "name": "Contre-attaque",
         "cost": 2,
         "power": 33,
-        "burn": [
-          5,
-          2
-        ]
+        "rage": 3
       }
     ],
     "art": {
-      "scene": "garden",
+      "scene": "neon",
       "bg": [
-        "#FFE4D6",
-        "#FFAE93"
+        "#D1FAE5",
+        "#86EFAC"
       ],
       "accent": "#38BDF8",
       "skin": "#8D5524",
-      "shirt": "#A855F7",
-      "pants": "#312E81",
-      "hair": "#7C3AED",
-      "hat": "hood",
-      "prop": "pet",
-      "face": "scared"
+      "shirt": "#0EA5E9",
+      "pants": "#1E293B",
+      "hair": "#B45309",
+      "hat": "ears",
+      "prop": "bee",
+      "face": "happy"
     },
     "roblox": {
-      "universeId": 10769869378,
-      "players": 2075
+      "universeId": 10044863366,
+      "players": 1610
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-2d41588edbfd16cdb7b9a117c55a2cfe/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-068c0f5f75521d9acf5d70a741007ccd/480/270/Image/Png/noFilter"
   },
   {
     "no": "206",
@@ -10964,108 +10970,103 @@
   },
   {
     "no": "215",
-    "id": "s2-steal-a-wild-horse-32216",
+    "id": "s2-verity-keyboard-escape-49239",
     "series": 2,
-    "name": "Steal a Wild Horse",
-    "family": "survie",
+    "name": "Verity Keyboard Escape",
+    "family": "simu",
     "rarity": "legendaire",
-    "hp": 112,
-    "tagline": "Trouve de l'eau, trouve un toit.",
-    "quote": "Le dernier round est le plus long.",
+    "hp": 118,
+    "tagline": "Une récolte, un empire.",
+    "quote": "Les chiffres ne mentent pas.",
     "passive": {
-      "key": "shieldStart",
-      "value": 14,
-      "name": "Abri",
-      "text": "Commence le combat avec 14 de bouclier."
+      "key": "regen",
+      "value": 7,
+      "name": "Rendement",
+      "text": "Soigne 7 PV à la fin de ton tour."
     },
     "attacks": [
       {
-        "name": "Appel à l'aide",
+        "name": "Pluie de tix",
         "cost": 1,
-        "power": 21,
-        "heal": 4
+        "power": 22
       },
       {
-        "name": "Piège",
+        "name": "Boost",
         "cost": 2,
-        "power": 35,
-        "burn": [
-          3,
-          2
-        ]
+        "power": 36,
+        "life": true
       }
     ],
     "art": {
-      "scene": "portal",
+      "scene": "horror",
       "bg": [
-        "#1E1B4B",
-        "#4F46E5"
+        "#E0F7FA",
+        "#7DD3FC"
       ],
       "accent": "#38BDF8",
       "skin": "#F3C29B",
-      "shirt": "#A855F7",
+      "shirt": "#10B981",
       "pants": "#312E81",
-      "hair": "#111827",
-      "hat": "ears",
-      "prop": "pizza",
-      "face": "happy"
+      "hair": "#B45309",
+      "hat": "cap",
+      "prop": "key",
+      "face": "angry"
     },
     "roblox": {
-      "universeId": 10768532216,
-      "players": 2011
+      "universeId": 10382149239,
+      "players": 1601
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-83d2d8877748d96e3e66ae5e35817bc8/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-e24a66cc726751cb6b8526a7707b477d/480/270/Image/Png/noFilter"
   },
   {
     "no": "216",
-    "id": "s2-catalog-avatar-builder-18669",
+    "id": "s2-mount-rng-04775",
     "series": 2,
-    "name": "Catalog Avatar Builder",
-    "family": "creatif",
+    "name": "MOUNT RNG",
+    "family": "simu",
     "rarity": "legendaire",
     "hp": 112,
-    "tagline": "Ici, tout se construit.",
-    "quote": "Ici, je décide de tout.",
+    "tagline": "Le compteur ne s'arrête jamais.",
+    "quote": "Le temps, c'est de l'argent.",
     "passive": {
-      "key": "shieldStart",
-      "value": 15,
-      "name": "Bâtisseur",
-      "text": "Commence le combat avec 15 de bouclier."
+      "key": "regen",
+      "value": 8,
+      "name": "Rendement",
+      "text": "Soigne 8 PV à la fin de ton tour."
     },
     "attacks": [
       {
-        "name": "Coup de peinture",
+        "name": "Pluie de tix",
         "cost": 1,
-        "power": 26,
-        "shield": 5
+        "power": 24
       },
       {
-        "name": "Clôture",
-        "cost": 3,
-        "power": 42,
-        "rage": 5
+        "name": "Récolte",
+        "cost": 2,
+        "power": 43,
+        "life": true
       }
     ],
     "art": {
-      "scene": "portal",
+      "scene": "confetti",
       "bg": [
-        "#EDE9FE",
-        "#C4B5FD"
+        "#E0F7FA",
+        "#7DD3FC"
       ],
       "accent": "#38BDF8",
       "skin": "#C98B62",
-      "shirt": "#F43F5E",
-      "pants": "#1E293B",
-      "hair": "#B45309",
-      "hat": "halo",
-      "prop": "flower",
-      "face": "scared"
+      "shirt": "#0EA5E9",
+      "pants": "#312E81",
+      "hair": "#111827",
+      "hat": "bunny",
+      "prop": "key",
+      "face": "monster"
     },
     "roblox": {
-      "universeId": 10066618669,
-      "players": 2008
+      "universeId": 6466404775,
+      "players": 1598
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-f23ceb25c6d830f41127830650e227c7/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-43c7ddf28dbf1540e9a360a675516a97/480/270/Image/Png/noFilter"
   },
   {
     "no": "217",
@@ -11120,53 +11121,53 @@
   },
   {
     "no": "218",
-    "id": "s2-avatar-simulator-88345",
+    "id": "s2-water-physics-37689",
     "series": 2,
-    "name": "Avatar Simulator",
-    "family": "creatif",
+    "name": "Water Physics",
+    "family": "aventure",
     "rarity": "legendaire",
-    "hp": 119,
-    "tagline": "Invente ta propre histoire.",
-    "quote": "Ma base, ma loi.",
+    "hp": 114,
+    "tagline": "Cours, saute, recommence.",
+    "quote": "Le chemin se mérite.",
     "passive": {
-      "key": "shieldStart",
-      "value": 15,
-      "name": "Bâtisseur",
-      "text": "Commence le combat avec 15 de bouclier."
+      "key": "armor",
+      "value": 7,
+      "name": "Agilité",
+      "text": "Subit 7 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Clôture",
+        "name": "Plateforme piégée",
         "cost": 1,
-        "power": 27
+        "power": 26
       },
       {
-        "name": "Mobilier",
-        "cost": 2,
-        "power": 35,
-        "rage": 4
+        "name": "Saut périlleux",
+        "cost": 3,
+        "power": 42,
+        "pierce": true
       }
     ],
     "art": {
-      "scene": "runway",
+      "scene": "portal",
       "bg": [
-        "#1E1B4B",
-        "#4F46E5"
+        "#D1FAE5",
+        "#86EFAC"
       ],
       "accent": "#38BDF8",
-      "skin": "#F3C29B",
-      "shirt": "#0EA5E9",
-      "pants": "#164E63",
-      "hair": "#5B3A2E",
-      "hat": "halo",
-      "prop": "balloon",
-      "face": "happy"
+      "skin": "#C98B62",
+      "shirt": "#F43F5E",
+      "pants": "#312E81",
+      "hair": "#7C3AED",
+      "hat": "antennae",
+      "prop": "coin",
+      "face": "scared"
     },
     "roblox": {
-      "universeId": 2652888345,
-      "players": 1994
+      "universeId": 2233937689,
+      "players": 1575
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-3af8352ab242e96ad89083ac7861c5dd/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-7463688102b116592fe622a3c9b3b352/480/270/Image/Png/noFilter"
   },
   {
     "no": "219",
@@ -11584,57 +11585,53 @@
   },
   {
     "no": "227",
-    "id": "s2-jujutsu-farm-09435",
+    "id": "s2-idle-mafia-game-95368",
     "series": 2,
-    "name": "Jujutsu Farm",
+    "name": "Idle Mafia Game",
     "family": "simu",
     "rarity": "legendaire",
-    "hp": 118,
-    "tagline": "Les chiffres montent vite.",
-    "quote": "Les chiffres ne mentent pas.",
+    "hp": 113,
+    "tagline": "Farm, farm, encore farm.",
+    "quote": "Encore une seconde de farm.",
     "passive": {
       "key": "regen",
-      "value": 9,
+      "value": 8,
       "name": "Rendement",
-      "text": "Soigne 9 PV à la fin de ton tour."
+      "text": "Soigne 8 PV à la fin de ton tour."
     },
     "attacks": [
       {
-        "name": "Achat en gros",
+        "name": "Automatisation",
         "cost": 1,
-        "power": 26,
-        "heal": 7
+        "power": 22
       },
       {
-        "name": "Click rapide",
-        "cost": 2,
-        "power": 41,
-        "burn": [
-          3,
-          2
-        ]
+        "name": "Coffre",
+        "cost": 3,
+        "power": 36,
+        "shield": 9
       }
     ],
     "art": {
-      "scene": "lab",
+      "scene": "obby",
       "bg": [
-        "#D1FAE5",
-        "#86EFAC"
+        "#1E1B4B",
+        "#4F46E5"
       ],
       "accent": "#38BDF8",
-      "skin": "#F3C29B",
-      "shirt": "#A855F7",
-      "pants": "#164E63",
-      "hair": "#7C3AED",
-      "hat": "crown",
+      "skin": "#8D5524",
+      "shirt": "#F97316",
+      "pants": "#312E81",
+      "hair": "#5B3A2E",
+      "hat": "chef",
       "prop": "coin",
-      "face": "happy"
+      "face": "monster"
     },
     "roblox": {
-      "universeId": 10770609435,
-      "players": 1918
+      "universeId": 10643795368,
+      "players": 1563
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-7b9a5ce938cb2ac7069f78608d85f1c2/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-e338404a3125a962809862dc59e56de2/480/270/Image/Png/noFilter"
   },
   {
     "no": "228",
@@ -11948,54 +11945,53 @@
   },
   {
     "no": "234",
-    "id": "s2-mansion-tycoon-60318",
+    "id": "s2-beat-bounce-74359",
     "series": 2,
-    "name": "Mansion Tycoon",
-    "family": "simu",
+    "name": "Beat Bounce",
+    "family": "aventure",
     "rarity": "legendaire",
-    "hp": 112,
-    "tagline": "Le prochain palier est proche.",
-    "quote": "Encore une seconde de farm.",
+    "hp": 118,
+    "tagline": "Suis la lumière, trouve la sortie.",
+    "quote": "La sortie est encore loin.",
     "passive": {
-      "key": "regen",
-      "value": 9,
-      "name": "Rendement",
-      "text": "Soigne 9 PV à la fin de ton tour."
+      "key": "armor",
+      "value": 6,
+      "name": "Agilité",
+      "text": "Subit 6 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
-        "name": "Boost",
+        "name": "Tyrolienne",
         "cost": 1,
-        "power": 24,
-        "shield": 5
+        "power": 25
       },
       {
-        "name": "Récolte",
-        "cost": 2,
-        "power": 42,
-        "shield": 12
+        "name": "Ligne d'arrivée",
+        "cost": 3,
+        "power": 35,
+        "pierce": true
       }
     ],
     "art": {
-      "scene": "temple",
+      "scene": "town",
       "bg": [
         "#1E1B4B",
         "#4F46E5"
       ],
       "accent": "#38BDF8",
       "skin": "#F3C29B",
-      "shirt": "#F97316",
+      "shirt": "#10B981",
       "pants": "#1E293B",
-      "hair": "#7C3AED",
-      "hat": "halo",
-      "prop": "pet",
-      "face": "chill"
+      "hair": "#5B3A2E",
+      "hat": "hood",
+      "prop": "orb",
+      "face": "angry"
     },
     "roblox": {
-      "universeId": 4518160318,
-      "players": 1857
+      "universeId": 5385674359,
+      "players": 1561
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-407de2f0cedd082cd1e932c7d0a18a26/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-ff7abdc0a7ce37d1f4d99c57eadd57e1/480/270/Image/Png/noFilter"
   },
   {
     "no": "235",
@@ -12208,57 +12204,54 @@
   },
   {
     "no": "239",
-    "id": "s2-ragdoll-samurai-53630",
+    "id": "s2-pets-universe-38075",
     "series": 2,
-    "name": "Ragdoll Samurai",
-    "family": "combat",
+    "name": "Pets Universe!",
+    "family": "simu",
     "rarity": "mythique",
     "hp": 114,
-    "tagline": "Vise juste avant l'autre.",
-    "quote": "Le dernier debout rit.",
+    "tagline": "Le prochain palier est proche.",
+    "quote": "Le temps, c'est de l'argent.",
     "passive": {
-      "key": "power",
-      "value": 9,
-      "name": "Acharnement",
-      "text": "+9 dégâts sur chaque attaque."
+      "key": "regen",
+      "value": 10,
+      "name": "Rendement",
+      "text": "Soigne 10 PV à la fin de ton tour."
     },
     "attacks": [
       {
-        "name": "Coup critique",
+        "name": "Boost",
         "cost": 1,
-        "power": 30,
-        "heal": 5
+        "power": 28,
+        "heal": 6
       },
       {
-        "name": "Contre-attaque",
-        "cost": 3,
-        "power": 41,
-        "burn": [
-          5,
-          2
-        ]
+        "name": "Achat en gros",
+        "cost": 2,
+        "power": 45,
+        "life": true
       }
     ],
     "art": {
-      "scene": "city",
+      "scene": "sea",
       "bg": [
-        "#E0F7FA",
-        "#7DD3FC"
+        "#EDE9FE",
+        "#C4B5FD"
       ],
       "accent": "#38BDF8",
-      "skin": "#F9D5B5",
-      "shirt": "#0EA5E9",
-      "pants": "#164E63",
-      "hair": "#B45309",
-      "hat": "chef",
-      "prop": "none",
-      "face": "monster"
+      "skin": "#C98B62",
+      "shirt": "#F97316",
+      "pants": "#312E81",
+      "hair": "#7C3AED",
+      "hat": "ears",
+      "prop": "pet",
+      "face": "grin"
     },
     "roblox": {
-      "universeId": 10776453630,
-      "players": 1823
+      "universeId": 10759638075,
+      "players": 1557
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-adf1118348b002934e7b0f3b97c05c8a/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-6e493cddd3b41432ed275194c4a43de7/480/270/Image/Png/noFilter"
   },
   {
     "no": "240",
@@ -12312,54 +12305,54 @@
   },
   {
     "no": "241",
-    "id": "s2-catalog-avatar-engine-74195",
+    "id": "s2-forgotten-worlds-53049",
     "series": 2,
-    "name": "Catalog Avatar Engine",
-    "family": "creatif",
+    "name": "Forgotten Worlds",
+    "family": "survie",
     "rarity": "mythique",
-    "hp": 116,
-    "tagline": "Construis, décore, recommence.",
-    "quote": "Ici, je décide de tout.",
+    "hp": 114,
+    "tagline": "Le refuge est loin.",
+    "quote": "Survivre, c'est déjà gagner.",
     "passive": {
       "key": "shieldStart",
-      "value": 16,
-      "name": "Bâtisseur",
-      "text": "Commence le combat avec 16 de bouclier."
+      "value": 14,
+      "name": "Abri",
+      "text": "Commence le combat avec 14 de bouclier."
     },
     "attacks": [
       {
-        "name": "Coup de peinture",
+        "name": "Appel à l'aide",
         "cost": 1,
-        "power": 26,
-        "shield": 6
+        "power": 30,
+        "heal": 7
       },
       {
-        "name": "Construction",
-        "cost": 3,
-        "power": 47,
-        "life": true
+        "name": "Abri de fortune",
+        "cost": 2,
+        "power": 46,
+        "shield": 8
       }
     ],
     "art": {
-      "scene": "temple",
+      "scene": "pool",
       "bg": [
-        "#FFE4D6",
-        "#FFAE93"
+        "#FCE7F3",
+        "#F9A8D4"
       ],
       "accent": "#38BDF8",
       "skin": "#C98B62",
-      "shirt": "#A855F7",
+      "shirt": "#10B981",
       "pants": "#164E63",
-      "hair": "#B45309",
+      "hair": "#7C3AED",
       "hat": "ears",
-      "prop": "none",
-      "face": "chill"
+      "prop": "orb",
+      "face": "happy"
     },
     "roblox": {
-      "universeId": 10765174195,
-      "players": 1811
+      "universeId": 1072353049,
+      "players": 1547
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-8e78209832433ea69bb408c1240c99a3/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-6cf5fa7000699a6dc11b24b9ca0caa2c/480/270/Image/Png/noFilter"
   },
   {
     "no": "242",
@@ -12566,54 +12559,53 @@
   },
   {
     "no": "246",
-    "id": "s2-drive-highway-76566",
+    "id": "s2-roll-a-plant-93315",
     "series": 2,
-    "name": "DRIVE: Highway",
+    "name": "Roll a Plant",
     "family": "simu",
     "rarity": "mythique",
-    "hp": 115,
-    "tagline": "Encore un coup, tu es riche.",
+    "hp": 122,
+    "tagline": "Les chiffres montent vite.",
     "quote": "La récolte sera belle.",
     "passive": {
       "key": "regen",
-      "value": 8,
+      "value": 9,
       "name": "Rendement",
-      "text": "Soigne 8 PV à la fin de ton tour."
+      "text": "Soigne 9 PV à la fin de ton tour."
     },
     "attacks": [
       {
-        "name": "Click rapide",
+        "name": "Pluie de tix",
         "cost": 1,
-        "power": 30,
-        "shield": 9
+        "power": 30
       },
       {
-        "name": "Automatisation",
+        "name": "Bonus d'xp",
         "cost": 3,
-        "power": 46,
-        "shield": 13
+        "power": 42,
+        "life": true
       }
     ],
     "art": {
-      "scene": "confetti",
+      "scene": "garden",
       "bg": [
         "#D1FAE5",
         "#86EFAC"
       ],
       "accent": "#38BDF8",
       "skin": "#C98B62",
-      "shirt": "#10B981",
-      "pants": "#312E81",
-      "hair": "#B45309",
-      "hat": "antennae",
-      "prop": "pizza",
-      "face": "monster"
+      "shirt": "#F97316",
+      "pants": "#164E63",
+      "hair": "#7C3AED",
+      "hat": "straw",
+      "prop": "rod",
+      "face": "grin"
     },
     "roblox": {
-      "universeId": 10768476566,
-      "players": 1774
+      "universeId": 10770193315,
+      "players": 1539
     },
-    "shot": "https://tr.rbxcdn.com/180DAY-82454e9db204099bdaeca1ec4281fc48/480/270/Image/Png/noFilter"
+    "shot": "https://tr.rbxcdn.com/180DAY-86e46dc758000b370ca8b735eecbc02c/480/270/Image/Png/noFilter"
   },
   {
     "no": "247",

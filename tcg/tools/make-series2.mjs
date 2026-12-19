@@ -6,6 +6,7 @@
 
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { duplicateReason } from "./dupcheck.mjs";
 
 const require = createRequire(import.meta.url);
 const { TCG_WEB_CARDS } = require("../cards-web.js");
@@ -368,6 +369,10 @@ const usedNames = new Set(TCG_WEB_CARDS.map((card) => keyName(card.name)));
 const usedIds = new Set(TCG_WEB_CARDS.map((card) => card.id));
 const usedUniverses = new Set(TCG_WEB_CARDS.map((card) => card.roblox && card.roblox.universeId));
 
+/* Un jeu de la Série 1 (Lobby + cartes web) ne doit jamais revenir dans la
+   Série 2, même avec un nom proche (« Sol's RNG x Ado », etc.). */
+const series1Names = TCG_WEB_CARDS.map((card) => card.name).concat(BANNED);
+
 const all = await collectGames();
 console.log("jeux trouvés :", all.length);
 const candidates = dedupeNames(all).filter((game) => {
@@ -375,10 +380,15 @@ const candidates = dedupeNames(all).filter((game) => {
   const key = keyName(game.name);
   if (usedNames.has(key)) return false;
   if (/^roblox\b/i.test(key)) return false;
-  return true;
+  return !series1Names.some((name) => duplicateReason(name, game.name));
 });
 console.log("candidats Série 2 :", candidates.length);
-const chosen = candidates.slice(0, TARGET);
+const chosen = [];
+for (const game of candidates) {
+  if (chosen.length >= TARGET) break;
+  if (chosen.some((other) => duplicateReason(other.name, game.name))) continue;
+  chosen.push(game);
+}
 if (chosen.length < TARGET) {
   console.log("Pas assez de candidats (" + chosen.length + "/" + TARGET + ")");
   process.exit(1);
