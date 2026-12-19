@@ -186,7 +186,7 @@
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Classement</span></p>' +
       '<div class="page-head__row"><div><h1>Classement</h1>' +
       "<p>Le nombre de cartes possédées fait monter. Les duels gagnés puis les victoires solo départagent les égalités. L'argent ne compte pas.</p></div>" +
-      '<span class="count">' + icon("trophy") + " Série Lobby</span></div></header>" +
+      '<span class="count">' + icon("trophy") + " 2 séries · " + TCG_CARDS.length + " cartes</span></div></header>" +
       '<div class="wrap rank">' +
       '<div class="rank__kpis" data-rank-kpis>' + kpi("Joueurs", "—") + kpi("Duels joués", "—") + kpi("Cartes en jeu", "—") + "</div>" +
       '<section class="rank__panel">' +

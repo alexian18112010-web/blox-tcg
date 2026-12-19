@@ -112,6 +112,13 @@ const TCG_CARD_PRICE = { commune: 15, rare: 40, epique: 90, legendaire: 200, myt
 
 const TCG_SET = { code: "RA-01", name: "Série Lobby", total: 26 };
 
+/* Les deux séries de cartes. Chaque carte a son numéro dans sa série ; les
+   boosters et la collection les séparent. */
+const TCG_SERIES = {
+  1: { id: 1, code: "RA-01", name: "Série 1 · Lobby", short: "Série 1", total: 0, color: "#2F4BFF" },
+  2: { id: 2, code: "RA-02", name: "Série 2 · Nouvelle vague", short: "Série 2", total: 0, color: "#7C3AED" }
+};
+
 /* Les 26 cartes écrites à la main. Les cartes des jeux récents viennent de
    cards-web.js, généré par tcg/tools/make-cards.mjs et tcg/tools/add-cards.mjs
    depuis l'API de Roblox. */
@@ -641,10 +648,33 @@ const TCG_WEB_CARDS = (typeof module === "object" && typeof require === "functio
   ? require("./cards-web.js").TCG_WEB_CARDS
   : (typeof globalThis !== "undefined" && globalThis.TCG_WEB_CARDS) || [];
 
-const TCG_CARDS = TCG_LOBBY_CARDS.concat(TCG_WEB_CARDS, TCG_PROMO_CARDS);
+const TCG_SERIES2_RAW = (typeof module === "object" && typeof require === "function")
+  ? require("./cards-series2.js").TCG_SERIES2_CARDS
+  : (typeof globalThis !== "undefined" && globalThis.TCG_SERIES2_CARDS) || [];
+
+function tcgTagSeries(list, series) {
+  return list.map((card) => (card.series === series ? card : Object.assign({}, card, { series })));
+}
+
+const TCG_SERIES1_CARDS = tcgTagSeries(TCG_LOBBY_CARDS.concat(TCG_WEB_CARDS, TCG_PROMO_CARDS), 1);
+const TCG_SERIES2_CARDS = tcgTagSeries(TCG_SERIES2_RAW, 2);
+TCG_SERIES[1].total = TCG_SERIES1_CARDS.length;
+TCG_SERIES[2].total = TCG_SERIES2_CARDS.length;
+
+const TCG_CARDS = TCG_SERIES1_CARDS.concat(TCG_SERIES2_CARDS);
 TCG_SET.total = TCG_CARDS.length;
 
 const TCG_BY_ID = Object.fromEntries(TCG_CARDS.map((card) => [card.id, card]));
+
+function tcgSeries(card) {
+  return TCG_SERIES[(card && card.series) || 1] || TCG_SERIES[1];
+}
+
+function tcgSeriesCards(series) {
+  if (series === "all") return TCG_CARDS.slice();
+  const id = Number(series) === 2 ? 2 : 1;
+  return TCG_CARDS.filter((card) => card.series === id);
+}
 
 /* Texte des effets, généré depuis les données pour rester cohérent. */
 function tcgEffectParts(attack) {
@@ -672,8 +702,13 @@ if (typeof module === "object" && module.exports) {
     TCG_VARIANTS,
     TCG_CARD_PRICE,
     TCG_SET,
+    TCG_SERIES,
+    TCG_SERIES1_CARDS,
+    TCG_SERIES2_CARDS,
     TCG_CARDS,
     TCG_BY_ID,
+    tcgSeries,
+    tcgSeriesCards,
     tcgEffectParts,
     tcgAttackText
   };

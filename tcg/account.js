@@ -70,7 +70,7 @@
       "<p class=\"auth__lede\">Crée ton compte, reçois six cartes et six boosters, puis compose ton équipe de trois jeux. Gagne des tix et défie d'autres joueurs.</p>" +
       '<ul class="auth__list">' +
       "<li>" + icon("check") + " 6 cartes offertes</li>" +
-      "<li>" + icon("check") + " 6 boosters Lobby offerts</li>" +
+      "<li>" + icon("check") + " 6 boosters offerts</li>" +
       "<li>" + icon("check") + " Duels privés entre comptes</li>" +
       "</ul>" +
       '<div class="auth__deck" aria-hidden="true">' +
@@ -184,25 +184,37 @@
     return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   }
 
+  /* Visuel du booster : le pack bleu pour la Série 1, le pack violet pour la Série 2. */
+  function packArt(pack) {
+    return pack && pack.series === 2 ? "assets/booster-pack-s2.svg" : "assets/booster-pack.png";
+  }
+
+  function packGodText(pack) {
+    if (pack && pack.godText) return pack.godText;
+    return pack && pack.series === 2 ? "5 légendaires ou mythiques + 1 carte mythique" : "5 légendaires ou mythiques + 1 carte promo";
+  }
+
   function packCard(pack) {
     const current = user();
     if (!current) return "";
-    const max = maxBoosters();
-    const total = Math.max(0, Number(current.boosters) || 0);
+    const series = (typeof TCG_SERIES !== "undefined" && TCG_SERIES[pack.series]) || { short: "Série 1", color: "#2F4BFF" };
     const guarantee = TCG_RARITIES[pack.guarantee] || TCG_RARITIES.rare;
+    const bCount = bundleCount();
+    const bCost = bundleCost();
+    const coins = Number(current.coins) || 0;
+    const canBundle = coins >= bCost;
+    const missingBundle = Math.max(0, bCost - coins);
     return (
-      '<article class="pack pack--hero" style="--pack:' + pack.accent + '">' +
+      '<article class="pack pack--' + esc(pack.id) + '" style="--pack:' + pack.accent + '">' +
       '<div class="pack__art pack__art--photo">' +
-      '<img class="pack__photo" src="assets/booster-pack.png" alt="Booster Lobby" width="440" height="592" loading="lazy" decoding="async">' +
+      '<img class="pack__photo" src="' + packArt(pack) + '" alt="' + esc(pack.name) + '" width="440" height="592" loading="lazy" decoding="async">' +
       "</div>" +
       '<div class="pack__body">' +
-      '<span class="tag tag--blue">' + icon("box") + " Booster unique</span>" +
+      '<span class="tag tag--blue">' + icon("box") + " " + esc(series.short) + " · " + (Number(pack.total) || 0) + " cartes</span>" +
       "<h2>" + esc(pack.name) + "</h2>" +
       '<p class="pack__tagline">' + esc(pack.tagline) + "</p>" +
-      '<p class="pack__godline">' + icon("sparkles") + " <span><b>God pack</b> · 1 booster sur " + formatTix(godPackDenom()) + " : 5 légendaires ou mythiques + 1 carte promo.</span></p>" +
-      '<div class="pack__meta"><span>' + pack.count + " cartes</span><span>" + guarantee.name + " minimum</span><span>Gratuit</span></div>" +
-      '<div class="booster-stockline"><b>' + (total > max ? total : total + " / " + max) + "</b> boosters prêts" + (total > max ? " · " + (total - max) + " en plus" : "") + "</div>" +
-      TCGUI.boosterSlots(current, max) +
+      '<p class="pack__godline">' + icon("sparkles") + " <span><b>God pack</b> · 1 booster sur " + formatTix(godPackDenom()) + " : " + esc(packGodText(pack)) + ".</span></p>" +
+      '<div class="pack__meta"><span>' + pack.count + " cartes</span><span>" + guarantee.name + " minimum</span><span>1 booster</span></div>" +
       '<ul class="pack__odds">' +
       pack.odds
         .map(
@@ -223,6 +235,10 @@
           "</ul>" +
           '<p class="pack__finishnote">Une finition change l\'aspect de la carte, pas ses statistiques.</p>'
         : "") +
+      '<button type="button" class="btn btn--primary openbtn pack__bundle" data-bundle-pack="' + esc(pack.id) + '"' +
+      (canBundle ? "" : ' disabled title="Il te manque ' + missingBundle + ' tix"') + ">" +
+      icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " · " + formatTix(bCost) + " tix" : "Pack ×" + bCount + " · " + formatTix(missingBundle) + " tix manquants") +
+      "</button>" +
       "</div></article>"
     );
   }
@@ -247,7 +263,7 @@
     return (
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Boosters</span></p>' +
-      '<div class="page-head__row"><div><h1>Boosters</h1><p>Un booster gratuit toutes les heures, six en réserve maximum. Avec des tix : un booster en plus (' + cost + " tix) s'il reste de la place, ou le pack ×" + bCount + " (" + formatTix(bCost) + " tix) qui ouvre " + bCount + " boosters d'un coup.</p></div>" +
+      '<div class="page-head__row"><div><h1>Boosters</h1><p>Deux boosters : Série 1 (Lobby) et Série 2 (250 cartes). Ta réserve est commune : un booster gratuit toutes les heures, six maximum. Avec des tix : un booster en plus (' + cost + " tix) s'il reste de la place, ou le pack ×" + bCount + " (" + formatTix(bCost) + " tix) d'une série.</p></div>" +
       '<div class="page-head__side"><span class="coinbalance">' + tixLogo() + " <b data-user-coins>" + current.coins + "</b> tix</span>" +
       '<span class="count"><b>' + (total > max ? total : total + " / " + max) + "</b> boosters</span>" +
       '<a class="btn btn--ghost btn--sm" href="#/collection">Ma collection</a></div></div></header>' +
@@ -262,22 +278,22 @@
       "</span></div>" +
       '<div class="openbar__actions">' +
       '<button type="button" class="btn btn--primary" data-pack-buy="lobby"' + (total ? "" : " disabled") + ">" +
-      icon("box") + " " + (total ? "Ouvrir le booster" : "Réserve vide") + "</button>" +
+      icon("box") + " " + (total ? "Ouvrir Série 1" : "Réserve vide") + "</button>" +
+      '<button type="button" class="btn btn--primary" data-pack-buy="serie2"' + (total ? "" : " disabled") + ">" +
+      icon("box") + " " + (total ? "Ouvrir Série 2" : "Réserve vide") + "</button>" +
       '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby"' + (canBuy ? "" : ' disabled title="' + (full ? "Réserve pleine : ouvre un booster avant d'en acheter un autre." : "Il te manque " + missing + " tix") + '"') + ">" +
       icon("bolt") + " " + (full ? "Réserve pleine · " + total + " boosters" : canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
-      '<button type="button" class="btn btn--ghost openbtn" data-bundle-pack="lobby"' + (canBundle ? "" : ' disabled title="Il te manque ' + missingBundle + ' tix"') + ">" +
-      icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " · " + formatTix(bCost) + " tix" : "Pack ×" + bCount + " · " + formatTix(missingBundle) + " tix manquants") + "</button>" +
       "</div></section>" +
       '<div class="shop__progress">' +
       '<div class="shop__progress-copy"><p class="panel__label">Ta collection</p><b>' + owned + " / " + TCG_CARDS.length + " cartes</b></div>" +
       '<div class="progress"><i style="width:' + Math.round((owned / TCG_CARDS.length) * 100) + '%"></i></div>' +
       '<p class="shop__progress-note">' + (owned < TCG_CARDS.length ? TCG_CARDS.length - owned + " cartes à trouver" : "Collection complète, bravo !") + "</p></div>" +
       (catalog.length
-        ? '<div class="packgrid packgrid--single">' + catalog.map(packCard).join("") + "</div>"
-        : '<div class="empty"><p>Le booster est indisponible. Recharge la page.</p></div>') +
+        ? '<div class="packgrid packgrid--double">' + catalog.map(packCard).join("") + "</div>"
+        : '<div class="empty"><p>Les boosters sont indisponibles. Recharge la page.</p></div>') +
       '<div class="shop__note">' +
       '<span class="shop__note-ico">' + icon("bulb") + "</span>" +
-      "<div><b>Comment ça marche ?</b><p>Chaque booster Lobby contient 6 cartes, dont une rare minimum, avec 1 chance sur " + formatTix(godPackDenom()) + " d'être un god pack : 5 légendaires ou mythiques + 1 carte promo. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2…) sortent aussi dans les boosters. Un doublon reste dans ta collection : il se revend depuis la fiche de la carte ou avec « Vendre tous les doublons ». Une version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil. Avec des tix, « Acheter un booster » ajoute un booster à ta réserve s'il reste de la place (six boosters maximum) : il s'ouvre quand tu veux, et le minuteur du booster gratuit ne bouge pas. « Pack ×" + bCount + " » ouvre " + bCount + " boosters tout de suite pour " + formatTix(bCost) + " tix, chacun avec sa chance de god pack. La boutique permet aussi de passer l'attente du prochain booster gratuit pour " + cost + " tix.</p></div>" +
+      "<div><b>Comment ça marche ?</b><p>Deux boosters séparent les séries : la Série 1 (Lobby, 182 cartes dont les 6 promos OG) et la Série 2 (250 cartes). Chaque booster contient 6 cartes de sa série, dont une rare minimum, avec 1 chance sur " + formatTix(godPackDenom()) + " d'être un god pack : 5 légendaires ou mythiques + 1 carte promo en Série 1, ou + 1 carte mythique en Série 2. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2…) sortent dans les boosters de la Série 1. Un doublon reste dans ta collection : il se revend depuis la fiche de la carte ou avec « Vendre tous les doublons ». Une version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil, en choisissant la série. Avec des tix, « Acheter un booster » ajoute un booster à ta réserve s'il reste de la place (six boosters maximum) : il s'ouvre quand tu veux, et le minuteur du booster gratuit ne bouge pas. « Pack ×" + bCount + " » ouvre " + bCount + " boosters d'une série tout de suite pour " + formatTix(bCost) + " tix, chacun avec sa chance de god pack. La boutique permet aussi de passer l'attente du prochain booster gratuit pour " + cost + " tix.</p></div>" +
       "</div></div>"
     );
   }
@@ -301,7 +317,7 @@
       '<span class="count"><b>' + (total > max ? total : total + " / " + max) + "</b> boosters</span></div></div></header>" +
       '<div class="wrap shopboutique">' +
       '<section class="offer">' +
-      '<div class="offer__art"><img src="assets/booster-pack.png" alt="Booster Lobby" width="440" height="592" loading="lazy" decoding="async"></div>' +
+      '<div class="offer__art"><img src="assets/booster-pack.png" alt="Booster Série 1" width="440" height="592" loading="lazy" decoding="async"></div>' +
       '<div class="offer__body">' +
       '<span class="tag tag--blue">' + icon("hourglass") + " Boosters</span>" +
       "<h2>Passer le temps d'un booster</h2>" +
@@ -347,13 +363,13 @@
     if (!dialog) return;
     packBusy = true;
     packBody.innerHTML =
-      '<div class="packopen"><div class="packopen__art packopen__art--photo"><img src="assets/booster-pack.png" alt="" aria-hidden="true"><i class="packopen__pulse"></i></div>' +
+      '<div class="packopen"><div class="packopen__art packopen__art--photo"><img src="' + packArt(pack) + '" alt="" aria-hidden="true"><i class="packopen__pulse"></i></div>' +
       '<p class="packopen__k">Ouverture du ' + esc(pack.name) + "…</p>" +
       '<p class="packopen__hint">Les cartes arrivent.</p></div>';
     if (!dialog.open) dialog.showModal();
 
     const wait = new Promise((resolve) => setTimeout(resolve, 750));
-    Promise.all([TCGApi.openPack(), wait])
+    Promise.all([TCGApi.openPack(pack.id), wait])
       .then(([data]) => {
         packBusy = false;
         startReveal(pack, data);
@@ -399,12 +415,14 @@
 
   /* Pack ×10 : paie 3 000 tix, ouvre 10 boosters d'un coup et affiche le
      résumé groupé (60 cartes, 10 boosters, god packs signalés). */
-  function openBundle() {
+  function openBundle(packId) {
     if (packBusy || shopBusy || !window.TCGApi) return;
     const count = bundleCount();
     const cost = bundleCost();
     const current = user();
     if (!current) return;
+    const pack = packs().find((item) => item.id === (packId || "lobby")) || packs()[0];
+    if (!pack) return;
     if ((Number(current.coins) || 0) < cost) {
       toast("Il te faut " + formatTix(cost) + " tix pour ouvrir " + count + " boosters.");
       return;
@@ -413,15 +431,15 @@
     if (!dialog) return;
     packBusy = true;
     packBody.innerHTML =
-      '<div class="packopen"><div class="packopen__art packopen__art--photo"><img src="assets/booster-pack.png" alt="" aria-hidden="true"><i class="packopen__pulse"></i></div>' +
-      '<p class="packopen__k">Ouverture de ' + count + " boosters…</p>" +
+      '<div class="packopen"><div class="packopen__art packopen__art--photo"><img src="' + packArt(pack) + '" alt="" aria-hidden="true"><i class="packopen__pulse"></i></div>' +
+      '<p class="packopen__k">Ouverture de ' + count + " boosters · " + esc(pack.name) + "…</p>" +
       '<p class="packopen__hint">' + formatTix(cost) + " tix · les cartes arrivent.</p></div>";
     if (!dialog.open) dialog.showModal();
     const wait = new Promise((resolve) => setTimeout(resolve, 900));
-    Promise.all([TCGApi.openBundle(), wait])
+    Promise.all([TCGApi.openBundle(pack.id), wait])
       .then(([data]) => {
         packBusy = false;
-        showBundleSummary(data);
+        showBundleSummary(data, pack);
       })
       .catch((error) => {
         packBusy = false;
@@ -453,7 +471,7 @@
       '<p class="reveal__k">' + esc(pack.name) + " · " + (god ? "god pack" : cards.length + " cartes") + "</p>" +
       '<span class="reveal__count" data-reveal-count aria-live="polite">1 / ' + cards.length + "</span>" +
       "</div>" +
-      (god ? godBannerHTML() : "") +
+      (god ? godBannerHTML("God pack ! " + packGodText(pack)) : "") +
       '<div class="reveal__stage" data-reveal-stage role="button" tabindex="0" aria-label="Voir la carte suivante">' +
       cards
         .map((entry, index) => {
@@ -603,27 +621,27 @@
     );
   }
 
-  function showBundleSummary(data) {
+  function showBundleSummary(data, pack) {
     reveal = null;
     const list = Array.isArray(data.packs) ? data.packs : [];
     const current = data.user || user();
     const all = [];
-    list.forEach((pack) => {
-      (pack.cards || []).forEach((entry) => all.push(entry));
+    list.forEach((bundle) => {
+      (bundle.cards || []).forEach((entry) => all.push(entry));
     });
     const newCount = all.filter((entry) => entry.isNew).length;
     const godIndexes = [];
-    list.forEach((pack, index) => {
-      if (pack.god) godIndexes.push(index + 1);
+    list.forEach((bundle, index) => {
+      if (bundle.god) godIndexes.push(index + 1);
     });
     const godLine = godIndexes.length
       ? "God pack" + (godIndexes.length > 1 ? "s" : "") + " : booster" + (godIndexes.length > 1 ? "s" : "") + " " + godIndexes.join(", ")
       : "";
     packBody.innerHTML =
       '<div class="packopened packopened--bundle" data-bundle-summary>' +
-      '<p class="packopened__k">Pack ×' + list.length + " · ouvert</p>" +
+      '<p class="packopened__k">Pack ×' + list.length + (pack ? " · " + esc(pack.name) : "") + " · ouvert</p>" +
       "<h2>" + newCount + " nouvelle" + (newCount > 1 ? "s" : "") + " carte" + (newCount > 1 ? "s" : "") + "</h2>" +
-      (godIndexes.length ? godBannerHTML(godLine + " (5 légendaires ou mythiques + 1 promo)") : "") +
+      (godIndexes.length ? godBannerHTML(godLine + " (" + packGodText(pack) + ")") : "") +
       '<p class="packopened__sub">' + all.length + " cartes ouvertes dans " + list.length + " boosters. Chaque booster garde sa chance de god pack.</p>" +
       '<div class="bundlegrid">' +
       list
@@ -737,7 +755,7 @@
       '<section class="account__panel">' +
       '<div class="account__panel-head"><div><p class="panel__label">Progression</p><h2>Collection</h2></div><span class="count">' + owned + " / " + TCG_CARDS.length + "</span></div>" +
       '<div class="progress"><i style="width:' + Math.round((owned / TCG_CARDS.length) * 100) + '%"></i></div>' +
-      '<p class="account__note">' + (owned < TCG_CARDS.length ? "Ouvre des boosters pour trouver les " + (TCG_CARDS.length - owned) + " cartes manquantes." : "Tu possèdes les " + TCG_CARDS.length + " cartes de la Série Lobby. Bien joué !") + "</p>" +
+      '<p class="account__note">' + (owned < TCG_CARDS.length ? "Ouvre des boosters pour trouver les " + (TCG_CARDS.length - owned) + " cartes manquantes." : "Tu possèdes les " + TCG_CARDS.length + " cartes des deux séries. Bien joué !") + "</p>" +
       '<div class="account__actions"><a class="btn btn--primary" href="#/boosters">' + icon("box") + " Ouvrir un booster</a>" +
       '<a class="btn btn--ghost" href="#/collection">Voir ma collection</a>' +
       '<a class="btn btn--ghost" href="#/jouer">' + icon("swords") + " Combat</a>" +
@@ -794,7 +812,7 @@
         return;
       }
       resetBuyButton(buyTix);
-      if (isBundle) openBundle();
+      if (isBundle) openBundle(buyTix.dataset.bundlePack || "lobby");
       else buyBooster();
       return;
     }

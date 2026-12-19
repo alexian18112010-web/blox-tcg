@@ -19,6 +19,7 @@
     team: [],
     family: "all",
     rarity: "all",
+    series: "all",
     ownedFilter: "all",
     q: "",
     sort: "no",
@@ -76,6 +77,11 @@
 
   function isOwned(id) {
     return !state.user || state.user.owned.indexOf(id) !== -1;
+  }
+
+  /* Tri par série puis par numéro dans la série. */
+  function bySeriesNo(a, b) {
+    return (a.series || 1) - (b.series || 1) || String(a.no).localeCompare(String(b.no));
   }
 
   /* Clé de comparaison des noms : une seule carte par nom dans une équipe. */
@@ -149,7 +155,7 @@
   function ownedCards() {
     if (!state.user) return [];
     const owned = ownedSet();
-    return TCG_CARDS.filter((card) => owned.has(card.id)).sort((a, b) => a.no.localeCompare(b.no));
+    return TCG_CARDS.filter((card) => owned.has(card.id)).sort(bySeriesNo);
   }
 
   function syncUser(user) {
@@ -406,7 +412,7 @@
       "</div>" +
       '<p class="hero__alt">Déjà un compte ? <a href="#/connexion">Se connecter</a></p>' +
       "</div>" +
-      '<div class="hero__fan">' + fanHTML(fan, "Série Lobby · " + TCG_CARDS.length + " cartes") + "</div>" +
+      '<div class="hero__fan">' + fanHTML(fan, TCG_SERIES[1].short + " + " + TCG_SERIES[2].short + " · " + TCG_CARDS.length + " cartes") + "</div>" +
       "</div>" +
       "</section>" +
       '<div class="strip" aria-label="Quelques jeux présents">' +
@@ -503,11 +509,15 @@
       '<div class="boostershelf__foot">' +
       '<div class="boostershelf__actions">' +
       '<button type="button" class="btn btn--primary" data-pack-buy="lobby"' + (total ? "" : " disabled") + ">" +
-      icon("box") + " " + (total ? "Ouvrir un booster" : "Réserve vide") + "</button>" +
+      icon("box") + " " + (total ? "Ouvrir Série 1" : "Réserve vide") + "</button>" +
+      '<button type="button" class="btn btn--primary" data-pack-buy="serie2"' + (total ? "" : " disabled") + ">" +
+      icon("box") + " " + (total ? "Ouvrir Série 2" : "Réserve vide") + "</button>" +
       '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby"' + (canBuy ? "" : ' disabled title="' + (full ? "Réserve pleine : ouvre un booster avant d'en acheter un autre." : "Il te manque " + (cost - coins) + " tix") + '"') + ">" +
       icon("bolt") + " " + (full ? "Réserve pleine · " + total + " boosters" : canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
       '<button type="button" class="btn btn--ghost openbtn" data-bundle-pack="lobby"' + (canBundle ? "" : ' disabled title="Il te manque ' + missingBundle + ' tix"') + ">" +
-      icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " · " + formatPrice(bCost) + " tix" : "Pack ×" + bCount + " · " + formatPrice(missingBundle) + " tix manquants") + "</button>" +
+      icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " Série 1 · " + formatPrice(bCost) + " tix" : "Pack ×" + bCount + " Série 1 · " + formatPrice(missingBundle) + " tix manquants") + "</button>" +
+      '<button type="button" class="btn btn--ghost openbtn" data-bundle-pack="serie2"' + (canBundle ? "" : ' disabled title="Il te manque ' + missingBundle + ' tix"') + ">" +
+      icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " Série 2 · " + formatPrice(bCost) + " tix" : "Pack ×" + bCount + " Série 2 · " + formatPrice(missingBundle) + " tix manquants") + "</button>" +
       "</div>" +
       '<span class="boostershelf__timer">' + icon("hourglass") +
       (full ? " Réserve pleine" : " Prochain dans <b data-booster-countdown>" + formatCountdown(nextIn) + "</b>") +
@@ -572,7 +582,7 @@
       "</div></section>" +
       '<section class="collrow">' +
       "<h2>Ta collection</h2>" +
-      "<p>" + (toFind ? "Il te reste " + toFind + " cartes à trouver." : "Tu as toutes les cartes de la série !") + "</p>" +
+      "<p>" + (toFind ? "Il te reste " + toFind + " cartes à trouver." : "Tu as toutes les cartes !") + "</p>" +
       '<div class="progress"><i style="width:' + Math.round((owned / TCG_CARDS.length) * 100) + '%"></i></div>' +
       '<p class="collrow__count"><b>' + owned + "</b> / " + TCG_CARDS.length + " cartes</p>" +
       '<ul class="collrow__rar">' +
@@ -600,6 +610,7 @@
     return TCG_CARDS.filter((card) => {
       if (state.ownedFilter === "owned" && !isOwned(card.id)) return false;
       if (state.ownedFilter === "missing" && isOwned(card.id)) return false;
+      if (state.series !== "all" && (card.series || 1) !== Number(state.series)) return false;
       if (state.family !== "all" && card.family !== state.family) return false;
       if (state.rarity !== "all" && card.rarity !== state.rarity) return false;
       if (!query) return true;
@@ -613,7 +624,7 @@
   Object.keys(TCG_FAMILIES).forEach((key, index) => { FAMILY_RANK[key] = index; });
 
   function sortCards(list) {
-    const byNo = (a, b) => String(a.no).localeCompare(String(b.no));
+    const byNo = bySeriesNo;
     const copy = list.slice();
     if (state.sort === "name") copy.sort((a, b) => a.name.localeCompare(b.name, "fr") || byNo(a, b));
     else if (state.sort === "hp") copy.sort((a, b) => b.hp - a.hp || byNo(a, b));
@@ -650,6 +661,21 @@
 
   function catalogHTML(list) {
     if (state.sort !== "rarity" && state.sort !== "family") {
+      if (state.sort === "no" && state.series === "all") {
+        return [1, 2]
+          .map((id) => {
+            const items = list.filter((card) => (card.series || 1) === id);
+            if (!items.length) return "";
+            const meta = TCG_SERIES[id];
+            return (
+              '<section class="cardgroup" style="--rc:' + meta.color + '">' +
+              '<h2 class="cardgroup__head">' + esc(meta.name) + " <span>" + items.length + " carte" + (items.length > 1 ? "s" : "") + "</span></h2>" +
+              '<div class="grid">' + items.map(openCell).join("") + "</div>" +
+              "</section>"
+            );
+          })
+          .join("");
+      }
       return '<div class="grid">' + list.map(openCell).join("") + "</div>";
     }
     return groupCards(list)
@@ -659,6 +685,21 @@
           '<h2 class="cardgroup__head">' + esc(group.name) + " <span>" + group.items.length + " carte" + (group.items.length > 1 ? "s" : "") + "</span></h2>" +
           '<div class="grid">' + group.items.map(openCell).join("") + "</div>" +
           "</section>"
+      )
+      .join("");
+  }
+
+  function seriesChips() {
+    const items = [
+      { key: "all", label: "Toutes", count: TCG_CARDS.length },
+      { key: "1", label: TCG_SERIES[1].short, count: TCG_SERIES[1].total },
+      { key: "2", label: TCG_SERIES[2].short, count: TCG_SERIES[2].total }
+    ];
+    return items
+      .map(
+        (item) =>
+          '<button type="button" class="chip' + (state.series === item.key ? " is-on" : "") + '" data-series-filter="' + item.key + '" aria-pressed="' + (state.series === item.key) + '">' +
+          item.label + " <b>" + item.count + "</b></button>"
       )
       .join("");
   }
@@ -723,8 +764,8 @@
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Cartes</span></p>' +
       '<div class="page-head__row"><div><h1>Les ' + TCG_CARDS.length + ' cartes</h1>' +
       "<p>" + (state.user
-        ? "Ta collection et le catalogue complet. Les cartes grisées se trouvent dans les boosters."
-        : "Six familles, cinq raretés. Clique sur une carte pour lire son passif et ses attaques complètes.") + "</p></div>" +
+        ? "Ta collection et le catalogue complet, séparés en deux séries. Les cartes grisées se trouvent dans les boosters."
+        : "Deux séries, six familles, cinq raretés. Clique sur une carte pour lire son passif et ses attaques complètes.") + "</p></div>" +
       '<div class="page-head__side">' +
       (state.user ? '<span class="collection-owned">' + icon("check") + " <b>" + owned + "</b> / " + TCG_CARDS.length + " possédées</span>" : "") +
       (dupes.count ? '<button type="button" class="btn btn--ghost btn--sm sellall" data-sell-all data-sell-total="' + dupes.total + '">' + icon("coin") + " Vendre tous les doublons</button>" : "") +
@@ -739,6 +780,7 @@
       '<label class="sortpick"><span>Trier par</span><select id="card-sort">' + sortOptions() + "</select></label>" +
       "</div>" +
       '<div class="filters">' +
+      '<div class="filter" role="group" aria-label="Filtrer par série"><span class="filter__k">Série</span><div class="chips">' + seriesChips() + "</div></div>" +
       '<div class="filter" role="group" aria-label="Filtrer par famille"><span class="filter__k">Famille</span><div class="chips">' + familyChips() + "</div></div>" +
       '<div class="filter" role="group" aria-label="Filtrer par rareté"><span class="filter__k">Rareté</span><div class="chips">' + rarityChips() + "</div></div>" +
       "</div></div>" +
@@ -764,6 +806,11 @@
           ? TCG_CARDS.length + " cartes"
           : list.length + " carte" + (list.length > 1 ? "s" : "") + " sur " + TCG_CARDS.length;
     }
+    document.querySelectorAll("[data-series-filter]").forEach((button) => {
+      const on = button.dataset.seriesFilter === state.series;
+      button.classList.toggle("is-on", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
     document.querySelectorAll("[data-family-filter]").forEach((button) => {
       const on = button.dataset.familyFilter === state.family;
       button.classList.toggle("is-on", on);
@@ -1006,7 +1053,7 @@
       '<section class="rule"><span class="rule__k">' + icon("trophy") + " La lave</span><h2>Le terrain se referme</h2>" +
       "<p>À partir du tour 20, la carte active perd 5 PV au début de son tour. Au tour 30, 10 PV. Au tour 40, 18 PV. Personne ne joue éternellement.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("box") + " Boosters</span><h2>Agrandis ta collection</h2>" +
-      "<p>Chaque booster Lobby donne 6 cartes, dont une rare minimum, et chaque booster ouvert a 1 chance sur 3 500 d'être un god pack : 5 cartes légendaires ou mythiques et 1 carte promo. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2, MeepCity, Epic Minigames, Jailbreak) existent en plus de leur carte de base et sortent aussi dans les boosters. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster en plus (200 tix), tant que ta réserve n'est pas pleine (six boosters maximum), ou ouvrir le pack ×10 (3 000 tix) qui ouvre 10 boosters d'un coup. Les boosters reçus en cadeau respectent aussi la limite de six : le reste est gardé dans le cadeau. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
+      "<p>Les cartes sont rangées en deux séries séparées : la Série 1 (Lobby, 182 cartes) et la Série 2 (250 cartes). Deux boosters existent : le booster Série 1 et le booster Série 2, chacun avec sa propre liste de cartes. Chaque booster donne 6 cartes de sa série, dont une rare minimum, et chaque booster ouvert a 1 chance sur 3 500 d'être un god pack : 5 cartes légendaires ou mythiques et 1 carte promo en Série 1, ou 1 carte mythique en Série 2. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2, MeepCity, Epic Minigames, Jailbreak) existent en plus de leur carte de base et sortent dans les boosters de la Série 1. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster en plus (200 tix), tant que ta réserve n'est pas pleine (six boosters maximum), ou ouvrir le pack ×10 (3 000 tix) d'une série qui ouvre 10 boosters d'un coup. Les boosters reçus en cadeau respectent aussi la limite de six : le reste est gardé dans le cadeau. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("users") + " Duels</span><h2>Défie un joueur en ligne</h2>" +
       "<p>Appuie sur Défier quelqu'un : le serveur te met face à un autre joueur connecté. Chacun joue avec sa propre équipe. Un duel gagné rapporte 75 tix, un duel perdu 25.</p></section>" +
       "</div>" +
@@ -1411,6 +1458,12 @@
       startSolo();
       return;
     }
+    const series = event.target.closest("[data-series-filter]");
+    if (series) {
+      state.series = series.dataset.seriesFilter;
+      paintCollection();
+      return;
+    }
     const family = event.target.closest("[data-family-filter]");
     if (family) {
       state.family = family.dataset.familyFilter;
@@ -1430,6 +1483,7 @@
       return;
     }
     if (event.target.closest("[data-reset-filters]")) {
+      state.series = "all";
       state.family = "all";
       state.rarity = "all";
       state.ownedFilter = "all";

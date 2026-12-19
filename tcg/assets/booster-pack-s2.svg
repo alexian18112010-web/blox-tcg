@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 592" role="img" aria-label="Booster Série 2">
+  <rect x="6" y="6" width="428" height="580" rx="40" fill="#17203A"/>
+  <rect x="26" y="26" width="388" height="540" rx="24" fill="#7C3AED"/>
+  <path d="M414 84V160L190 480L82 480Z" fill="#A78BFA" opacity=".85"/>
+  <circle cx="220" cy="6" r="44" fill="#FFFFFF"/>
+  <circle cx="220" cy="6" r="30" fill="#17203A"/>
+  <path d="M220 128 L244 196 L316 198 L259 242 L280 312 L220 270 L160 312 L181 242 L124 198 L196 196 Z" fill="#FB923C" stroke="#17203A" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M220 146 L238 200 L292 202 L250 234 L265 288 L220 258 L220 146 Z" fill="#FDBA74"/>
+  <rect x="26" y="486" width="388" height="80" rx="14" fill="#FB923C"/>
+  <rect x="86" y="512" width="268" height="10" rx="5" fill="#17203A" opacity=".55"/>
+  <rect x="126" y="534" width="188" height="10" rx="5" fill="#17203A" opacity=".35"/>
+</svg>

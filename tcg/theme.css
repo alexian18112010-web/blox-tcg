@@ -257,6 +257,12 @@ html[data-theme="dark"] .btn.openbtn.is-armed,
 html[data-theme="dark"] .btn.openbtn.is-armed:hover { border-color: var(--ink); background: var(--ink); color: #101828; }
 
 .packgrid--single { grid-template-columns: minmax(0, 880px); }
+.packgrid--double { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pack:not(.pack--hero) .pack__art { height: 220px; }
+.pack:not(.pack--hero) .pack__art--photo { display: grid; place-items: center; padding: 12px 12px 8px; }
+.pack:not(.pack--hero) .pack__photo { width: auto; max-width: 100%; height: 196px; filter: drop-shadow(0 8px 14px rgba(21, 29, 51, .25)); }
+.pack__bundle { margin-top: auto; width: 100%; }
+@media (max-width: 760px) { .packgrid--double { grid-template-columns: 1fr; } }
 .pack--hero { flex-direction: row; }
 .pack--hero .pack__art--photo {
   flex: 0 0 300px;

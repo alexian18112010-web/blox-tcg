@@ -177,8 +177,8 @@
     return data.user;
   }
 
-  async function openPack() {
-    const data = await request("/api/packs/open", { method: "POST", body: {} });
+  async function openPack(packId) {
+    const data = await request("/api/packs/open", { method: "POST", body: { pack: packId || "lobby" } });
     if (data.user) setUser(data.user);
     return data;
   }
@@ -195,8 +195,8 @@
     return data;
   }
 
-  async function openBundle() {
-    const data = await request("/api/packs/bundle", { method: "POST", body: {} });
+  async function openBundle(packId) {
+    const data = await request("/api/packs/bundle", { method: "POST", body: { pack: packId || "lobby" } });
     if (data.user) setUser(data.user);
     return data;
   }

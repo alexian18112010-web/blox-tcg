@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const TCGEngine = require("./engine.js");
-const { TCG_CARDS, TCG_BY_ID, TCG_RARITIES, TCG_VARIANTS, TCG_CARD_PRICE } = require("./data.js");
+const { TCG_CARDS, TCG_BY_ID, TCG_RARITIES, TCG_VARIANTS, TCG_CARD_PRICE, TCG_SERIES } = require("./data.js");
 
 const ROOT = path.resolve(import.meta.dir);
 const DATA_DIR = path.join(ROOT, ".data");
@@ -197,18 +197,42 @@ function formatTix(value) {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
-/* Un seul booster : gratuit, six en réserve, un toutes les heures. */
+/* Deux boosters, un par série : même réserve de six boosters gratuits (un
+   toutes les heures). Chaque booster tire uniquement dans sa série. */
 const PACKS = [
   {
     id: "lobby",
-    name: "Booster Lobby",
-    tagline: "Six cartes, une rare minimum, et une chance de god pack. Un booster gratuit toutes les heures.",
+    series: 1,
+    name: "Booster Série 1 · Lobby",
+    tagline: "Six cartes de la Série 1 (avec les promos OG), une rare minimum, et une chance de god pack.",
     count: 6,
     guarantee: "rare",
     accent: "#2F4BFF",
     odds: { commune: 54.5, rare: 30, epique: 12, legendaire: 2.6, mythique: 0.4, promo: 0.5 }
+  },
+  {
+    id: "serie2",
+    series: 2,
+    name: "Booster Série 2",
+    tagline: "Six cartes de la Série 2 (250 nouvelles cartes), une rare minimum, et une chance de god pack.",
+    count: 6,
+    guarantee: "rare",
+    accent: "#7C3AED",
+    odds: { commune: 55, rare: 29, epique: 11.5, legendaire: 3.5, mythique: 1 }
   }
 ];
+
+function packById(id) {
+  return PACKS.find((pack) => pack.id === id) || PACKS[0];
+}
+
+function packPool(pack) {
+  return TCG_CARDS.filter((card) => (card.series || 1) === pack.series);
+}
+
+function packGodText(pack) {
+  return pack.series === 1 ? "5 légendaires ou mythiques + 1 carte promo" : "5 légendaires ou mythiques + 1 carte mythique";
+}
 
 const SOLO_WIN = 40;
 const SOLO_LOSS = 12;
@@ -446,9 +470,11 @@ function chooseRarity(odds) {
   return entries[entries.length - 1][0];
 }
 
-function pickCard(rarity, chosen) {
-  let pool = TCG_CARDS.filter((card) => card.rarity === rarity && !chosen.has(card.id));
-  if (!pool.length) pool = TCG_CARDS.filter((card) => card.rarity === rarity);
+function pickCard(pack, rarity, chosen) {
+  const all = packPool(pack);
+  let pool = all.filter((card) => card.rarity === rarity && !chosen.has(card.id));
+  if (!pool.length) pool = all.filter((card) => card.rarity === rarity);
+  if (!pool.length) return null;
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -468,32 +494,34 @@ function rollPack(pack) {
   const cards = [];
   for (let i = 0; i < pack.count; i += 1) {
     const rarity = chooseRarity(pack.odds);
-    const card = pickCard(rarity, chosen);
+    const card = pickCard(pack, rarity, chosen);
+    if (!card) continue;
     chosen.add(card.id);
     cards.push(card);
   }
   const floor = RARITY_ORDER[pack.guarantee];
   if (!cards.some((card) => RARITY_ORDER[card.rarity] >= floor)) {
-    const pool = TCG_CARDS.filter((card) => RARITY_ORDER[card.rarity] >= floor);
-    const card = pool[Math.floor(Math.random() * pool.length)];
-    cards[cards.length - 1] = card;
+    const pool = packPool(pack).filter((card) => RARITY_ORDER[card.rarity] >= floor);
+    if (pool.length) cards[cards.length - 1] = pool[Math.floor(Math.random() * pool.length)];
   }
   return cards;
 }
 
 /* God pack : 5 cartes légendaires ou mythiques (60 % légendaire, 40 %
-   mythique) et 1 carte promo, sans doublon d'id dans le booster. */
-function rollGodPack() {
+   mythique) et 1 carte bonus, sans doublon d'id dans le booster. La carte
+   bonus est une promo dans la Série 1 et une mythique dans la Série 2. */
+function rollGodPack(pack) {
   const chosen = new Set();
   const cards = [];
   for (let i = 0; i < 5; i += 1) {
     const rarity = Math.random() < 0.6 ? "legendaire" : "mythique";
-    const card = pickCard(rarity, chosen);
+    const card = pickCard(pack, rarity, chosen);
+    if (!card) continue;
     chosen.add(card.id);
     cards.push(card);
   }
-  const promo = pickCard("promo", chosen);
-  cards.push(promo);
+  const bonus = pickCard(pack, pack.series === 1 ? "promo" : "mythique", chosen);
+  if (bonus) cards.push(bonus);
   return cards;
 }
 
@@ -502,7 +530,7 @@ function rollGodPack() {
    Chaque booster ouvert a 1 chance sur 3 500 d'être un god pack. */
 function grantPack(user, pack) {
   const god = Math.random() < 1 / GOD_PACK_DENOM;
-  const cards = god ? rollGodPack() : rollPack(pack);
+  const cards = god ? rollGodPack(pack) : rollPack(pack);
   const owned = new Set(user.owned);
   if (!user.copies || typeof user.copies !== "object") user.copies = {};
   if (!user.active || typeof user.active !== "object") user.active = {};
@@ -553,6 +581,11 @@ function openPack(user, pack) {
 function packCatalog() {
   return PACKS.map((pack) => ({
     id: pack.id,
+    series: pack.series,
+    seriesCode: TCG_SERIES[pack.series].code,
+    seriesName: TCG_SERIES[pack.series].name,
+    total: packPool(pack).length,
+    godText: packGodText(pack),
     name: pack.name,
     tagline: pack.tagline,
     count: pack.count,
@@ -985,10 +1018,12 @@ async function handleApi(request, url) {
 
   if (request.method === "POST" && url.pathname === "/api/packs/open") {
     if (!user) return json({ error: "Connecte-toi pour ouvrir un booster." }, 401);
-    const result = openPack(user, PACKS[0]);
+    const body = await readBody(request);
+    const pack = packById(body && body.pack);
+    const result = openPack(user, pack);
     if (result.error) return json({ error: result.error, user: publicUser(user) }, 400);
     await saveDb();
-    return json(result);
+    return json(Object.assign({ pack: pack.id }, result));
   }
 
   /* Achat d'un booster avec des tix : il s'ajoute à la réserve s'il reste de
@@ -1014,6 +1049,8 @@ async function handleApi(request, url) {
      booster a sa propre chance de god pack et remplit la collection. */
   if (request.method === "POST" && url.pathname === "/api/packs/bundle") {
     if (!user) return json({ error: "Connecte-toi pour ouvrir le pack ×10." }, 401);
+    const body = await readBody(request);
+    const pack = packById(body && body.pack);
     refreshBoosters(user);
     if ((Number(user.coins) || 0) < BUNDLE_COST) {
       return json({ error: "Il te faut " + formatTix(BUNDLE_COST) + " tix pour ouvrir " + BUNDLE_COUNT + " boosters.", user: publicUser(user), cost: BUNDLE_COST }, 400);
@@ -1021,10 +1058,10 @@ async function handleApi(request, url) {
     user.coins = (Number(user.coins) || 0) - BUNDLE_COST;
     const packs = [];
     for (let i = 0; i < BUNDLE_COUNT; i += 1) {
-      packs.push(grantPack(user, PACKS[0]));
+      packs.push(grantPack(user, pack));
     }
     await saveDb();
-    return json({ packs, user: publicUser(user), paid: BUNDLE_COST });
+    return json({ packs, pack: pack.id, user: publicUser(user), paid: BUNDLE_COST });
   }
 
   if (request.method === "POST" && url.pathname === "/api/solo") {

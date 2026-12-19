@@ -27,5 +27,11 @@ window.TCG_GAME_PHOTOS = {
   "all-star-tower-defense": "assets/games/all-star-tower-defense.png",
   "sols-rng": "assets/games/sols-rng.png",
   "grow-a-garden": "assets/games/grow-a-garden.png",
-  "steal-a-brainrot": "assets/games/steal-a-brainrot.png"
+  "steal-a-brainrot": "assets/games/steal-a-brainrot.png",
+  "promo-pizza-place": "assets/games/promo-pizza-place.png",
+  "promo-natural-disaster": "assets/games/promo-natural-disaster.png",
+  "promo-epic-minigames": "assets/games/promo-epic-minigames.png",
+  "promo-meepcity": "assets/games/promo-meepcity.png",
+  "promo-jailbreak": "assets/games/promo-jailbreak.png",
+  "promo-murder-mystery-2": "assets/games/promo-murder-mystery-2.png"
 };

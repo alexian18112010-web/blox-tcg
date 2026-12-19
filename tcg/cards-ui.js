@@ -68,6 +68,7 @@
     const rarity = TCG_RARITIES[cardData.rarity];
     const variantKey = options.variant && TCG_VARIANTS[options.variant] ? options.variant : "";
     const variant = variantKey ? TCG_VARIANTS[variantKey] : null;
+    const series = (typeof TCG_SERIES !== "undefined" && TCG_SERIES[cardData.series]) || { total: TCG_SET.total, code: TCG_SET.code };
     const hp = options.hp == null ? cardData.hp : options.hp;
     const maxHp = options.maxHp || cardData.hp;
     const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
@@ -107,7 +108,7 @@
       '<span class="card__passive-n">' + cardData.passive.name + "</span>" +
       "</div>" +
       "</div>" +
-      '<div class="card__foot"><span>#' + cardData.no + " / " + TCG_SET.total + "</span><span>" + TCG_SET.code + "</span></div>" +
+      '<div class="card__foot"><span>#' + cardData.no + " / " + series.total + "</span><span>" + series.code + "</span></div>" +
       "</article>"
     );
   }
@@ -117,9 +118,11 @@
     const family = TCG_FAMILIES[cardData.family];
     const rarity = TCG_RARITIES[cardData.rarity];
     const variant = options.variant && TCG_VARIANTS[options.variant] ? TCG_VARIANTS[options.variant] : null;
+    const series = (typeof TCG_SERIES !== "undefined" && TCG_SERIES[cardData.series]) || { name: TCG_SET.name, short: TCG_SET.name, color: "#2F4BFF" };
     return (
       '<div class="detail">' +
       '<div class="detail__eyebrow"><span class="tag tag--fam" style="--tag:' + family.color + '">' + icon(family.icon) + family.name + "</span>" +
+      '<span class="tag tag--fam" style="--tag:' + series.color + '">' + esc(series.short) + "</span>" +
       '<span class="tag tag--rar" style="--tag:' + rarity.color + '"><i></i>' + rarity.name + "</span>" +
       (variant ? '<span class="tag tag--var" style="--tag:' + variant.color + '">' + variant.name + "</span>" : "") +
       "</div>" +
@@ -129,7 +132,7 @@
       '<div class="detail__stats">' +
       '<div><span>Points de vie</span><b>' + cardData.hp + "</b></div>" +
       '<div><span>Famille</span><b>' + family.name + "</b></div>" +
-      '<div><span>Numéro</span><b>#' + cardData.no + "</b></div>" +
+      '<div><span>Numéro</span><b>#' + cardData.no + " · " + esc(series.short) + "</b></div>" +
       "</div>" +
       '<div class="detail__passive"><span>Passif · ' + cardData.passive.name + "</span><p>" + cardData.passive.text + "</p></div>" +
       (variant
