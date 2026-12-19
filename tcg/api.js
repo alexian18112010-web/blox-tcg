@@ -4,6 +4,25 @@
   "use strict";
 
   const TOKEN_KEY = "roblox-arena-session-v2";
+
+  /* Version chargée par cette page : le numéro « ?v= » du script app.js.
+     Le serveur lit le même numéro dans index.html, donc un seul bump suffit.
+     La lecture attend que la balise <script> d'app.js soit dans la page. */
+  let pageVer = "";
+  function pageVersion() {
+    if (pageVer) return pageVer;
+    try {
+      const script = document.querySelector('script[src*="app.js?v="]');
+      const match = script ? String(script.getAttribute("src") || "").match(/[?&]v=(\d+)/) : null;
+      if (match) pageVer = match[1];
+    } catch (error) {
+      /* version inconnue */
+    }
+    return pageVer;
+  }
+
+  let versionAlerted = false;
+
   const state = {
     token: "",
     user: null,
@@ -41,6 +60,16 @@
     window.dispatchEvent(new CustomEvent("tcg:user", { detail: state.user }));
   }
 
+  /* Une version plus récente est en ligne : on prévient la page pour qu'elle
+     affiche un petit message et s'actualise. */
+  function noteVersion(version) {
+    const next = String(version || "").trim();
+    const mine = pageVersion();
+    if (!/^[1-9]\d*$/.test(next) || !mine || next === mine || versionAlerted) return;
+    versionAlerted = true;
+    window.dispatchEvent(new CustomEvent("tcg:update", { detail: { from: mine, to: next } }));
+  }
+
   function setSite(site) {
     const next = site || {};
     const maintenance = !!next.maintenance;
@@ -53,6 +82,7 @@
   async function loadSite() {
     try {
       const data = await request("/api/site");
+      if (data && data.version) noteVersion(data.version);
       if (data && data.site) setSite(data.site);
     } catch (error) {
       /* statut indisponible : on garde l'état connu */
@@ -78,6 +108,12 @@
       const network = new Error("Le serveur ne répond pas. Vérifie qu'il est bien lancé.");
       network.status = 0;
       throw network;
+    }
+
+    /* Seulement sur les lectures : une ouverture de booster (POST) ne doit
+       pas déclencher l'actualisation au milieu de l'affichage des cartes. */
+    if (String(config.method || "GET").toUpperCase() === "GET") {
+      noteVersion(response.headers.get("x-app-version"));
     }
 
     let data = null;
@@ -333,4 +369,11 @@
       return !!state.token;
     }
   };
+
+  Object.defineProperty(window.TCGApi, "version", {
+    enumerable: true,
+    get: function () {
+      return pageVersion();
+    }
+  });
 })();

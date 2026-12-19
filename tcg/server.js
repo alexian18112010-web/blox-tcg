@@ -11,6 +11,7 @@ const TCGEngine = require("./engine.js");
 const { TCG_CARDS, TCG_BY_ID, TCG_RARITIES, TCG_VARIANTS, TCG_CARD_PRICE, TCG_SERIES } = require("./data.js");
 
 const ROOT = path.resolve(import.meta.dir);
+const INDEX_FILE = path.join(ROOT, "index.html");
 const DATA_DIR = path.join(ROOT, ".data");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 const SESSIONS_FILE = path.join(DATA_DIR, "sessions.json");
@@ -20,6 +21,25 @@ const PORT = Number(process.env.PORT) || 8124;
 const HOST = process.env.HOST || "127.0.0.1";
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
+
+/* Version de la page : le numéro « ?v= » d'index.html. Les clients déjà
+   ouverts la comparent à la leur pour afficher « Nouvelle version » et
+   actualiser la page après chaque mise à jour. */
+const versionCache = { mtime: -1, version: "" };
+function appVersion() {
+  try {
+    const stat = fs.statSync(INDEX_FILE);
+    if (stat.mtimeMs !== versionCache.mtime) {
+      const html = fs.readFileSync(INDEX_FILE, "utf8");
+      const match = html.match(/app\.js\?v=(\d+)/) || html.match(/\?v=(\d+)/);
+      versionCache.mtime = stat.mtimeMs;
+      versionCache.version = match ? match[1] : "";
+    }
+  } catch (error) {
+    /* fichier illisible : on garde la dernière version connue */
+  }
+  return versionCache.version;
+}
 
 const STARTER_CARDS = [
   "adopt-me",
@@ -1091,13 +1111,13 @@ const MIME = {
 };
 
 function json(value, status) {
-  return new Response(JSON.stringify(value), {
-    status: status || 200,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store"
-    }
-  });
+  const headers = {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store"
+  };
+  const version = appVersion();
+  if (version) headers["x-app-version"] = version;
+  return new Response(JSON.stringify(value), { status: status || 200, headers });
 }
 
 async function readBody(request) {
@@ -1119,7 +1139,7 @@ async function handleApi(request, url) {
   if (user && refreshBoosters(user)) await saveDb();
 
   if (request.method === "GET" && url.pathname === "/api/site") {
-    return json({ site: siteConfig() });
+    return json({ site: siteConfig(), version: appVersion() || undefined });
   }
 
   /* Maintenance : seuls l'administrateur (et sa connexion) gardent l'accès.

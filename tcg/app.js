@@ -1696,6 +1696,56 @@
 
   /* ---------------- démarrage ---------------- */
 
+  /* Mise à jour du site : un petit message s'affiche puis la page s'actualise
+     toute seule pour charger la nouvelle version. */
+  let pageUpdating = false;
+  let updateTimer = null;
+
+  function startPageUpdate() {
+    if (pageUpdating) return;
+    pageUpdating = true;
+    const banner = document.getElementById("update-banner");
+    if (banner) {
+      /* Ferme les fenêtres ouvertes (carte, booster…) pour que le message
+         soit bien visible au-dessus, juste avant l'actualisation. */
+      document.querySelectorAll("dialog[open]").forEach((el) => {
+        if (el.id === "update-banner") return;
+        try {
+          el.close();
+        } catch (error) {
+          /* fenêtre déjà fermée */
+        }
+      });
+      try {
+        if (typeof banner.show === "function" && !banner.open) banner.show();
+      } catch (error) {
+        /* le message reste affiché sans le mode boîte de dialogue */
+      }
+      void banner.offsetWidth;
+      banner.classList.add("is-on");
+      const button = banner.querySelector("[data-update-now]");
+      if (button) {
+        try {
+          button.focus({ preventScroll: true });
+        } catch (error) {
+          /* focus impossible : le bouton reste cliquable */
+        }
+      }
+    }
+    clearTimeout(updateTimer);
+    updateTimer = setTimeout(() => {
+      window.location.reload();
+    }, 4000);
+  }
+
+  window.addEventListener("tcg:update", startPageUpdate);
+
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-update-now]")) return;
+    clearTimeout(updateTimer);
+    window.location.reload();
+  });
+
   window.addEventListener("tcg:site", () => {
     if (siteReloading) return;
     const route = document.body.dataset.route;
