@@ -131,6 +131,9 @@ const SERIES_TOTAL = TCG_SERIES[1].total + TCG_SERIES[2].total;
 const PROMO_TOTAL = TCG_CARDS.filter((card) => card.rarity === "promo").length;
 const STAFF_HOW = "Réservé au staff";
 const ADMIN_BEAT_TITLE = "tombeur-kaboubois";
+const ROIFURET_BEAT_TITLE = "tombeur-roifuret";
+/* Compte roifuret : identifié par son identifiant stable, le pseudo peut changer. */
+const ROIFURET_ACCOUNT_ID = "b28b0f06-782a-49a2-a8e6-3f01335abe4b";
 
 const TITLES = [
   /* progression de base */
@@ -172,6 +175,7 @@ const TITLES = [
   { id: "champion", name: "Champion", how: "Gagne 50 duels", test: (a) => (Number(a.pvpWins) || 0) >= 50 },
   { id: "invaincu", name: "Invaincu", how: "Gagne 10 duels sans en perdre un", test: (a) => (Number(a.pvpWins) || 0) >= 10 && (Number(a.pvpLosses) || 0) === 0 },
   { id: ADMIN_BEAT_TITLE, name: "Kill the admin", how: "Bats un administrateur en duel en ligne", test: (a) => (Number(a.adminWins) || 0) >= 1 },
+  { id: ROIFURET_BEAT_TITLE, name: "Tueur de roifuret", how: "Bats roifuret en duel en ligne", test: (a) => (Number(a.roifuretWins) || 0) >= 1 },
   { id: "combattant", name: "Combattant", how: "Gagne 10 combats solo", test: (a) => (Number(a.wins) || 0) >= 10 },
   { id: "soldat", name: "Soldat", how: "Gagne 25 combats solo", test: (a) => (Number(a.wins) || 0) >= 25 },
   { id: "marathonien", name: "Marathonien", how: "Termine 200 combats solo", test: (a) => (Number(a.wins) || 0) + (Number(a.losses) || 0) >= 200 },
@@ -580,6 +584,10 @@ const ADMIN_NAMES = ["kaboubois", "kendo341"];
 
 function isAdmin(user) {
   return !!user && ADMIN_NAMES.includes(String(user.name).toLowerCase());
+}
+
+function isRoifuret(account) {
+  return !!account && account.id === ROIFURET_ACCOUNT_ID;
 }
 
 function isBanned(account) {
@@ -1106,6 +1114,12 @@ function handlePvpMessage(ws, msg) {
           participant.adminWins = (Number(participant.adminWins) || 0) + 1;
           if (!already) titleWon = titleInfo(ADMIN_BEAT_TITLE).name;
         }
+        /* Battre roifuret en duel débloque le titre « Tueur de roifuret ». */
+        if (foe && isRoifuret(foe)) {
+          const already = titleUnlocked(participant, ROIFURET_BEAT_TITLE);
+          participant.roifuretWins = (Number(participant.roifuretWins) || 0) + 1;
+          if (!already) titleWon = titleInfo(ROIFURET_BEAT_TITLE).name;
+        }
       } else {
         participant.pvpLosses += 1;
       }
@@ -1242,6 +1256,7 @@ async function handleApi(request, url) {
       pvpWins: 0,
       pvpLosses: 0,
       adminWins: 0,
+      roifuretWins: 0,
       packsOpened: 0,
       quests: { day: questDay(), opens: 0, wins: 0, s2: 0, claimed: {} },
       title: "",
