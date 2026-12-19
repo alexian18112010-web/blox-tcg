@@ -217,7 +217,7 @@
       '<img class="pack__photo" src="' + packArt(pack) + '" alt="' + esc(pack.name) + '" width="440" height="592" loading="lazy" decoding="async">' +
       "</div>" +
       '<div class="pack__body">' +
-      '<span class="tag tag--blue">' + icon("box") + " " + esc(series.short) + " · " + (Number(pack.total) || 0) + " cartes</span>" +
+      '<span class="tag pack__tag">' + icon("box") + " " + esc(series.short) + " · " + (Number(pack.total) || 0) + " cartes</span>" +
       "<h2>" + esc(pack.name) + "</h2>" +
       '<p class="pack__tagline">' + esc(pack.tagline) + "</p>" +
       '<p class="pack__godline">' + icon("sparkles") + " <span><b>God pack</b> · 1 booster sur " + formatTix(godPackDenom()) + " : " + esc(packGodText(pack)) + ".</span></p>" +
@@ -242,7 +242,11 @@
           "</ul>" +
           '<p class="pack__finishnote">Une finition change l\'aspect de la carte, pas ses statistiques.</p>'
         : "") +
-      '<button type="button" class="btn btn--primary openbtn pack__bundle" data-bundle-pack="' + esc(pack.id) + '"' +
+      '<div class="pack__actions">' +
+      '<button type="button" class="btn btn--pack openbtn pack__open" style="--pk:' + esc(pack.accent || "#2F4BFF") + '" data-pack-buy="' + esc(pack.id) + '"' +
+      (reserve ? "" : ' disabled title="Ta réserve est vide : le prochain booster gratuit arrive bientôt."') + ">" +
+      icon("box") + " " + (reserve ? "Ouvrir ce booster" : "Réserve vide") + "</button>" +
+      '<button type="button" class="btn btn--ghost openbtn pack__bundle" data-bundle-pack="' + esc(pack.id) + '"' +
       (canBundle ? "" : ' disabled title="Il te manque ' + missingBundle + ' tix"') + ">" +
       icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " · " + formatTix(bCost) + " tix" : "Pack ×" + bCount + " · " + formatTix(missingBundle) + " tix manquants") +
       "</button>" +
@@ -250,7 +254,7 @@
         ? '<button type="button" class="btn btn--ghost openbtn pack__openall" data-open-all-pack="' + esc(pack.id) + '" title="Ouvre toute ta réserve d\'un coup dans cette série, sans tix.">' +
           icon("box") + " Tout ouvrir · " + allCount + " booster" + (allCount > 1 ? "s" : "") + (reserve > allMax ? " sur " + reserve : "") + "</button>"
         : "") +
-      "</div></article>"
+      "</div></div></article>"
     );
   }
 
@@ -274,13 +278,13 @@
     return (
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Boosters</span></p>' +
-      '<div class="page-head__row"><div><h1>Boosters</h1><p>Deux boosters : Série 1 (Lobby) et Série 2 (250 cartes). Ta réserve est commune : un booster gratuit toutes les heures, six maximum. Avec des tix : un booster en plus (' + cost + " tix) s'il reste de la place, ou le pack ×" + bCount + " (" + formatTix(bCost) + " tix) d'une série.</p></div>" +
+      '<div class="page-head__row"><div><h1>Boosters</h1><p>Deux boosters : la Série 1 en bleu (Lobby, 182 cartes) et la Série 2 en violet (250 cartes). Choisis ton booster ci-dessous puis appuie sur « Ouvrir ce booster ». Ta réserve est commune : un booster gratuit toutes les heures, six maximum. Avec des tix : un booster en plus (' + cost + " tix) s'il reste de la place, ou le pack ×" + bCount + " (" + formatTix(bCost) + " tix) de la série choisie.</p></div>" +
       '<div class="page-head__side"><span class="coinbalance">' + tixLogo() + " <b data-user-coins>" + current.coins + "</b> tix</span>" +
       '<span class="count"><b>' + (total > max ? total : total + " / " + max) + "</b> boosters</span>" +
       '<a class="btn btn--ghost btn--sm" href="#/collection">Ma collection</a></div></div></header>' +
       '<div class="wrap shop">' +
       '<section class="openbar">' +
-      '<div class="openbar__stock"><p class="panel__label">Ouvrir un booster</p>' +
+      '<div class="openbar__stock"><p class="panel__label">Ta réserve</p>' +
       "<b>" + (total ? total + " booster" + (total > 1 ? "s" : "") + " prêt" + (total > 1 ? "s" : "") : "Réserve vide") + "</b>" +
       '<span class="openbar__timer">' + icon("hourglass") +
       (full
@@ -288,10 +292,7 @@
         : " Prochain gratuit dans <b data-booster-countdown>" + countdownText(nextIn) + "</b>") +
       "</span></div>" +
       '<div class="openbar__actions">' +
-      '<button type="button" class="btn btn--primary" data-pack-buy="lobby"' + (total ? "" : " disabled") + ">" +
-      icon("box") + " " + (total ? "Ouvrir Série 1" : "Réserve vide") + "</button>" +
-      '<button type="button" class="btn btn--primary" data-pack-buy="serie2"' + (total ? "" : " disabled") + ">" +
-      icon("box") + " " + (total ? "Ouvrir Série 2" : "Réserve vide") + "</button>" +
+      '<span class="openbar__pickhint">' + icon("down") + " Choisis ton booster ci-dessous : Série 1 en bleu, Série 2 en violet.</span>" +
       '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby"' + (canBuy ? "" : ' disabled title="' + (full ? "Réserve pleine : ouvre un booster avant d'en acheter un autre." : "Il te manque " + missing + " tix") + '"') + ">" +
       icon("bolt") + " " + (full ? "Réserve pleine · " + total + " boosters" : canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
       "</div></section>" +
@@ -304,7 +305,7 @@
         : '<div class="empty"><p>Les boosters sont indisponibles. Recharge la page.</p></div>') +
       '<div class="shop__note">' +
       '<span class="shop__note-ico">' + icon("bulb") + "</span>" +
-      "<div><b>Comment ça marche ?</b><p>Deux boosters séparent les séries : la Série 1 (Lobby, 182 cartes dont les 6 promos OG) et la Série 2 (250 cartes). Chaque booster contient 6 cartes de sa série, dont une rare minimum, avec 1 chance sur " + formatTix(godPackDenom()) + " d'être un god pack : 5 légendaires ou mythiques + 1 carte promo en Série 1, ou + 1 carte mythique en Série 2. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2…) sortent dans les boosters de la Série 1. Un doublon reste dans ta collection : il se revend depuis la fiche de la carte ou avec « Vendre tous les doublons ». Une version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil, en choisissant la série. « Tout ouvrir » ouvre toute ta réserve d'un coup dans la série choisie, sans tix (" + openAllMax() + " boosters maximum par clic). Avec des tix, « Acheter un booster » ajoute un booster à ta réserve s'il reste de la place (six boosters maximum) : il s'ouvre quand tu veux, et le minuteur du booster gratuit ne bouge pas. « Pack ×" + bCount + " » ouvre " + bCount + " boosters d'une série tout de suite pour " + formatTix(bCost) + " tix, chacun avec sa chance de god pack. La boutique permet aussi de passer l'attente du prochain booster gratuit pour " + cost + " tix.</p></div>" +
+      "<div><b>Comment ça marche ?</b><p>Deux boosters séparent les séries : la Série 1 en bleu (Lobby, 182 cartes dont les 6 promos OG) et la Série 2 en violet (250 cartes). Choisis le booster que tu veux ouvrir : chaque carte a son bouton « Ouvrir ce booster ». Chaque booster contient 6 cartes de sa série, dont une rare minimum, avec 1 chance sur " + formatTix(godPackDenom()) + " d'être un god pack : 5 légendaires ou mythiques + 1 carte promo en Série 1, ou + 1 carte mythique en Série 2. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2…) sortent dans les boosters de la Série 1. Un doublon reste dans ta collection : il se revend depuis la fiche de la carte ou avec « Vendre tous les doublons ». Une version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil, en choisissant la série. « Tout ouvrir » ouvre toute ta réserve d'un coup dans la série choisie, sans tix (" + openAllMax() + " boosters maximum par clic). Avec des tix, « Acheter un booster » ajoute un booster à ta réserve s'il reste de la place (six boosters maximum) : il s'ouvre quand tu veux, et le minuteur du booster gratuit ne bouge pas. « Pack ×" + bCount + " » ouvre " + bCount + " boosters d'une série tout de suite pour " + formatTix(bCost) + " tix, chacun avec sa chance de god pack. La boutique permet aussi de passer l'attente du prochain booster gratuit pour " + cost + " tix.</p></div>" +
       "</div></div>"
     );
   }
@@ -750,7 +751,7 @@
           const on = current.title === title.id;
           const how = title.how + (title.progress ? " · " + title.progress : "");
           return (
-            '<button type="button" class="titlepick' + (on ? " is-on" : "") + (title.unlocked ? "" : " is-locked") + (title.staff ? " titlepick--staff" : "") + '" data-title-pick="' + title.id + '" aria-pressed="' + on + '"' +
+            '<button type="button" class="titlepick' + (on ? " is-on" : "") + (title.unlocked ? "" : " is-locked") + (title.staff ? " titlepick--staff" : "") + (title.special ? " titlepick--special" : "") + '" data-title-pick="' + title.id + '" aria-pressed="' + on + '"' +
             (title.unlocked ? "" : " disabled") + ' title="' + esc(how) + '">' +
             '<span class="titlepick__name">' + esc(title.name) + "</span>" +
             '<span class="titlepick__how">' + (title.unlocked ? (on ? "Titre affiché" : "Débloqué") : esc(how)) + "</span>" +

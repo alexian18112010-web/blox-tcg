@@ -124,10 +124,7 @@ function seriesCount(account, seriesId) {
   return cardsOf(account).filter((id) => TCG_BY_ID[id] && (TCG_BY_ID[id].series || 1) === seriesId).length;
 }
 
-function seriesOpened(account, seriesId) {
-  const map = account && account.packsBySeries;
-  return map && typeof map === "object" ? Number(map[seriesId]) || 0 : 0;
-}
+const SERIES_TOTAL = TCG_SERIES[1].total + TCG_SERIES[2].total;
 
 const PROMO_TOTAL = TCG_CARDS.filter((card) => card.rarity === "promo").length;
 const STAFF_HOW = "Réservé au staff";
@@ -137,7 +134,6 @@ const TITLES = [
   /* progression de base */
   { id: "rookie", name: "Nouveau joueur", how: "Crée ton compte", test: () => true },
   { id: "collectionneur", name: "Collectionneur", how: "Possède 50 cartes", test: (a) => cardsOf(a).length >= 50 },
-  { id: "completiste", name: "Complétiste", how: "Possède les " + TCG_CARDS.length + " cartes", test: (a) => cardsOf(a).length >= TCG_CARDS.length },
   { id: "duelliste", name: "Duelliste", how: "Gagne 10 duels", test: (a) => (Number(a.pvpWins) || 0) >= 10 },
   { id: "gladiateur", name: "Gladiateur", how: "Gagne 25 duels", test: (a) => (Number(a.pvpWins) || 0) >= 25 },
   { id: "veteran", name: "Vétéran", how: "Gagne 50 combats solo", test: (a) => (Number(a.wins) || 0) >= 50 },
@@ -157,13 +153,16 @@ const TITLES = [
   { id: "tueur-mythes", name: "Tueur de mythes", how: "Possède 1 carte mythique", test: (a) => mythicCount(a) >= 1 },
   { id: "titan", name: "Titan", how: "Possède 10 cartes mythiques", test: (a) => mythicCount(a) >= 10 },
 
-  /* séries */
-  { id: "serie1-complet", name: "Complétiste Série 1", how: "Possède les " + TCG_SERIES[1].total + " cartes de la Série 1", count: (a) => seriesCount(a, 1), target: TCG_SERIES[1].total },
+  /* séries : un seul grand titre pour les deux séries complètes */
+  {
+    id: "legende-series",
+    name: "Légende des séries",
+    how: "Possède toutes les cartes des Séries 1 et 2 (" + TCG_SERIES[1].total + " + " + TCG_SERIES[2].total + ")",
+    count: (a) => Math.min(seriesCount(a, 1), TCG_SERIES[1].total) + Math.min(seriesCount(a, 2), TCG_SERIES[2].total),
+    target: SERIES_TOTAL,
+    special: true
+  },
   { id: "promos-og", name: "Gardien des promos", how: "Possède les " + PROMO_TOTAL + " cartes promo OG", count: (a) => rarityCount(a, "promo"), target: PROMO_TOTAL },
-  { id: "serie2-50", name: "Explorateur Série 2", how: "Possède 50 cartes de la Série 2", count: (a) => seriesCount(a, 2), target: 50 },
-  { id: "serie2-150", name: "Chasseur Série 2", how: "Possède 150 cartes de la Série 2", count: (a) => seriesCount(a, 2), target: 150 },
-  { id: "serie2-complet", name: "Complétiste Série 2", how: "Possède les " + TCG_SERIES[2].total + " cartes de la Série 2", count: (a) => seriesCount(a, 2), target: TCG_SERIES[2].total },
-  { id: "serie2-ouvreur", name: "Ouvreur Série 2", how: "Ouvre 25 boosters Série 2", count: (a) => seriesOpened(a, 2), target: 25 },
 
   /* combats */
   { id: "premier-sang", name: "Premier sang", how: "Gagne 1 duel", test: (a) => (Number(a.pvpWins) || 0) >= 1 },
@@ -222,6 +221,7 @@ function titleList(account) {
       name: title.name,
       how: title.how,
       staff: !!title.staff,
+      special: !!title.special,
       unlocked: titleMet(title, account),
       progress: hasCount ? Math.min(title.target, have) + " / " + title.target : ""
     };
@@ -471,8 +471,8 @@ async function ensureFiles() {
         migrated = true;
       }
     }
-    if (!account.packsBySeries || typeof account.packsBySeries !== "object" || Array.isArray(account.packsBySeries)) {
-      account.packsBySeries = {};
+    if ("packsBySeries" in account) {
+      delete account.packsBySeries;
       migrated = true;
     }
   }
@@ -796,8 +796,6 @@ function grantPack(user, pack) {
   });
 
   user.packsOpened = (Number(user.packsOpened) || 0) + 1;
-  if (!user.packsBySeries || typeof user.packsBySeries !== "object" || Array.isArray(user.packsBySeries)) user.packsBySeries = {};
-  user.packsBySeries[pack.series] = (Number(user.packsBySeries[pack.series]) || 0) + 1;
   bumpQuest(user, "opens", 1);
   if (pack.series === 2) bumpQuest(user, "s2", 1);
   return { cards: result, god };
@@ -1186,7 +1184,6 @@ async function handleApi(request, url) {
       pvpLosses: 0,
       adminWins: 0,
       packsOpened: 0,
-      packsBySeries: { 1: 0, 2: 0 },
       quests: { day: questDay(), opens: 0, wins: 0, s2: 0, claimed: {} },
       title: "",
       createdAt: new Date().toISOString(),

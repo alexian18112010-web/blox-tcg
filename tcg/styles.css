@@ -242,6 +242,8 @@ svg { display: block; }
 .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .btn--primary { background: var(--blue); color: #fff; }
 .btn--primary:hover { background: var(--blue-deep); }
+.btn--pack { background: var(--pk, var(--blue)); color: #fff; }
+.btn--pack:hover { background: color-mix(in srgb, var(--pk, var(--blue)) 86%, #000); }
 .btn--ghost { background: #fff; }
 .btn--ghost:hover { background: #f0f3ff; }
 .btn--lime { background: var(--lime); }

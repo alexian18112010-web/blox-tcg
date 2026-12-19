@@ -13,10 +13,21 @@
 
   const AUTH_ROUTES = { jouer: 1, boosters: 1, boutique: 1, equipe: 1, compte: 1, combat: 1, admin: 1, cadeau: 1 };
   const AVATAR_COLORS = ["#2F4BFF", "#FF5A3C", "#0EA5E9", "#8B5CF6", "#10B981", "#EC4899", "#F59E0B"];
+  const PACK_PICK_KEY = "blox-tcg-pack-pick";
+
+  /* Booster choisi sur l'accueil : « lobby » (Série 1) ou « serie2 ». */
+  function readPackPick() {
+    try {
+      return localStorage.getItem(PACK_PICK_KEY) === "serie2" ? "serie2" : "lobby";
+    } catch (error) {
+      return "lobby";
+    }
+  }
 
   const state = {
     user: null,
     team: [],
+    packPick: readPackPick(),
     family: "all",
     rarity: "all",
     series: "all",
@@ -472,6 +483,25 @@
     return m + " min " + String(s).padStart(2, "0") + " s";
   }
 
+  /* Libellé, sous-titre, visuel et couleur d'un booster (Série 1 bleu,
+     Série 2 violet), à partir du catalogue envoyé par le serveur. */
+  function packLook(pack) {
+    const meta = (typeof TCG_SERIES !== "undefined" && TCG_SERIES[pack.series]) || {};
+    const parts = String(pack.seriesName || meta.name || "").trim().split("·");
+    const name = (parts[0] || "").trim() || meta.short || "Série " + pack.series;
+    const place = parts.length > 1 ? parts.slice(1).join("·").trim() : "";
+    const total = Number(pack.total) || Number(meta.total) || 0;
+    return {
+      name,
+      sub: (place ? place + " · " : "") + total + " cartes",
+      art: pack.series === 2 ? "assets/booster-pack-s2.svg" : "assets/booster-pack.png",
+      color: pack.accent || meta.color || "#2F4BFF"
+    };
+  }
+
+  /* Les deux boosters de l'accueil : Série 1 en bleu, Série 2 en violet.
+     Le joueur choisit celui qu'il veut ouvrir ; les actions (ouvrir, pack ×10,
+     tout ouvrir) suivent ce choix. */
   function boosterShelfHTML() {
     const user = state.user;
     if (!user) return "";
@@ -483,50 +513,63 @@
     const cost = (window.TCGApi && TCGApi.state.skipCost) || 200;
     const bCount = (window.TCGApi && TCGApi.state.bundleCount) || 10;
     const bCost = (window.TCGApi && TCGApi.state.bundleCost) || 3000;
+    const allMax = (window.TCGApi && TCGApi.state.openAllMax) || 30;
     const coins = Number(user.coins) || 0;
     const canBuy = !full && coins >= cost;
     const canBundle = coins >= bCost;
     const missingBundle = Math.max(0, bCost - coins);
     const formatPrice = (value) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
     const dots = Array.from({ length: max }, (_, i) => '<i class="' + (i < stock ? "is-on" : "") + '"></i>').join("");
+    const listed = (window.TCGApi && TCGApi.state.packs) || [];
+    const catalog = listed.length
+      ? listed
+      : [
+          { id: "lobby", series: 1, accent: "#2F4BFF" },
+          { id: "serie2", series: 2, accent: "#7C3AED" }
+        ];
+    const picked = catalog.find((pack) => pack.id === state.packPick) || catalog[0];
+    const pickedLook = packLook(picked);
+    const pickedName = pickedLook.name;
+    const pickedColor = pickedLook.color;
+    const choices = catalog
+      .map((pack) => {
+        const on = pack.id === picked.id;
+        const look = packLook(pack);
+        return (
+          '<button type="button" role="radio" aria-checked="' + on + '" tabindex="' + (on ? "0" : "-1") + '" class="packpick__opt packpick__opt--' + (pack.series === 2 ? "s2" : "s1") + (on ? " is-on" : "") + '" data-pack-pick="' + esc(pack.id) + '" aria-label="Choisir la ' + esc(look.name) + '">' +
+          '<span class="packpick__art"><img src="' + look.art + '" alt="" width="440" height="592" decoding="async"></span>' +
+          '<span class="packpick__txt"><span class="packpick__k">Booster</span><b class="packpick__name">' + esc(look.name) + '</b><span class="packpick__sub">' + esc(look.sub) + '</span></span>' +
+          '<span class="packpick__check" aria-hidden="true">' + icon("check") + "</span>" +
+          "</button>"
+        );
+      })
+      .join("");
+    const allCount = Math.min(total, allMax);
     return (
       '<div class="boostershelf' + (total ? "" : " is-empty") + '">' +
       '<div class="boostershelf__head">' +
-      '<div><p class="panel__label">Tes boosters</p><h2>' +
-      (total ? (total > 1 ? total + " boosters prêts" : "1 booster prêt") : "Ta réserve se recharge") +
-      "</h2></div>" +
+      '<div><p class="panel__label">Tes boosters</p><h2>Choisis ton booster</h2></div>' +
+      '<span class="boostershelf__count">' + (total > max ? "<b>" + total + "</b> boosters" : "<b>" + total + "</b> / " + max + " prêts") + "</span>" +
       "</div>" +
-      '<div class="boostershelf__body">' +
-      '<button type="button" class="boosterbig' + (total ? " is-ready" : "") + '" data-pack-buy="lobby"' + (total ? "" : " disabled") + ' aria-label="' + (total ? "Ouvrir un booster" : "Aucun booster prêt") + '">' +
-      '<img src="assets/booster-pack.png" alt="" width="440" height="592" decoding="async">' +
-      '<span class="boosterbig__tag">' + (total ? "Ouvrir" : icon("lock") + " Vide") + "</span>" +
-      "</button>" +
-      '<div class="boostershelf__meta">' +
-      '<p class="boosterdots__label">' + (total > max ? "<b>" + total + "</b> boosters prêts" : "<b>" + total + "</b> booster" + (total > 1 ? "s" : "") + " sur <b>" + max + "</b>") + "</p>" +
+      '<div class="packpick" role="radiogroup" aria-label="Choisis ton booster">' + choices + "</div>" +
+      '<div class="boostershelf__reserve">' +
       '<div class="boosterdots" role="img" aria-label="' + total + " booster" + (total > 1 ? "s" : "") + " prêt" + (total > 1 ? "s" : "") + '">' + dots + "</div>" +
-      '<p class="boostershelf__hint">' + (full ? (total > max ? "Réserve gratuite pleine, " + (total - max) + " en plus." : "Réserve pleine. Ouvre un booster.") : total ? "Un nouveau booster chaque heure." : "Recharge en cours, ou achète-en un avec tes tix.") + "</p>" +
-      "</div></div>" +
-      '<div class="boostershelf__foot">' +
-      '<div class="boostershelf__actions">' +
-      '<button type="button" class="btn btn--primary" data-pack-buy="lobby"' + (total ? "" : " disabled") + ">" +
-      icon("box") + " " + (total ? "Ouvrir Série 1" : "Réserve vide") + "</button>" +
-      '<button type="button" class="btn btn--primary" data-pack-buy="serie2"' + (total ? "" : " disabled") + ">" +
-      icon("box") + " " + (total ? "Ouvrir Série 2" : "Réserve vide") + "</button>" +
-      '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby"' + (canBuy ? "" : ' disabled title="' + (full ? "Réserve pleine : ouvre un booster avant d'en acheter un autre." : "Il te manque " + (cost - coins) + " tix") + '"') + ">" +
-      icon("bolt") + " " + (full ? "Réserve pleine · " + total + " boosters" : canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
-      '<button type="button" class="btn btn--ghost openbtn" data-bundle-pack="lobby"' + (canBundle ? "" : ' disabled title="Il te manque ' + missingBundle + ' tix"') + ">" +
-      icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " Série 1 · " + formatPrice(bCost) + " tix" : "Pack ×" + bCount + " Série 1 · " + formatPrice(missingBundle) + " tix manquants") + "</button>" +
-      '<button type="button" class="btn btn--ghost openbtn" data-bundle-pack="serie2"' + (canBundle ? "" : ' disabled title="Il te manque ' + missingBundle + ' tix"') + ">" +
-      icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " Série 2 · " + formatPrice(bCost) + " tix" : "Pack ×" + bCount + " Série 2 · " + formatPrice(missingBundle) + " tix manquants") + "</button>" +
-      (total > 1
-        ? '<div class="shelfall"><span class="shelfall__label">Tout ouvrir d\'un coup :</span>' +
-          '<button type="button" class="btn btn--ghost btn--sm" data-open-all-pack="lobby" title="Ouvre toute ta réserve dans la Série 1, sans tix.">' + icon("box") + " Série 1</button>" +
-          '<button type="button" class="btn btn--ghost btn--sm" data-open-all-pack="serie2" title="Ouvre toute ta réserve dans la Série 2, sans tix.">' + icon("box") + " Série 2</button></div>"
-        : "") +
-      "</div>" +
       '<span class="boostershelf__timer">' + icon("hourglass") +
       (full ? " Réserve pleine" : " Prochain dans <b data-booster-countdown>" + formatCountdown(nextIn) + "</b>") +
-      "</span></div></div>"
+      "</span></div>" +
+      '<p class="boostershelf__hint">' + (full ? (total > max ? "Réserve gratuite pleine, " + (total - max) + " en plus." : "Réserve pleine. Ouvre un booster.") : total ? "Un nouveau booster chaque heure." : "Recharge en cours, ou achète-en un avec tes tix.") + "</p>" +
+      '<div class="boostershelf__actions">' +
+      '<button type="button" class="btn btn--pack" style="--pk:' + esc(pickedColor) + '" data-pack-buy="' + esc(picked.id) + '"' + (total ? "" : " disabled") + ">" +
+      icon("box") + " " + (total ? "Ouvrir 1 booster · " + pickedName : "Réserve vide") + "</button>" +
+      (total > 1
+        ? '<button type="button" class="btn btn--ghost" data-open-all-pack="' + esc(picked.id) + '" title="Ouvre toute ta réserve dans la ' + pickedName + ', sans tix.">' +
+          icon("box") + " Tout ouvrir · " + allCount + (total > allMax ? " / " + total : "") + " boosters</button>"
+        : "") +
+      '<button type="button" class="btn btn--ghost openbtn" data-bundle-pack="' + esc(picked.id) + '"' + (canBundle ? "" : ' disabled title="Il te manque ' + missingBundle + ' tix"') + ">" +
+      icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " " + pickedName + " · " + formatPrice(bCost) + " tix" : "Pack ×" + bCount + " " + pickedName + " · " + formatPrice(missingBundle) + " tix manquants") + "</button>" +
+      '<button type="button" class="btn btn--ghost openbtn" data-buy-pack="lobby"' + (canBuy ? "" : ' disabled title="' + (full ? "Réserve pleine : ouvre un booster avant d'en acheter un autre." : "Il te manque " + (cost - coins) + " tix") + '"') + ">" +
+      icon("bolt") + " " + (full ? "Réserve pleine · " + total + " boosters" : canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
+      "</div></div>"
     );
   }
 
@@ -1093,7 +1136,7 @@
       '<section class="rule"><span class="rule__k">' + icon("trophy") + " La lave</span><h2>Le terrain se referme</h2>" +
       "<p>À partir du tour 20, la carte active perd 5 PV au début de son tour. Au tour 30, 10 PV. Au tour 40, 18 PV. Personne ne joue éternellement.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("box") + " Boosters</span><h2>Agrandis ta collection</h2>" +
-      "<p>Les cartes sont rangées en deux séries séparées : la Série 1 (Lobby, 182 cartes) et la Série 2 (250 cartes). Deux boosters existent : le booster Série 1 et le booster Série 2, chacun avec sa propre liste de cartes. Chaque booster donne 6 cartes de sa série, dont une rare minimum, et chaque booster ouvert a 1 chance sur 3 500 d'être un god pack : 5 cartes légendaires ou mythiques et 1 carte promo en Série 1, ou 1 carte mythique en Série 2. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2, MeepCity, Epic Minigames, Jailbreak) existent en plus de leur carte de base et sortent dans les boosters de la Série 1. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster en plus (200 tix), tant que ta réserve n'est pas pleine (six boosters maximum), ou ouvrir le pack ×10 (3 000 tix) d'une série qui ouvre 10 boosters d'un coup. Les boosters reçus en cadeau respectent aussi la limite de six : le reste est gardé dans le cadeau. « Tout ouvrir » ouvre toute ta réserve d'un coup dans la série choisie, sans tix (30 boosters maximum par clic). Trois quêtes du jour donnent jusqu'à 300 tix par jour, à récupérer sur l'accueil : ouvrir 2 boosters (80 tix), gagner 1 combat solo ou un duel (100 tix) et ouvrir 1 booster Série 2 (120 tix). Les titres se débloquent aussi par série : Explorateur Série 2 (50 cartes), Chasseur Série 2 (150 cartes), Complétiste Série 2 (250 cartes), Complétiste Série 1 (182 cartes), Gardien des promos (6 cartes promo OG) et Ouvreur Série 2 (25 boosters Série 2). La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
+      "<p>Les cartes sont rangées en deux séries séparées : la Série 1 (Lobby, 182 cartes) et la Série 2 (250 cartes). Deux boosters existent : le booster Série 1 et le booster Série 2, chacun avec sa propre liste de cartes. Chaque booster donne 6 cartes de sa série, dont une rare minimum, et chaque booster ouvert a 1 chance sur 3 500 d'être un god pack : 5 cartes légendaires ou mythiques et 1 carte promo en Série 1, ou 1 carte mythique en Série 2. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2, MeepCity, Epic Minigames, Jailbreak) existent en plus de leur carte de base et sortent dans les boosters de la Série 1. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster en plus (200 tix), tant que ta réserve n'est pas pleine (six boosters maximum), ou ouvrir le pack ×10 (3 000 tix) d'une série qui ouvre 10 boosters d'un coup. Les boosters reçus en cadeau respectent aussi la limite de six : le reste est gardé dans le cadeau. « Tout ouvrir » ouvre toute ta réserve d'un coup dans la série choisie, sans tix (30 boosters maximum par clic). Trois quêtes du jour donnent jusqu'à 300 tix par jour, à récupérer sur l'accueil : ouvrir 2 boosters (80 tix), gagner 1 combat solo ou un duel (100 tix) et ouvrir 1 booster Série 2 (120 tix). Un titre spécial, Légende des séries, se débloque quand tu possèdes toutes les cartes des Séries 1 et 2 (432 cartes). Le titre Gardien des promos récompense les 6 cartes promo OG. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("users") + " Duels</span><h2>Défie un joueur en ligne</h2>" +
       "<p>Appuie sur Défier quelqu'un : le serveur te met face à un autre joueur connecté. Chacun joue avec sa propre équipe. Un duel gagné rapporte 75 tix, un duel perdu 25.</p></section>" +
       "</div>" +
@@ -1429,7 +1472,36 @@
 
   /* ---------------- interactions ---------------- */
 
+  /* Change le booster choisi sur l'accueil et garde le choix en mémoire. */
+  function pickPack(id) {
+    const next = id === "serie2" ? "serie2" : "lobby";
+    if (state.packPick === next) return;
+    state.packPick = next;
+    try {
+      localStorage.setItem(PACK_PICK_KEY, next);
+    } catch (error) {
+      /* stockage indisponible : le choix reste pour cette page */
+    }
+    if ((document.body.dataset.route || "home") === "home") {
+      keepScroll = true;
+      render();
+      const again = document.querySelector('[data-pack-pick="' + next + '"]');
+      if (again) {
+        try {
+          again.focus({ preventScroll: true });
+        } catch (error) {
+          /* focus impossible : le bouton reste sélectionné */
+        }
+      }
+    }
+  }
+
   function handleClick(event) {
+    const packPick = event.target.closest("[data-pack-pick]");
+    if (packPick) {
+      pickPack(packPick.dataset.packPick);
+      return;
+    }
     if (event.target.closest("[data-sheet-open]")) {
       openSheet();
       return;
@@ -1583,6 +1655,18 @@
   });
 
   document.addEventListener("keydown", (event) => {
+    /* Flèches du clavier : passer d'un booster à l'autre dans le choix. */
+    const radio = event.target && event.target.closest ? event.target.closest("[data-pack-pick]") : null;
+    if (radio && /^Arrow(Left|Right|Up|Down)$/.test(event.key)) {
+      event.preventDefault();
+      const tiles = [...document.querySelectorAll("[data-pack-pick]")];
+      const at = tiles.indexOf(radio);
+      if (at === -1 || !tiles.length) return;
+      const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
+      const next = tiles[(at + step + tiles.length) % tiles.length];
+      pickPack(next.dataset.packPick);
+      return;
+    }
     if (event.key === "Tab" && navSheet && !navSheet.hidden) {
       const focusables = [...navSheet.querySelectorAll("a[href], button:not([disabled])")];
       if (focusables.length) {
@@ -1671,6 +1755,9 @@
     esc: esc,
     icon: icon,
     toast: toast,
+    packPick: function () {
+      return state.packPick;
+    },
     refresh: render,
     refreshKeepScroll: function () {
       keepScroll = true;
