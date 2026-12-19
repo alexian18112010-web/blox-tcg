@@ -679,10 +679,10 @@ const TCG_ADMIN_CARDS = [
     hp: 185,
     tagline: "L'atelier secret où naissent les jeux.",
     quote: "Publie, teste, recommence.",
-    passive: { key: "regen", value: 6, name: "Sauvegarde auto", text: "Soigne 6 PV à la fin de ton tour." },
+    passive: { key: "regen", value: 5, name: "Sauvegarde auto", text: "Soigne 5 PV à la fin de ton tour." },
     attacks: [
-      { name: "Script parfait", cost: 1, power: 16, rage: 4 },
-      { name: "Test en ligne", cost: 2, power: 44, shield: 12 }
+      { name: "Script parfait", cost: 2, power: 30, rage: 8 },
+      { name: "Test en ligne", cost: 2, power: 45, pierce: true }
     ],
     art: { scene: "lab", bg: ["#E0F2FE", "#93C5FD"], accent: "#2F4BFF", skin: "#F9D5B5", shirt: "#2F4BFF", pants: "#1E293B", hair: "#1F2937", hat: "beanie", prop: "orb", face: "glow" }
   },
@@ -697,10 +697,10 @@ const TCG_ADMIN_CARDS = [
     hp: 185,
     tagline: "Le jeu de cartes qui collectionne les jeux.",
     quote: "Une carte, mille parties.",
-    passive: { key: "power", value: 6, name: "God pack", text: "+6 dégâts sur chaque attaque." },
+    passive: { key: "lifesteal", value: 25, name: "Vol de vie", text: "Récupère 25 % des dégâts qu'elle inflige." },
     attacks: [
-      { name: "Tirage légendaire", cost: 2, power: 30, burn: [5, 2] },
-      { name: "Légende des séries", cost: 2, power: 50, pierce: true }
+      { name: "Tirage légendaire", cost: 1, power: 25, burn: [10, 3] },
+      { name: "Légende des séries", cost: 4, power: 75, rage: 15 }
     ],
     art: { scene: "confetti", bg: ["#1E1B4B", "#4C1D95"], accent: "#B8F14A", skin: "#F3C29B", shirt: "#B8F14A", pants: "#111827", hair: "#7C3AED", hat: "crown", prop: "coin", face: "happy" }
   }

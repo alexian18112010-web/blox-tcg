@@ -226,8 +226,10 @@
     const result = attackDamage(unit, attack, target);
     let damage = result.damage;
     let blocked = result.blocked;
+    let dealt = 0;
 
     if (damage > 0) {
+      dealt = Math.min(damage, target.hp);
       target.hp = Math.max(0, target.hp - damage);
       side.dealt += damage;
       foe.taken += damage;
@@ -282,6 +284,13 @@
     if (attack.life && damage > 0) {
       const stolen = healUnit(state, unit, Math.round(damage / 2), sideKey);
       event.heal += stolen;
+    }
+    if (unit.card.passive.key === "lifesteal" && dealt > 0) {
+      const pct = Math.max(0, Number(unit.card.passive.value) || 0);
+      if (pct > 0) {
+        const stolen = healUnit(state, unit, Math.round((dealt * pct) / 100), sideKey);
+        event.heal += stolen;
+      }
     }
 
     const verb = damage > 0 ? "inflige " + damage + " dégâts à" : "attaque";
@@ -350,6 +359,10 @@
     if (attack.rage) score += attack.rage * 3;
     if (attack.shield) score += attack.shield * 0.5;
     if (attack.life) score += attack.power * 0.4;
+    if (unit.card.passive.key === "lifesteal" && attack.power > 0) {
+      const dealt = Math.max(0, attack.power + unit.rage - (attack.pierce ? 0 : target.shield));
+      score += dealt * (Math.max(0, Number(unit.card.passive.value) || 0) / 100) * (unit.hp < unit.maxHp * 0.7 ? 0.9 : 0.25);
+    }
     if (attack.pierce) score += Math.min(target.shield, 10) * 0.8;
     if (attack.heal) score += attack.heal * (unit.hp < unit.maxHp * 0.55 ? 1.5 : 0.3);
     if (attack.maxHp) score += attack.maxHp * 0.6;
@@ -384,6 +397,7 @@
       const value =
         attackValue * (0.55 + 0.45 * (unit.hp / unit.maxHp)) +
         (unit.card.passive.key === "armor" ? 3 : 0) +
+        (unit.card.passive.key === "lifesteal" ? 4 : 0) +
         unit.shield * 0.2;
       if (value > best.value) best = { value, index };
     });

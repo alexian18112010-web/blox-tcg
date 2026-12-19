@@ -91,7 +91,9 @@
   function teamForDifficulty(difficulty, exclude) {
     const key = difficultyKey(difficulty);
     if (key === "admin") {
-      const ids = typeof TCG_ADMIN_CARDS === "undefined" ? [] : TCG_ADMIN_CARDS.slice(0, 3).map((card) => card.id);
+      /* Ordre de combat : Blox TCG, Roblox Studio, puis Builderman en dernier,
+         pour que les trois cartes Admin entrent tour à tour dans l'arène. */
+      const ids = typeof TCG_ADMIN_CARDS === "undefined" ? [] : TCG_ADMIN_CARDS.slice(0, 3).map((card) => card.id).reverse();
       return ids.length === 3 ? ids : randomTeam(exclude);
     }
     if (key === "normal") return randomTeam(exclude);

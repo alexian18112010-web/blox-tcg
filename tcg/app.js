@@ -1390,9 +1390,9 @@
       '<section class="rule"><span class="rule__k">' + icon("shield") + " Bouclier</span><h2>Une réserve qui encaisse</h2>" +
       "<p>Le bouclier absorbe les dégâts avant les PV. Il reste jusqu'à être épuisé. Certaines attaques l'ignorent.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("flame") + " Brûlure</span><h2>Des dégâts qui reviennent</h2>" +
-      "<p>La brûlure touche les PV directement au début des tours de la carte touchée, pendant 2 tours.</p></section>" +
-      '<section class="rule"><span class="rule__k">' + icon("sparkles") + " Passifs</span><h2>Quatre styles de carte</h2>" +
-      "<p><b>Puissance</b> ajoute des dégâts, <b>armure</b> en retire, <b>régénération</b> soigne et <b>bouclier de départ</b> protège dès le premier tour.</p></section>" +
+      "<p>La brûlure touche les PV directement au début des tours de la carte touchée, pendant le nombre de tours indiqué (2 ou 3).</p></section>" +
+      '<section class="rule"><span class="rule__k">' + icon("sparkles") + " Passifs</span><h2>Cinq styles de carte</h2>" +
+      "<p><b>Puissance</b> ajoute des dégâts, <b>armure</b> en retire, <b>régénération</b> soigne, <b>bouclier de départ</b> protège dès le premier tour et <b>vol de vie</b> récupère une partie des dégâts infligés.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("trophy") + " La lave</span><h2>Le terrain se referme</h2>" +
       "<p>À partir du tour 20, la carte active perd 5 PV au début de son tour. Au tour 30, 10 PV. Au tour 40, 18 PV. Personne ne joue éternellement.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("box") + " Boosters</span><h2>Agrandis ta collection</h2>" +
