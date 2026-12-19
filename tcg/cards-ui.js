@@ -45,7 +45,7 @@
       '<li class="atk">' +
       '<span class="atk__cost" aria-label="Coût : ' + attack.cost + (attack.cost > 1 ? " points" : " point") + " d'énergie\">" + attack.cost + "</span>" +
       '<span class="atk__main">' +
-      '<span class="atk__name">' + attack.name + "</span>" +
+      '<span class="atk__name" data-no-i18n>' + attack.name + "</span>" +
       (fx ? '<span class="atk__fx">' + fx + "</span>" : '<span class="atk__fx atk__fx--plain">Dégâts purs</span>') +
       "</span>" +
       '<span class="atk__dmg">' + (attack.power > 0 ? attack.power : "—") + "</span>" +
@@ -107,15 +107,15 @@
       "</div>" +
       '<div class="card__body">' +
       '<div class="card__title">' +
-      '<h3 class="card__name">' + cardData.name + "</h3>" +
+      '<h3 class="card__name" data-no-i18n>' + cardData.name + "</h3>" +
       '<span class="card__hp" title="Points de vie">' + icon("heart") + "<b>" + hp + "</b></span>" +
       "</div>" +
-      '<p class="card__tag">' + cardData.tagline + "</p>" +
+      '<p class="card__tag" data-no-i18n>' + cardData.tagline + "</p>" +
       '<div class="card__bar" role="presentation"><i style="width:' + pct + '%"></i></div>' +
       '<ul class="card__attacks">' + cardData.attacks.map(attackRow).join("") + "</ul>" +
       '<div class="card__passive" title="' + cardData.passive.name + ' : ' + cardData.passive.text + '">' +
       '<span class="card__passive-k">Passif</span>' +
-      '<span class="card__passive-n">' + cardData.passive.name + "</span>" +
+      '<span class="card__passive-n" data-no-i18n>' + cardData.passive.name + "</span>" +
       "</div>" +
       "</div>" +
       '<div class="card__foot"><span>#' + cardData.no + " / " + series.total + "</span><span>" + series.code + "</span></div>" +
@@ -136,8 +136,8 @@
       '<span class="tag tag--rar" style="--tag:' + rarity.color + '"><i></i>' + rarity.name + "</span>" +
       (variant ? '<span class="tag tag--var" style="--tag:' + variant.color + '">' + variant.name + "</span>" : "") +
       "</div>" +
-      "<h2 class=\"detail__name\">" + cardData.name + "</h2>" +
-      '<p class="detail__tagline">' + cardData.tagline + "</p>" +
+      "<h2 class=\"detail__name\" data-no-i18n>" + cardData.name + "</h2>" +
+      '<p class="detail__tagline" data-no-i18n>' + cardData.tagline + "</p>" +
       (options.versions || "") +
       '<div class="detail__stats">' +
       '<div><span>Points de vie</span><b>' + cardData.hp + "</b></div>" +
@@ -155,14 +155,14 @@
             '<div class="detail__atk">' +
             '<span class="atk__cost" aria-label="Coût : ' + attack.cost + (attack.cost > 1 ? " points" : " point") + " d'énergie\">" + attack.cost + "</span>" +
             '<div class="detail__atk-main">' +
-            '<div class="detail__atk-head"><b>' + attack.name + "</b><span>" + (attack.power > 0 ? attack.power + " dégâts" : "Soin") + "</span></div>" +
+            '<div class="detail__atk-head"><b data-no-i18n>' + attack.name + "</b><span>" + (attack.power > 0 ? attack.power + " dégâts" : "Soin") + "</span></div>" +
             "<p>" + tcgAttackText(attack) + "</p>" +
             "</div>" +
             "</div>"
         )
         .join("") +
       "</div>" +
-      '<p class="detail__quote">' + cardData.quote + "</p>" +
+      '<p class="detail__quote" data-no-i18n>' + cardData.quote + "</p>" +
       '<div class="detail__actions"></div>' +
       "</div>"
     );

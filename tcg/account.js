@@ -664,7 +664,7 @@
       '<span class="minicard__flag ' + (entry.isNew || entry.newVersion ? "is-new" : "is-dup") + '">' +
       (entry.isNew ? "NEW" : entry.newVersion ? "VAR" : "×" + entry.copies) + "</span>" +
       '<span class="minicard__art">' + TCG_ART.svg(card) + (card.rarity === "promo" ? '<span class="minicard__promo">Promo OG</span>' : "") + "</span>" +
-      '<span class="minicard__name">' + card.name + "</span>" +
+      '<span class="minicard__name" data-no-i18n>' + card.name + "</span>" +
       '<span class="minicard__rar">' + rarity.name + (variant ? " · " + variant.name : "") + "</span>" +
       "</div>"
     );

@@ -74,7 +74,7 @@
             '<article class="rank__pod rank__pod--' + place + '">' +
             '<span class="rank__medal">' + place + "</span>" +
             '<span class="rank__av" style="--av:' + color(entry.name) + '">' + esc(initial(entry.name)) + "</span>" +
-            "<b>" + esc(entry.name) + "</b>" +
+            "<b data-no-i18n>" + esc(entry.name) + "</b>" +
             titleTag(entry) +
             '<span class="rank__podscore">' + cards + " / " + TCG_SET.total + " cartes</span>" +
             "</article>"
@@ -96,7 +96,7 @@
           "<tr" + (me ? ' class="is-me"' : "") + ">" +
           '<td class="rank__pos"><span class="rank__n">' + (index + 1) + "</span></td>" +
           '<td><span class="rank__who"><span class="rank__av" style="--av:' + color(entry.name) + '">' + esc(initial(entry.name)) + "</span>" +
-          '<a class="rank__name" href="' + profileLink(entry.name) + '">' + esc(entry.name) + "</a>" +
+          '<a class="rank__name" data-no-i18n href="' + profileLink(entry.name) + '">' + esc(entry.name) + "</a>" +
           titleTag(entry) + (me ? '<span class="rank__me">toi</span>' : "") + "</span></td>" +
           '<td class="rank__cards"><span class="rank__coll"><b>' + num(entry.cards) + " / " + TCG_SET.total +
           '</b><span class="rank__bar" aria-hidden="true"><i style="width:' + cardsPct + '%"></i></span></span></td>' +
@@ -240,7 +240,7 @@
     return (
       '<div class="profile__id">' +
       '<span class="profile__av" style="--av:' + color(p.name) + '">' + esc(initial(p.name)) + "</span>" +
-      "<div><h2>" + esc(p.name) + "</h2>" +
+      "<div><h2 data-no-i18n>" + esc(p.name) + "</h2>" +
       (p.titleName ? '<span class="titlebadge">' + esc(p.titleName) + "</span>" : '<span class="profile__notitle">Aucun titre choisi</span>') +
       "<p>Rang #" + num(p.rank) + " sur " + num(p.total) + " · membre depuis le " + since(p.createdAt) + "</p></div>" +
       "</div>" +
@@ -317,9 +317,9 @@
     profileWanted = name || "";
     return (
       '<header class="page-head wrap">' +
-      '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><a href="#/classement">Classement</a><span>/</span><span>' +
+      '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><a href="#/classement">Classement</a><span>/</span><span' + (name ? " data-no-i18n" : "") + ">" +
       esc(name || "Profil") + "</span></p>" +
-      '<div class="page-head__row"><div><h1 data-profile-name>' + esc(name || "Profil") + "</h1>" +
+      '<div class="page-head__row"><div><h1 data-profile-name' + (name ? " data-no-i18n" : "") + ">" + esc(name || "Profil") + "</h1>" +
       '<p data-profile-sub>Profil du joueur</p></div>' +
       '<a class="btn btn--ghost btn--sm" href="#/classement">' + icon("trophy") + " Classement</a></div></header>" +
       '<div class="wrap profile"><section class="profile__panel" data-profile-body>' +

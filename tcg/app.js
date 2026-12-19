@@ -33,7 +33,7 @@
     series: "all",
     ownedFilter: "all",
     q: "",
-    sort: "no",
+    sort: "rarity",
     authMode: "signup"
   };
 
@@ -635,7 +635,7 @@
       '<div class="wrap dashhero__in">' +
       '<div class="dashhero__id">' +
       '<span class="dashhero__av" style="--av:' + avatarColor(user.name) + '">' + esc(user.name.slice(0, 1).toUpperCase()) + "</span>" +
-      '<div class="dashhero__who"><p>Content de te revoir</p><h1>' + esc(user.name) + "</h1>" +
+      '<div class="dashhero__who"><p>Content de te revoir</p><h1 data-no-i18n>' + esc(user.name) + "</h1>" +
       (user.titleName ? '<span class="titlebadge">' + esc(user.titleName) + "</span>" : "") +
       "</div>" +
       '<span class="dashhero__coins">' + (TCGUI.tix ? TCGUI.tix() : icon("coin")) + " <b data-user-coins>" + user.coins + "</b> tix</span>" +
@@ -701,8 +701,6 @@
     });
   }
 
-  const RARITY_RANK = {};
-  Object.keys(TCG_RARITIES).forEach((key, index) => { RARITY_RANK[key] = index; });
   const FAMILY_RANK = {};
   Object.keys(TCG_FAMILIES).forEach((key, index) => { FAMILY_RANK[key] = index; });
 
@@ -711,17 +709,22 @@
     const copy = list.slice();
     if (state.sort === "name") copy.sort((a, b) => a.name.localeCompare(b.name, "fr") || byNo(a, b));
     else if (state.sort === "hp") copy.sort((a, b) => b.hp - a.hp || byNo(a, b));
-    else if (state.sort === "rarity") copy.sort((a, b) => RARITY_RANK[a.rarity] - RARITY_RANK[b.rarity] || byNo(a, b));
+    else if (state.sort === "rarity") copy.sort((a, b) => rarityOrder(b.rarity) - rarityOrder(a.rarity) || byNo(a, b));
     else if (state.sort === "family") copy.sort((a, b) => FAMILY_RANK[a.family] - FAMILY_RANK[b.family] || byNo(a, b));
     else copy.sort(byNo);
     return copy;
   }
 
+  /* Les meilleures raretés d'abord (promo, mythique, légendaire…). */
+  function rarityOrder(key) {
+    return (TCG_RARITIES[key] && TCG_RARITIES[key].rank) || 0;
+  }
+
   function sortOptions() {
     const options = [
+      { key: "rarity", label: "Rareté" },
       { key: "no", label: "Numéro de carte" },
       { key: "name", label: "Nom du jeu" },
-      { key: "rarity", label: "Rareté" },
       { key: "family", label: "Famille" },
       { key: "hp", label: "Points de vie" }
     ];
@@ -732,7 +735,10 @@
 
   function groupCards(list) {
     const groups = [];
-    const keys = state.sort === "family" ? Object.keys(TCG_FAMILIES) : Object.keys(TCG_RARITIES);
+    const keys =
+      state.sort === "family"
+        ? Object.keys(TCG_FAMILIES)
+        : Object.keys(TCG_RARITIES).sort((a, b) => rarityOrder(b) - rarityOrder(a));
     keys.forEach((key) => {
       const items = list.filter((card) => (state.sort === "family" ? card.family : card.rarity) === key);
       if (!items.length) return;

@@ -88,7 +88,7 @@
         return (
           "<tr" + (me ? ' class="is-me"' : "") + ">" +
           '<td><span class="rank__who"><span class="rank__av" style="--av:' + color(row.name) + '">' + esc(initial(row.name)) + "</span>" +
-          '<span class="admin__who"><b>' + esc(row.name) + "</b>" +
+          '<span class="admin__who"><b data-no-i18n>' + esc(row.name) + "</b>" +
           '<small class="admin__since">' + (row.createdAt ? "depuis le " + memberSince(row.createdAt) : "compte local") + "</small></span>" +
           (me ? '<span class="rank__me">toi</span>' : "") +
           (num(row.gifts) ? '<span class="admin__gift" title="Cadeaux en attente">' + icon("gift") + num(row.gifts) + "</span>" : "") +

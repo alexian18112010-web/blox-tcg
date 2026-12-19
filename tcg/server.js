@@ -169,7 +169,7 @@ const TITLES = [
   { id: "bretteur", name: "Bretteur", how: "Gagne 5 duels", test: (a) => (Number(a.pvpWins) || 0) >= 5 },
   { id: "champion", name: "Champion", how: "Gagne 50 duels", test: (a) => (Number(a.pvpWins) || 0) >= 50 },
   { id: "invaincu", name: "Invaincu", how: "Gagne 10 duels sans en perdre un", test: (a) => (Number(a.pvpWins) || 0) >= 10 && (Number(a.pvpLosses) || 0) === 0 },
-  { id: ADMIN_BEAT_TITLE, name: "Tombeur de kaboubois", how: "Bats kaboubois en duel en ligne", test: (a) => (Number(a.adminWins) || 0) >= 1 },
+  { id: ADMIN_BEAT_TITLE, name: "Kill the admin", how: "Bats kaboubois en duel en ligne", test: (a) => (Number(a.adminWins) || 0) >= 1 },
   { id: "combattant", name: "Combattant", how: "Gagne 10 combats solo", test: (a) => (Number(a.wins) || 0) >= 10 },
   { id: "soldat", name: "Soldat", how: "Gagne 25 combats solo", test: (a) => (Number(a.wins) || 0) >= 25 },
   { id: "marathonien", name: "Marathonien", how: "Termine 200 combats solo", test: (a) => (Number(a.wins) || 0) + (Number(a.losses) || 0) >= 200 },
@@ -1055,7 +1055,7 @@ function handlePvpMessage(ws, msg) {
       if (won) {
         participant.pvpWins += 1;
         bumpQuest(participant, "wins", 1);
-        /* Battre kaboubois en duel débloque le titre « Tombeur de kaboubois ». */
+        /* Battre kaboubois en duel débloque le titre « Kill the admin ». */
         if (foe && isAdmin(foe)) {
           const already = titleUnlocked(participant, ADMIN_BEAT_TITLE);
           participant.adminWins = (Number(participant.adminWins) || 0) + 1;
