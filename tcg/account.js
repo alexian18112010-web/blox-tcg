@@ -39,6 +39,7 @@
 
   let packBusy = false;
   let shopBusy = false;
+  let sendBusy = false;
   let packDialog = null;
   let packBody = null;
   let buyTimer = null;
@@ -328,6 +329,17 @@
       '<div class="page-head__side"><span class="coinbalance">' + tixLogo() + " <b data-user-coins>" + current.coins + "</b> tix</span>" +
       '<span class="count"><b>' + (total > max ? total : total + " / " + max) + "</b> boosters</span></div></div></header>" +
       '<div class="wrap shopboutique">' +
+      '<section class="tixsend">' +
+      '<div class="tixsend__head"><div><h2>Envoyer des tix</h2>' +
+      "<p>Envoie des tix à un autre joueur. Il les reçoit tout de suite, sans cadeau à ouvrir.</p></div>" +
+      '<span class="tixsend__balance">Solde : <b data-send-balance>' + (Number(current.coins) || 0) + "</b> tix</span></div>" +
+      '<form class="tixsend__form" data-send-form>' +
+      '<label class="field"><span>Pseudo</span><input name="name" type="text" placeholder="Pseudo du joueur" autocomplete="off" required></label>' +
+      '<label class="field"><span>Montant</span><input name="amount" type="number" min="1" step="1" placeholder="100" inputmode="numeric" required></label>' +
+      '<button type="submit" class="btn btn--primary">' + icon("arrow") + " Envoyer</button>" +
+      "</form>" +
+      '<p class="admin__msg" data-send-msg hidden></p>' +
+      "</section>" +
       '<section class="offer">' +
       '<div class="offer__art"><img src="assets/booster-pack.png" alt="Booster Série 1" width="440" height="592" loading="lazy" decoding="async"></div>' +
       '<div class="offer__body">' +
@@ -345,6 +357,54 @@
       '<p class="shopboutique__legal">Les tix se gagnent en combat solo et en duel. Aucun achat réel.</p>' +
       "</div>"
     );
+  }
+
+  function sendMsg(text, tone) {
+    const box = document.querySelector("[data-send-msg]");
+    if (!box) return;
+    box.textContent = text || "";
+    box.hidden = !text;
+    box.dataset.tone = tone || "";
+  }
+
+  function paintSendBalance(coins) {
+    const el = document.querySelector("[data-send-balance]");
+    if (el) el.textContent = String(Number(coins) || 0);
+  }
+
+  function sendTix(form) {
+    if (sendBusy || !window.TCGApi) return;
+    const name = String(form.querySelector('input[name="name"]').value || "").trim();
+    const amount = Math.max(0, Math.trunc(Number(form.querySelector('input[name="amount"]').value) || 0));
+    if (!name) {
+      sendMsg("Choisis un joueur.", "error");
+      return;
+    }
+    if (!amount) {
+      sendMsg("Indique un montant positif.", "error");
+      return;
+    }
+    const me = user();
+    if (me && amount > (Number(me.coins) || 0)) {
+      sendMsg("Tu n'as pas assez de tix.", "error");
+      return;
+    }
+    sendBusy = true;
+    const button = form.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
+    TCGApi.sendTix(name, amount)
+      .then((result) => {
+        paintSendBalance(result.user && result.user.coins);
+        const text = result.sent + " tix envoyés à " + result.to + ".";
+        sendMsg(text, "ok");
+        toast(text);
+        form.reset();
+      })
+      .catch((err) => sendMsg(err.message || "Impossible d'envoyer les tix.", "error"))
+      .then(() => {
+        sendBusy = false;
+        if (button) button.disabled = false;
+      });
   }
 
   async function buySkipBooster() {
@@ -959,6 +1019,13 @@
   });
 
   document.addEventListener("submit", handleAuthSubmit);
+
+  document.addEventListener("submit", (event) => {
+    const form = event.target.closest("[data-send-form]");
+    if (!form) return;
+    event.preventDefault();
+    sendTix(form);
+  });
 
   document.addEventListener("click", (event) => {
     const dialog = getPackDialog();

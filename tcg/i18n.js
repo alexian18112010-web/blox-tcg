@@ -559,7 +559,7 @@
     /* --- cadeaux --- */
     "Les tix et les boosters envoyés par l'admin. Ouvre-les pour les recevoir.": "Tix and boosters sent by the admin. Open them to receive them.",
     "Envoyer des tix": "Send tix",
-    "Envoie des tix à un autre joueur. Le montant part tout de suite de ton solde.": "Send tix to another player. The amount leaves your balance right away.",
+    "Envoie des tix à un autre joueur. Il les reçoit tout de suite, sans cadeau à ouvrir.": "Send tix to another player. They get them right away, with no gift to open.",
     "Solde :": "Balance:",
     "Pseudo du joueur": "Player username",
     "Montant": "Amount",
