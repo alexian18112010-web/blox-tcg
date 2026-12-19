@@ -379,8 +379,11 @@
     return best;
   }
 
-  function chooseAction(state, sideKey, rng) {
+  /* level : "easy" (IA distraite), "normal" (IA actuelle), "hard" (IA qui
+     vise juste et change de carte au bon moment). */
+  function chooseAction(state, sideKey, rng, level) {
     const random = rng || Math.random;
+    const skill = level === "easy" ? "easy" : level === "hard" ? "hard" : "normal";
     const me = state[sideKey];
     const foe = state[other(sideKey)];
     const unit = me.team[me.active];
@@ -395,15 +398,42 @@
     unit.card.attacks.forEach((attack, index) => {
       if (attack.cost > me.energy) return;
       const scored = scoreAttack(state, sideKey, attack, unit, target);
+      const noise = skill === "hard" ? 1 : skill === "easy" ? 0.55 + random() * 0.9 : 0.9 + random() * 0.2;
       options.push({
         action: { type: "attack", index },
-        score: scored.score * (0.9 + random() * 0.2),
+        score: scored.score * noise,
         lethal: scored.lethal
       });
     });
 
     const bench = bestBenchValue(me);
     const hasLethal = options.some((option) => option.lethal);
+
+    if (skill === "easy") {
+      if (!options.length) {
+        if (bench.index >= 0 && bench.value > 2 && random() < 0.5) return { type: "swap", index: bench.index };
+        return { type: "wait" };
+      }
+      if (hasLethal && random() < 0.55) return options.find((option) => option.lethal).action;
+      return options[Math.floor(random() * options.length)].action;
+    }
+
+    if (skill === "hard") {
+      if (hasLethal) return options.find((option) => option.lethal).action;
+      if (!options.length) {
+        if (bench.index >= 0 && bench.value > 1) return { type: "swap", index: bench.index };
+        return { type: "wait" };
+      }
+      options.sort((a, b) => b.score - a.score);
+      const lowHp = unit.hp / unit.maxHp < 0.4;
+      if (bench.index >= 0 && lowHp && bench.value > options[0].score * 0.55) {
+        return { type: "swap", index: bench.index };
+      }
+      if (bench.index >= 0 && bench.value > options[0].score * 1.15) {
+        return { type: "swap", index: bench.index };
+      }
+      return options[0].action;
+    }
 
     if (!options.length) {
       if (bench.index >= 0 && bench.value > 2) return { type: "swap", index: bench.index };

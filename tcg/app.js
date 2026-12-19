@@ -14,6 +14,7 @@
   const AUTH_ROUTES = { jouer: 1, boosters: 1, boutique: 1, equipe: 1, compte: 1, combat: 1, admin: 1, cadeau: 1 };
   const AVATAR_COLORS = ["#2F4BFF", "#FF5A3C", "#0EA5E9", "#8B5CF6", "#10B981", "#EC4899", "#F59E0B"];
   const PACK_PICK_KEY = "blox-tcg-pack-pick";
+  const SOLO_DIFF_KEY = "blox-tcg-solo-difficulty";
 
   /* Booster choisi sur l'accueil : « lobby » (Série 1) ou « serie2 ». */
   function readPackPick() {
@@ -24,10 +25,26 @@
     }
   }
 
+  /* Difficulté du combat solo gardée en mémoire : facile, normal ou difficile. */
+  function readSoloDifficulty() {
+    try {
+      const value = localStorage.getItem(SOLO_DIFF_KEY);
+      return value === "facile" || value === "difficile" ? value : "normal";
+    } catch (error) {
+      return "normal";
+    }
+  }
+
   const state = {
     user: null,
     team: [],
     packPick: readPackPick(),
+    soloDifficulty: readSoloDifficulty(),
+    teamQ: "",
+    teamSeries: "all",
+    teamFamily: "all",
+    teamRarity: "all",
+    teamSort: "rarity",
     family: "all",
     rarity: "all",
     series: "all",
@@ -470,7 +487,7 @@
   }
 
   function rewardText() {
-    return "+40 tix par victoire solo · +75 par duel gagné";
+    return "+20 à +90 tix par victoire solo · +75 par duel gagné";
   }
 
   function formatCountdown(ms) {
@@ -643,7 +660,7 @@
       '<div class="dashhero__grid">' +
       boosterShelfHTML() +
       '<div class="quickgrid">' +
-      quickTile("#/jouer", "swords", "Combat solo", user.wins + " victoire" + (user.wins > 1 ? "s" : ""), "+40 tix par victoire") +
+      quickTile("#/jouer", "swords", "Combat solo", user.wins + " victoire" + (user.wins > 1 ? "s" : ""), "+20 à +90 tix par victoire") +
       quickTile("#/jouer", "users", "Duel en ligne", user.pvpWins + " gagné" + (user.pvpWins > 1 ? "s" : ""), "+75 tix par duel") +
       quickTile("#/collection", "cards", "Collection", owned + " / " + TCG_CARDS.length, toFind + " à trouver") +
       quickTile("#/classement", "trophy", "Classement", "Top 50", "Voir les rangs") +
@@ -704,15 +721,19 @@
   const FAMILY_RANK = {};
   Object.keys(TCG_FAMILIES).forEach((key, index) => { FAMILY_RANK[key] = index; });
 
-  function sortCards(list) {
+  function sortCardsBy(list, sortKey) {
     const byNo = bySeriesNo;
     const copy = list.slice();
-    if (state.sort === "name") copy.sort((a, b) => a.name.localeCompare(b.name, "fr") || byNo(a, b));
-    else if (state.sort === "hp") copy.sort((a, b) => b.hp - a.hp || byNo(a, b));
-    else if (state.sort === "rarity") copy.sort((a, b) => rarityOrder(b.rarity) - rarityOrder(a.rarity) || byNo(a, b));
-    else if (state.sort === "family") copy.sort((a, b) => FAMILY_RANK[a.family] - FAMILY_RANK[b.family] || byNo(a, b));
+    if (sortKey === "name") copy.sort((a, b) => a.name.localeCompare(b.name, "fr") || byNo(a, b));
+    else if (sortKey === "hp") copy.sort((a, b) => b.hp - a.hp || byNo(a, b));
+    else if (sortKey === "rarity") copy.sort((a, b) => rarityOrder(b.rarity) - rarityOrder(a.rarity) || byNo(a, b));
+    else if (sortKey === "family") copy.sort((a, b) => FAMILY_RANK[a.family] - FAMILY_RANK[b.family] || byNo(a, b));
     else copy.sort(byNo);
     return copy;
+  }
+
+  function sortCards(list) {
+    return sortCardsBy(list, state.sort);
   }
 
   /* Les meilleures raretés d'abord (promo, mythique, légendaire…). */
@@ -720,7 +741,7 @@
     return (TCG_RARITIES[key] && TCG_RARITIES[key].rank) || 0;
   }
 
-  function sortOptions() {
+  function sortOptionsFor(current) {
     const options = [
       { key: "rarity", label: "Rareté" },
       { key: "no", label: "Numéro de carte" },
@@ -729,20 +750,29 @@
       { key: "hp", label: "Points de vie" }
     ];
     return options
-      .map((option) => '<option value="' + option.key + '"' + (state.sort === option.key ? " selected" : "") + ">" + option.label + "</option>")
+      .map((option) => '<option value="' + option.key + '"' + (current === option.key ? " selected" : "") + ">" + option.label + "</option>")
       .join("");
   }
 
-  function groupCards(list) {
+  function sortOptions() {
+    return sortOptionsFor(state.sort);
+  }
+
+  function teamSortOptions() {
+    return sortOptionsFor(state.teamSort);
+  }
+
+  function groupCards(list, sortKey) {
+    const sort = sortKey || state.sort;
     const groups = [];
     const keys =
-      state.sort === "family"
+      sort === "family"
         ? Object.keys(TCG_FAMILIES)
         : Object.keys(TCG_RARITIES).sort((a, b) => rarityOrder(b) - rarityOrder(a));
     keys.forEach((key) => {
-      const items = list.filter((card) => (state.sort === "family" ? card.family : card.rarity) === key);
+      const items = list.filter((card) => (sort === "family" ? card.family : card.rarity) === key);
       if (!items.length) return;
-      const meta = state.sort === "family" ? TCG_FAMILIES[key] : TCG_RARITIES[key];
+      const meta = sort === "family" ? TCG_FAMILIES[key] : TCG_RARITIES[key];
       groups.push({ key, name: meta.name, color: meta.color, items });
     });
     return groups;
@@ -941,6 +971,97 @@
     );
   }
 
+  function teamFilteredCards() {
+    const query = normalize(state.teamQ.trim());
+    return ownedCards().filter((card) => {
+      if (state.teamSeries !== "all" && (card.series || 1) !== Number(state.teamSeries)) return false;
+      if (state.teamFamily !== "all" && card.family !== state.teamFamily) return false;
+      if (state.teamRarity !== "all" && card.rarity !== state.teamRarity) return false;
+      if (!query) return true;
+      return normalize(card.name + " " + card.tagline + " " + TCG_FAMILIES[card.family].name).indexOf(query) !== -1;
+    });
+  }
+
+  function teamSeriesChips() {
+    const owned = ownedCards();
+    const count = (id) => owned.filter((card) => (card.series || 1) === id).length;
+    const items = [
+      { key: "all", label: "Toutes", count: owned.length },
+      { key: "1", label: TCG_SERIES[1].short, count: count(1) },
+      { key: "2", label: TCG_SERIES[2].short, count: count(2) }
+    ];
+    return items
+      .map(
+        (item) =>
+          '<button type="button" class="chip' + (state.teamSeries === item.key ? " is-on" : "") + '" data-team-series-filter="' + item.key + '" aria-pressed="' + (state.teamSeries === item.key) + '">' +
+          item.label + " <b>" + item.count + "</b></button>"
+      )
+      .join("");
+  }
+
+  function teamFamilyChips() {
+    const all = '<button type="button" class="chip' + (state.teamFamily === "all" ? " is-on" : "") + '" data-team-family-filter="all" aria-pressed="' + (state.teamFamily === "all") + '">Toutes</button>';
+    return (
+      all +
+      Object.keys(TCG_FAMILIES)
+        .map((key) => {
+          const family = TCG_FAMILIES[key];
+          return (
+            '<button type="button" class="chip chip--dot' + (state.teamFamily === key ? " is-on" : "") + '" data-team-family-filter="' + key + '" aria-pressed="' + (state.teamFamily === key) + '" style="--dot:' + family.color + '">' +
+            '<i aria-hidden="true"></i>' + family.name + "</button>"
+          );
+        })
+        .join("")
+    );
+  }
+
+  function teamRarityChips() {
+    const all = '<button type="button" class="chip' + (state.teamRarity === "all" ? " is-on" : "") + '" data-team-rarity-filter="all" aria-pressed="' + (state.teamRarity === "all") + '">Toutes</button>';
+    return (
+      all +
+      Object.keys(TCG_RARITIES)
+        .map((key) => {
+          const rarity = TCG_RARITIES[key];
+          return (
+            '<button type="button" class="chip chip--dot' + (state.teamRarity === key ? " is-on" : "") + '" data-team-rarity-filter="' + key + '" aria-pressed="' + (state.teamRarity === key) + '" style="--dot:' + rarity.color + '">' +
+            '<i aria-hidden="true"></i>' + rarity.name + "</button>"
+          );
+        })
+        .join("")
+    );
+  }
+
+  function teamCatalogHTML(list) {
+    const sort = state.teamSort;
+    if (sort !== "rarity" && sort !== "family") {
+      if (sort === "no" && state.teamSeries === "all") {
+        return [1, 2]
+          .map((id) => {
+            const items = list.filter((card) => (card.series || 1) === id);
+            if (!items.length) return "";
+            const meta = TCG_SERIES[id];
+            return (
+              '<section class="cardgroup" style="--rc:' + meta.color + '">' +
+              '<h2 class="cardgroup__head">' + esc(meta.name) + " <span>" + items.length + " carte" + (items.length > 1 ? "s" : "") + "</span></h2>" +
+              '<div class="grid">' + items.map(pickCell).join("") + "</div>" +
+              "</section>"
+            );
+          })
+          .join("");
+      }
+      return '<div class="grid">' + list.map(pickCell).join("") + "</div>";
+    }
+    return groupCards(list, sort)
+      .map(
+        (group) =>
+          '<section class="cardgroup" style="--rc:' + group.color + '">' +
+          '<h2 class="cardgroup__head">' + esc(group.name) + " <span>" + group.items.length + " carte" + (group.items.length > 1 ? "s" : "") + "</span></h2>" +
+          '<div class="grid">' + group.items.map(pickCell).join("") + "</div>" +
+          "</section>"
+      )
+      .join("");
+  }
+
   function teamView() {
     const owned = ownedCards();
     return (
@@ -954,10 +1075,24 @@
       '<button type="button" class="btn btn--ghost btn--sm" data-team-random>' + icon("dice") + " Équipe aléatoire</button>" +
       '<button type="button" class="btn btn--primary" data-team-fight disabled>Commencer le combat ' + icon("arrow") + "</button>" +
       "</div></div>" +
-      '<div class="pool-head"><div><h2>Ta collection · ' + owned.length + " cartes</h2><p>Clique sur une carte possédée pour l'ajouter ou la retirer. Une seule carte par nom de jeu dans l'équipe : la version promo et la version de base ne peuvent pas être alignées ensemble.</p></div>" +
+      '<div class="pool-head"><div><h2>Ta collection · ' + owned.length + " cartes</h2><p>Recherche une carte, filtre et trie ta collection comme dans Cartes, puis clique sur une carte possédée pour l'ajouter ou la retirer. Une seule carte par nom de jeu dans l'équipe : la version promo et la version de base ne peuvent pas être alignées ensemble.</p></div>" +
       (owned.length < TCG_CARDS.length ? '<a class="sec-link" href="#/boosters">Débloquer des cartes ' + icon("arrow") + "</a>" : "") + "</div>" +
       (owned.length
-        ? '<div class="grid" id="team-grid">' + owned.map(pickCell).join("") + "</div>"
+        ? '<div class="toolbar team__toolbar">' +
+          '<div class="toolbar__top">' +
+          '<label class="search"><span class="sr-only">Rechercher une carte</span>' + icon("search") +
+          '<input id="team-search" type="search" placeholder="Rechercher une carte…" autocomplete="off" value="' + esc(state.teamQ) + '"></label>' +
+          '<label class="sortpick"><span>Trier par</span><select id="team-sort">' + teamSortOptions() + "</select></label>" +
+          "</div>" +
+          '<div class="filters">' +
+          '<div class="filter" role="group" aria-label="Filtrer par série"><span class="filter__k">Série</span><div class="chips">' + teamSeriesChips() + "</div></div>" +
+          '<div class="filter" role="group" aria-label="Filtrer par famille"><span class="filter__k">Famille</span><div class="chips">' + teamFamilyChips() + "</div></div>" +
+          '<div class="filter" role="group" aria-label="Filtrer par rareté"><span class="filter__k">Rareté</span><div class="chips">' + teamRarityChips() + "</div></div>" +
+          "</div></div>" +
+          '<p class="collection__count" id="team-pool-count" aria-live="polite"></p>' +
+          '<div class="catalog" id="team-grid"></div>' +
+          '<div class="empty" id="team-empty" hidden><p>Aucune carte de ta collection ne correspond. Essaie un autre mot ou efface les filtres.</p>' +
+          '<button type="button" class="btn btn--ghost btn--sm" data-team-reset>Effacer les filtres</button></div>'
         : '<div class="empty"><p>Tu n\'as pas encore de carte.</p><a class="btn btn--primary" href="#/boosters">Ouvrir un booster</a></div>') +
       "</div>"
     );
@@ -967,6 +1102,31 @@
     const slots = document.getElementById("team-slots");
     if (!slots) return;
     slots.innerHTML = [0, 1, 2].map((i) => slotHTML(state.team[i], i)).join("");
+    const grid = document.getElementById("team-grid");
+    if (grid) {
+      const owned = ownedCards();
+      const list = sortCardsBy(teamFilteredCards(), state.teamSort);
+      grid.innerHTML = teamCatalogHTML(list);
+      const empty = document.getElementById("team-empty");
+      if (empty) empty.hidden = list.length > 0;
+      const count = document.getElementById("team-pool-count");
+      if (count) {
+        count.textContent =
+          list.length === owned.length
+            ? owned.length + " cartes"
+            : list.length + " carte" + (list.length > 1 ? "s" : "") + " sur " + owned.length;
+      }
+      const bindChip = (selector, attr, current) => {
+        document.querySelectorAll(selector).forEach((button) => {
+          const on = button.dataset[attr] === current;
+          button.classList.toggle("is-on", on);
+          button.setAttribute("aria-pressed", String(on));
+        });
+      };
+      bindChip("[data-team-series-filter]", "teamSeriesFilter", state.teamSeries);
+      bindChip("[data-team-family-filter]", "teamFamilyFilter", state.teamFamily);
+      bindChip("[data-team-rarity-filter]", "teamRarityFilter", state.teamRarity);
+    }
     document.querySelectorAll("[data-pick]").forEach((button) => {
       const id = button.dataset.pick;
       const card = TCG_BY_ID[id];
@@ -1073,9 +1233,59 @@
     return true;
   }
 
+  function soloModes() {
+    return (window.TCGBattle && TCGBattle.difficulties) || {
+      facile: { label: "Facile", blurb: "IA distraite et équipe plus faible.", win: 20, lose: 5, tone: "easy" },
+      normal: { label: "Normal", blurb: "Le combat classique, équilibré.", win: 40, lose: 12, tone: "normal" },
+      difficile: { label: "Difficile", blurb: "IA qui vise juste et cartes puissantes.", win: 90, lose: 25, tone: "hard" }
+    };
+  }
+
+  function setSoloDifficulty(key) {
+    if (key !== "facile" && key !== "normal" && key !== "difficile") return;
+    state.soloDifficulty = key;
+    try {
+      localStorage.setItem(SOLO_DIFF_KEY, key);
+    } catch (error) {
+      /* stockage indisponible : la difficulté reste pour cette page */
+    }
+    paintSoloDifficulty();
+  }
+
+  function paintSoloDifficulty() {
+    document.querySelectorAll("[data-solo-diff]").forEach((button) => {
+      const on = button.dataset.soloDiff === state.soloDifficulty;
+      button.classList.toggle("is-on", on);
+      button.setAttribute("aria-checked", String(on));
+    });
+    const label = document.querySelector("[data-solo-start-label]");
+    if (label) {
+      const modes = soloModes();
+      const info = modes[state.soloDifficulty] || modes.normal;
+      label.textContent = "Lancer un combat · " + info.label;
+    }
+  }
+
+  function soloDiffsHTML() {
+    const modes = soloModes();
+    return ["facile", "normal", "difficile"]
+      .map((key) => {
+        const info = modes[key];
+        const on = state.soloDifficulty === key;
+        return (
+          '<button type="button" class="diff diff--' + key + (on ? " is-on" : "") + '" data-solo-diff="' + key + '" role="radio" aria-checked="' + on + '">' +
+          '<span class="diff__top"><b>' + esc(info.label) + '</b><span class="diff__win">+' + info.win + " tix</span></span>" +
+          "<small>" + esc(info.blurb) + "</small>" +
+          '<span class="diff__lose">Défaite · +' + info.lose + " tix</span>" +
+          "</button>"
+        );
+      })
+      .join("");
+  }
+
   function startSolo() {
     if (!ensureTeam()) return;
-    TCGBattle.start(state.team.slice(), TCGBattle.randomTeam(state.team));
+    TCGBattle.start(state.team.slice(), null, state.soloDifficulty);
   }
 
   /* ---------------- jouer ---------------- */
@@ -1083,6 +1293,8 @@
   function playView() {
     const user = state.user;
     const ready = state.team.length === 3;
+    const modes = soloModes();
+    const soloInfo = modes[state.soloDifficulty] || modes.normal;
     return (
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Jouer</span></p>' +
@@ -1095,20 +1307,22 @@
       "</div>" +
       '<div class="modes__grid modes__grid--play">' +
       '<article class="modecard modecard--solo">' +
+      '<span class="modecard__deco" aria-hidden="true">' + icon("swords") + "</span>" +
       '<div class="modecard__head"><span class="tag tag--blue">' + icon("swords") + ' Solo</span><span class="modecard__stat">' + user.wins + " victoires</span></div>" +
       "<h2>Combat solo</h2>" +
-      '<p class="modecard__txt">Affronte une IA. Une victoire rapporte 40 tix, une défaite 12. Idéal pour tester ton équipe.</p>' +
-      '<ul class="modecard__list"><li>' + icon("bolt") + " 2 points d'énergie au départ</li><li>" + icon("shield") + " Bouclier, brûlure et passifs</li><li>" + icon("trophy") + " +40 tix par victoire</li></ul>" +
+      '<p class="modecard__txt">Affronte une IA. Choisis ta difficulté : plus elle est haute, plus la victoire rapporte de tix.</p>' +
+      '<div class="diffs" role="radiogroup" aria-label="Difficulté du combat solo">' + soloDiffsHTML() + "</div>" +
+      '<ul class="modecard__list"><li>' + icon("bolt") + " 2 points d'énergie au départ</li><li>" + icon("shield") + " Bouclier, brûlure et passifs</li></ul>" +
       '<div class="modecard__foot">' +
       (ready
-        ? '<button type="button" class="btn btn--primary" data-solo-start>' + icon("play") + " Lancer un combat</button>"
+        ? '<button type="button" class="btn btn--primary" data-solo-start>' + icon("play") + '<span data-solo-start-label>Lancer un combat · ' + esc(soloInfo.label) + "</span></button>"
         : '<a class="btn btn--primary" href="#/equipe">Compléter mon équipe</a>') +
       '<a class="modecard__link" href="#/regles">Comment jouer</a>' +
       "</div></article>" +
       '<div id="pvp-panel" class="pvp-slot"></div>' +
       "</div>" +
       '<section class="rewards">' +
-      '<div class="reward"><span class="reward__ico reward__ico--blue">' + icon("swords") + "</span><div><b>+40 tix</b><span>Victoire solo</span></div></div>" +
+      '<div class="reward"><span class="reward__ico reward__ico--blue">' + icon("swords") + "</span><div><b>+20 à +90 tix</b><span>Victoire solo</span></div></div>" +
       '<div class="reward"><span class="reward__ico reward__ico--pink">' + icon("users") + "</span><div><b>+75 tix</b><span>Duel gagné</span></div></div>" +
       '<div class="reward"><span class="reward__ico reward__ico--yellow">' + icon("box") + "</span><div><b>Variantes</b><span>Water, Fire, Diamond, Rainbow</span></div></div>" +
       "</section>" +
@@ -1519,6 +1733,11 @@
     if (event.target.closest("#nav-sheet a")) {
       closeSheet();
     }
+    const soloDiff = event.target.closest("[data-solo-diff]");
+    if (soloDiff) {
+      setSoloDifficulty(soloDiff.dataset.soloDiff);
+      return;
+    }
     if (event.target.closest("[data-solo-start]")) {
       startSolo();
       return;
@@ -1576,6 +1795,37 @@
       startSolo();
       return;
     }
+    const teamSeries = event.target.closest("[data-team-series-filter]");
+    if (teamSeries) {
+      state.teamSeries = teamSeries.dataset.teamSeriesFilter;
+      paintTeam();
+      return;
+    }
+    const teamFamily = event.target.closest("[data-team-family-filter]");
+    if (teamFamily) {
+      state.teamFamily = teamFamily.dataset.teamFamilyFilter;
+      paintTeam();
+      return;
+    }
+    const teamRarity = event.target.closest("[data-team-rarity-filter]");
+    if (teamRarity) {
+      state.teamRarity = teamRarity.dataset.teamRarityFilter;
+      paintTeam();
+      return;
+    }
+    if (event.target.closest("[data-team-reset]")) {
+      state.teamQ = "";
+      state.teamSeries = "all";
+      state.teamFamily = "all";
+      state.teamRarity = "all";
+      state.teamSort = "rarity";
+      const teamSearch = document.getElementById("team-search");
+      if (teamSearch) teamSearch.value = "";
+      const teamSort = document.getElementById("team-sort");
+      if (teamSort) teamSort.value = "rarity";
+      paintTeam();
+      return;
+    }
     const series = event.target.closest("[data-series-filter]");
     if (series) {
       state.series = series.dataset.seriesFilter;
@@ -1618,6 +1868,9 @@
     if (event.target.id === "card-search") {
       state.q = event.target.value;
       paintCollection();
+    } else if (event.target.id === "team-search") {
+      state.teamQ = event.target.value;
+      paintTeam();
     }
   });
 
@@ -1625,6 +1878,9 @@
     if (event.target.id === "card-sort") {
       state.sort = event.target.value;
       paintCollection();
+    } else if (event.target.id === "team-sort") {
+      state.teamSort = event.target.value;
+      paintTeam();
     }
   });
 

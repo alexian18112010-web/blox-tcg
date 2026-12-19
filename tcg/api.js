@@ -259,8 +259,8 @@
     return data.user;
   }
 
-  async function soloResult(win) {
-    const data = await request("/api/solo", { method: "POST", body: { win } });
+  async function soloResult(win, difficulty) {
+    const data = await request("/api/solo", { method: "POST", body: { win, difficulty } });
     if (data.user) setUser(data.user);
     return data;
   }

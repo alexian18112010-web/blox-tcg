@@ -633,7 +633,32 @@ html[data-theme="dark"] .modecard {
   border-color: var(--line-strong);
   box-shadow: 0 5px 0 #050912;
 }
-html[data-theme="dark"] .modecard--solo { background: linear-gradient(165deg, #121a2d, #101a33); }
+html[data-theme="dark"] .modecard--solo {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(84, 112, 255, .24), transparent 44%),
+    radial-gradient(circle at 0% 100%, rgba(255, 90, 60, .14), transparent 48%),
+    linear-gradient(165deg, #121a2d, #101a33);
+}
+html[data-theme="dark"] .modecard__deco { color: #8fa2ff; opacity: .1; }
+html[data-theme="dark"] .diff {
+  background: #131d32;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+html[data-theme="dark"] .diff:hover { border-color: var(--ink); }
+html[data-theme="dark"] .diff small,
+html[data-theme="dark"] .diff__lose { color: var(--muted); }
+html[data-theme="dark"] .diff__win { background: #1b2550; color: #aebcff; }
+html[data-theme="dark"] .diff.is-on { box-shadow: 0 3px 0 #050912; }
+html[data-theme="dark"] .diff--facile.is-on { background: #102a22; border-color: #34d399; }
+html[data-theme="dark"] .diff--facile.is-on .diff__win { background: #173d30; color: #6ee7b7; }
+html[data-theme="dark"] .diff--facile.is-on::after { background: #34d399; border-color: #34d399; color: #08101f; }
+html[data-theme="dark"] .diff--normal.is-on { background: #18234a; border-color: var(--blue); }
+html[data-theme="dark"] .diff--normal.is-on::after { background: var(--blue); border-color: var(--blue); color: #08101f; }
+html[data-theme="dark"] .diff--difficile.is-on { background: #321c16; border-color: #fb923c; }
+html[data-theme="dark"] .diff--difficile.is-on .diff__win { background: #45231a; color: #fdba74; }
+html[data-theme="dark"] .diff--difficile.is-on::after { background: #fb923c; border-color: #fb923c; color: #151d33; }
+html[data-theme="dark"] .reward { background: linear-gradient(165deg, var(--surface), #131c30); border-color: var(--line-strong); box-shadow: 0 3px 0 #050912; }
 html[data-theme="dark"] .modecard--online,
 html[data-theme="dark"] .modecard--pvp { background: linear-gradient(165deg, #121a2d, #241322); }
 html[data-theme="dark"] .modecard__txt,
@@ -717,11 +742,25 @@ html[data-theme="dark"] .packcard__badge.is-dup { background: var(--yellow); }
 html[data-theme="dark"] .pip-row i { background: #26314d; }
 
 html[data-theme="dark"] .stage {
-  background: linear-gradient(180deg, #21151a 0%, #1a1526 38%, #0e1728 64%, #0b1322 100%);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(84, 112, 255, .16), transparent 46%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, .025) 0 12px, transparent 12px 24px),
+    linear-gradient(180deg, #21151a 0%, #1a1526 38%, #0e1728 64%, #0b1322 100%);
   border-color: var(--line-strong);
   box-shadow: 0 6px 0 #02050c;
 }
-html[data-theme="dark"] .side__head { border-color: var(--line-strong); box-shadow: 0 3px 0 #050912; }
+html[data-theme="dark"] .duel__mid::before { border-color: rgba(255, 255, 255, .12); }
+html[data-theme="dark"] .side__head {
+  background: linear-gradient(180deg, #141d31, #111a2c);
+  border-color: var(--line-strong);
+  box-shadow: 0 3px 0 #050912;
+}
+html[data-theme="dark"] .battle__status { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+html[data-theme="dark"] .battle__diff { box-shadow: 0 2px 0 #050912; }
+html[data-theme="dark"] .battle__diff--facile { background: #102a22; border-color: #34d399; color: #6ee7b7; }
+html[data-theme="dark"] .battle__diff--normal { background: #18234a; border-color: var(--blue); color: #aebcff; }
+html[data-theme="dark"] .battle__diff--difficile { background: #321c16; border-color: #fb923c; color: #fdba74; }
+html[data-theme="dark"] .panel { background: linear-gradient(180deg, var(--surface), #111a2c); }
 html[data-theme="dark"] .bench { background: rgba(17, 24, 43, .75); border-color: var(--line-strong); }
 html[data-theme="dark"] .bench.is-active { background: #182238; border-color: var(--ink); }
 html[data-theme="dark"] .fighter__hp { color: var(--ink-2); }
@@ -738,7 +777,7 @@ html[data-theme="dark"] .swapbtn:hover:not(:disabled) { background: #1a2744; bor
 html[data-theme="dark"] .log__tag { background: #182238; color: var(--muted); }
 html[data-theme="dark"] .log li[data-side="player"] .log__tag { background: #1b2550; color: #aebcff; }
 html[data-theme="dark"] .log li[data-side="ai"] .log__tag { background: #3a1a18; color: #ffad9a; }
-html[data-theme="dark"] .result { background: rgba(6, 10, 19, .9); }
+html[data-theme="dark"] .result { background: radial-gradient(circle at 50% 20%, rgba(17, 24, 43, .96), rgba(6, 10, 19, .94) 60%, rgba(6, 10, 19, .96)); }
 html[data-theme="dark"] .result__reward { background: #2a2411; border-color: #7c6a2a; color: #fde68a; }
 html[data-theme="dark"] .result__title { background: #2a1b3d; border-color: #6d4a9c; color: #e9d5ff; }
 html[data-theme="dark"] .result__title .icon { color: #fbbf24; }

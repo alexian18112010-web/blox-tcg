@@ -16,7 +16,11 @@
     "SirBuildALot"
   ];
 
-  const SOLO_REWARD = { win: 40, lose: 12 };
+  const SOLO_DIFFICULTIES = {
+    facile: { label: "Facile", blurb: "IA distraite et équipe plus faible.", win: 20, lose: 5, level: "easy", tone: "easy" },
+    normal: { label: "Normal", blurb: "Le combat classique, équilibré.", win: 40, lose: 12, level: "normal", tone: "normal" },
+    difficile: { label: "Difficile", blurb: "IA qui vise juste et cartes puissantes.", win: 90, lose: 25, level: "hard", tone: "hard" }
+  };
   const PVP_REWARD = { win: 75, lose: 25 };
 
   let battle = null;
@@ -29,6 +33,7 @@
   let remote = null;
   let remoteMeta = null;
   let soloReward = null;
+  let soloDifficulty = "normal";
 
   function $(selector, root) {
     return (root || document).querySelector(selector);
@@ -53,6 +58,53 @@
       names.add(key);
       picked.push(card.id);
     });
+    return picked;
+  }
+
+  function difficultyKey(key) {
+    return Object.prototype.hasOwnProperty.call(SOLO_DIFFICULTIES, key) ? key : "normal";
+  }
+
+  function difficultyInfo(key) {
+    return SOLO_DIFFICULTIES[difficultyKey(key)];
+  }
+
+  /* Force approximative d'une carte : rareté, PV et meilleure attaque. */
+  function cardStrength(card) {
+    const rarity = (TCG_RARITIES[card.rarity] && TCG_RARITIES[card.rarity].rank) || 1;
+    let attack = 0;
+    (card.attacks || []).forEach((move) => {
+      attack = Math.max(attack, Number(move.power) || 0);
+    });
+    return rarity * 45 + (Number(card.hp) || 0) + attack * 2.2;
+  }
+
+  /* Facile : IA qui pioche dans les cartes les plus faibles. Difficile :
+     IA qui pioche dans les plus fortes. Normal : tirage aléatoire. */
+  function teamForDifficulty(difficulty, exclude) {
+    const key = difficultyKey(difficulty);
+    if (key === "normal") return randomTeam(exclude);
+    const pool = TCG_CARDS.filter((card) => !exclude || exclude.indexOf(card.id) === -1).slice();
+    pool.sort((a, b) => cardStrength(b) - cardStrength(a));
+    const size = Math.max(3, Math.round(pool.length * (key === "facile" ? 0.45 : 0.22)));
+    const slice = key === "facile" ? pool.slice(pool.length - size) : pool.slice(0, size);
+    const copy = slice.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    const picked = [];
+    const names = new Set();
+    copy.forEach((card) => {
+      if (picked.length >= 3) return;
+      const name = String(card.name || "").trim().toLowerCase();
+      if (names.has(name)) return;
+      names.add(name);
+      picked.push(card.id);
+    });
+    if (picked.length < 3) return randomTeam(exclude);
     return picked;
   }
 
@@ -97,7 +149,7 @@
     return Object.assign({}, card, { variant, bonus: TCG_VARIANTS[variant].bonus || null });
   }
 
-  function create(playerIds, aiIds, forcedName) {
+  function create(playerIds, aiIds, forcedName, difficulty) {
     clearTimeout(timer);
     timer = null;
     lastEvents = [];
@@ -107,19 +159,21 @@
     remote = null;
     remoteMeta = null;
     soloReward = null;
+    soloDifficulty = difficultyKey(difficulty || soloDifficulty);
     const aiName = forcedName || pickName();
     battle = TCGEngine.createBattle(
       playerIds.map(battleCard),
       aiIds.map((id) => TCG_BY_ID[id]),
       { aiName: aiName }
     );
-    saved = { player: playerIds.slice(), ai: aiIds.slice(), name: aiName };
+    saved = { player: playerIds.slice(), ai: aiIds.slice(), name: aiName, difficulty: soloDifficulty };
   }
 
-  function start(playerIds, aiIds) {
+  function start(playerIds, aiIds, difficulty) {
+    const diff = difficultyKey(difficulty);
     const playerTeam = (playerIds && playerIds.length ? playerIds : randomTeam()).slice(0, 3);
-    const aiTeam = (aiIds && aiIds.length ? aiIds : randomTeam(playerTeam)).slice(0, 3);
-    create(playerTeam, aiTeam);
+    const aiTeam = (aiIds && aiIds.length ? aiIds : teamForDifficulty(diff, playerTeam)).slice(0, 3);
+    create(playerTeam, aiTeam, null, diff);
     if (location.hash === "#/combat") mount();
     else location.hash = "#/combat";
   }
@@ -201,7 +255,7 @@
       busy = false;
       return;
     }
-    const action = TCGEngine.chooseAction(battle, "ai");
+    const action = TCGEngine.chooseAction(battle, "ai", null, difficultyInfo(soloDifficulty).level);
     let events = TCGEngine.applyAction(battle, action);
     if (!events.length) {
       events = TCGEngine.applyAction(battle, { type: "wait" });
@@ -249,7 +303,7 @@
     const action = actionBtn.dataset.act;
     if (action === "wait") playerAction({ type: "wait" });
     if (action === "replay" && saved) {
-      create(saved.player, saved.ai, saved.name);
+      create(saved.player, saved.ai, saved.name, saved.difficulty);
       window.scrollTo(0, 0);
       render();
     }
@@ -402,8 +456,8 @@
       : soloReward !== null
         ? soloReward
         : won
-          ? SOLO_REWARD.win
-          : SOLO_REWARD.lose;
+          ? difficultyInfo(soloDifficulty).win
+          : difficultyInfo(soloDifficulty).lose;
     const confetti = won
       ? '<div class="confetti" aria-hidden="true">' +
         Array.from({ length: 14 }, (_, i) => {
@@ -459,11 +513,18 @@
       ? '<button type="button" class="btn btn--ghost btn--sm" data-remote-leave>' + TCGUI.icon("back") + " Quitter</button>"
       : '<a class="btn btn--ghost btn--sm" href="#/jouer">' + TCGUI.icon("back") + " Quitter</a>";
 
+    const diffKey = difficultyKey(soloDifficulty);
+    const barMid =
+      '<div class="battle__bar-mid">' +
+      '<p class="battle__status" aria-live="polite"><span class="turn-dot' + (yourTurn ? " is-you" : "") + '"></span>' + status + "</p>" +
+      (remote ? "" : '<span class="battle__diff battle__diff--' + diffKey + '" title="Difficulté du combat solo">' + difficultyInfo(diffKey).label + "</span>") +
+      "</div>";
+
     return (
       '<div class="battle">' +
       '<div class="battle__bar">' +
       quit +
-      '<p class="battle__status" aria-live="polite"><span class="turn-dot' + (yourTurn ? " is-you" : "") + '"></span>' + status + "</p>" +
+      barMid +
       '<a class="btn btn--ghost btn--sm" href="#/regles">' + TCGUI.icon("book") + " Règles</a>" +
       "</div>" +
       '<div class="battle__layout">' +
@@ -578,7 +639,7 @@
   function reportSolo(win) {
     if (!window.TCGApi || !TCGApi.state.user) return;
     const source = battle;
-    TCGApi.soloResult(win)
+    TCGApi.soloResult(win, soloDifficulty)
       .then((data) => {
         if (!data || battle !== source) return;
         if (typeof data.reward === "number") {
@@ -615,6 +676,7 @@
     mount: mount,
     leave: leave,
     hasBattle: hasBattle,
-    randomTeam: randomTeam
+    randomTeam: randomTeam,
+    difficulties: SOLO_DIFFICULTIES
   };
 })();

@@ -292,8 +292,12 @@ function packGodText(pack) {
   return pack.series === 1 ? "5 légendaires ou mythiques + 1 carte promo" : "5 légendaires ou mythiques + 1 carte mythique";
 }
 
-const SOLO_WIN = 40;
-const SOLO_LOSS = 12;
+/* Récompenses des combats solo selon la difficulté choisie. */
+const SOLO_DIFFICULTIES = {
+  facile: { win: 20, lose: 5 },
+  normal: { win: 40, lose: 12 },
+  difficile: { win: 90, lose: 25 }
+};
 const PVP_WIN = 75;
 const PVP_LOSS = 25;
 const SOLO_COOLDOWN = 5000;
@@ -1332,19 +1336,22 @@ async function handleApi(request, url) {
     if (!user) return json({ error: "Connecte-toi pour jouer." }, 401);
     const body = await readBody(request);
     if (!body || typeof body.win !== "boolean") return json({ error: "Résultat invalide." }, 400);
+    const difficulty = String(body.difficulty || "normal");
+    const table = SOLO_DIFFICULTIES[difficulty];
+    if (!table) return json({ error: "Difficulté inconnue." }, 400);
     const now = Date.now();
     if (now - (user.lastSoloAt || 0) < SOLO_COOLDOWN) {
-      return json({ user: publicUser(user), reward: 0, cooldown: true });
+      return json({ user: publicUser(user), reward: 0, cooldown: true, difficulty });
     }
     user.lastSoloAt = now;
-    const reward = body.win ? SOLO_WIN : SOLO_LOSS;
+    const reward = body.win ? table.win : table.lose;
     user.coins += reward;
     if (body.win) {
       user.wins = (Number(user.wins) || 0) + 1;
       bumpQuest(user, "wins", 1);
     } else user.losses = (Number(user.losses) || 0) + 1;
     await saveDb();
-    return json({ user: publicUser(user), reward });
+    return json({ user: publicUser(user), reward, difficulty });
   }
 
   if (request.method === "POST" && url.pathname === "/api/quests/claim") {
