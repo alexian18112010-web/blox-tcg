@@ -1629,3 +1629,77 @@ html[data-theme="dark"] .titlepick { background: var(--surface); }
 html[data-theme="dark"] .titlepick.is-on { background: var(--paper-2); }
 html[data-theme="dark"] .profile__panel { background: var(--surface); }
 html[data-theme="dark"] .titlebadge { color: #11182b; border-color: var(--line-strong); }
+
+/* ---------------- ruban promo sur les vignettes ---------------- */
+.minicard__promo {
+  position: absolute;
+  z-index: 2;
+  top: 4px;
+  left: 4px;
+  padding: 2px 5px;
+  border: 1.5px solid #0f766e;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ccfbf1, #99f6e4);
+  color: #115e59;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: .46rem;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+/* ---------------- Tout ouvrir depuis l'accueil ---------------- */
+.shelfall { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+.shelfall__label { color: var(--muted); font-family: var(--font-mono); font-size: .66rem; }
+
+/* ---------------- bouton Tout ouvrir ---------------- */
+.pack__openall { width: 100%; margin-top: 8px; }
+
+/* ---------------- quêtes journalières ---------------- */
+.quests {
+  margin-top: clamp(16px, 2.4vw, 24px);
+  padding: 18px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--ink);
+}
+.quests__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.quests__head h2 { font-family: var(--font-display); font-size: 1.15rem; letter-spacing: -.03em; }
+.quests__head .panel__label { margin-bottom: 2px; }
+.quests__head .count .icon { width: 14px; height: 14px; }
+.quests__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.quest {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.quest.is-done { border-color: #b45309; box-shadow: 0 0 0 2px rgba(245, 158, 11, .22); }
+.quest.is-claimed { opacity: .72; }
+.quest__label { display: block; font-family: var(--font-display); font-size: .9rem; line-height: 1.2; letter-spacing: -.01em; }
+.quest__progress { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--ink-2); font-family: var(--font-mono); font-size: .7rem; }
+.quest__progress .progress { flex: 1 1 auto; height: 9px; background: var(--surface); }
+.quest__side { margin-top: auto; }
+.quest__side .btn { width: 100%; justify-content: center; }
+.quest__side .btn .icon { width: 15px; height: 15px; }
+.quest__done { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .78rem; font-weight: 700; }
+.quest__done .icon { width: 15px; height: 15px; flex: none; }
+.quests__note { display: flex; align-items: flex-start; gap: 6px; margin-top: 12px; color: var(--muted); font-size: .74rem; line-height: 1.35; }
+.quests__note .icon { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+@media (max-width: 900px) { .quests__list { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .quests { padding: 14px; } .quests__head { flex-direction: column; } }
+
+/* ---------------- progression par série (compte) ---------------- */
+.seriesprog { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 2px; }
+.seriesprog li { min-width: 0; }
+.seriesprog__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; color: var(--ink-2); font-size: .78rem; }
+.seriesprog__head span { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.seriesprog__head i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.seriesprog__head b { color: var(--ink); font-family: var(--font-mono); font-weight: 700; }
+.seriesprog .progress { height: 9px; }

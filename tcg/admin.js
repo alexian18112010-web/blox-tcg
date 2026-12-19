@@ -6,6 +6,7 @@
   let busy = false;
   let granting = false;
   let maintBusy = false;
+  let exporting = false;
   let data = null;
   let error = "";
 
@@ -72,6 +73,14 @@
     return '<div class="stat"><span>' + label + "</span><b>" + value + "</b></div>";
   }
 
+  function backupLabel(info) {
+    const count = info ? num(info.count) : 0;
+    const lastAt = info ? num(info.lastAt) : 0;
+    if (!count) return "Aucune sauvegarde";
+    const when = lastAt ? new Date(lastAt).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+    return count + " sauvegarde" + (count > 1 ? "s" : "") + (when ? " · dernière " + when : "");
+  }
+
   function rowsHTML(users, maxBoosters) {
     return users
       .map((row) => {
@@ -103,12 +112,14 @@
     const list = document.querySelector("#admin-players");
     if (!table) return;
 
+    const backup = document.querySelector("[data-admin-backup]");
     if (error) {
       table.innerHTML =
         '<div class="empty"><p>' + esc(error) + "</p>" +
         '<button type="button" class="btn btn--ghost btn--sm" data-admin-retry>Réessayer</button></div>';
       if (kpis) kpis.innerHTML = kpi("Joueurs", "—") + kpi("Tix en circulation", "—") + kpi("Duels joués", "—") + kpi("Prêts à jouer", "—");
       if (count) count.textContent = "—";
+      if (backup) backup.textContent = "—";
       return;
     }
 
@@ -127,6 +138,7 @@
         kpi("Prêts à jouer", num(data.online));
     }
     if (count) count.textContent = users.length + " compte" + (users.length > 1 ? "s" : "");
+    if (backup) backup.textContent = backupLabel(data.backups);
     if (list) list.innerHTML = users.map((row) => '<option value="' + esc(row.name) + '"></option>').join("");
     if (!users.length) {
       table.innerHTML = '<p class="admin__loading">Aucun compte.</p>';
@@ -200,6 +212,12 @@
       "</p>" +
       '<button type="button" class="btn ' + (maint ? "btn--primary" : "btn--ghost") + '" data-admin-maintenance="' + (maint ? "off" : "on") + '">' +
       icon(maint ? "check" : "lock") + " " + (maint ? "Désactiver la maintenance" : "Activer la maintenance") + "</button>" +
+      "</section>" +
+      '<section class="admin__panel">' +
+      '<div class="admin__panel-head"><div><p class="panel__label">Données</p><h2>Sauvegardes et export</h2></div>' +
+      '<span class="count" data-admin-backup>—</span></div>' +
+      '<p class="admin__maint-txt">Le serveur enregistre une copie de secours des comptes toutes les heures (72 gardées) et à chaque redémarrage. Tu peux aussi télécharger un fichier JSON complet.</p>' +
+      '<button type="button" class="btn btn--ghost" data-admin-export>' + icon("arrow") + " Exporter les comptes (JSON)</button>" +
       "</section>" +
       '<section class="admin__panel">' +
       '<div class="admin__panel-head"><div><p class="panel__label">Créditer</p><h2>Donner des tix ou des boosters</h2></div>' +
@@ -286,6 +304,53 @@
       });
   }
 
+  function exportData() {
+    if (exporting || !allowed()) return;
+    const api = window.TCGApi;
+    const token = (api && api.state && api.state.token) || "";
+    if (!token) {
+      message("Reconnecte-toi pour exporter les comptes.", "error");
+      return;
+    }
+    exporting = true;
+    const button = document.querySelector("[data-admin-export]");
+    if (button) button.disabled = true;
+    fetch("/api/admin/export", { headers: { authorization: "Bearer " + token } })
+      .then(async (response) => {
+        if (!response.ok) {
+          let text = "Export impossible.";
+          try {
+            const body = await response.json();
+            if (body && body.error) text = body.error;
+          } catch (error) {
+            /* réponse illisible */
+          }
+          throw new Error(text);
+        }
+        const blob = await response.blob();
+        const stamp = new Date().toISOString().slice(0, 10);
+        const filename = "blox-tcg-comptes-" + stamp + ".json";
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        message("Export téléchargé : " + filename + ". Garde ce fichier privé (il contient les comptes et les mots de passe chiffrés).", "ok");
+        toast("Export téléchargé.");
+      })
+      .catch((err) => {
+        message(err.message || "Export impossible.", "error");
+        toast(err.message || "Export impossible.");
+      })
+      .then(() => {
+        exporting = false;
+        if (button) button.disabled = false;
+      });
+  }
+
   function mount() {
     if (!allowed()) return;
     paint();
@@ -311,6 +376,10 @@
   });
 
   document.addEventListener("click", (event) => {
+    if (event.target.closest("[data-admin-export]")) {
+      exportData();
+      return;
+    }
     const maint = event.target.closest("[data-admin-maintenance]");
     if (maint) {
       if (maint.disabled) return;

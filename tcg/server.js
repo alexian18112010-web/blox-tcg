@@ -14,6 +14,8 @@ const ROOT = path.resolve(import.meta.dir);
 const DATA_DIR = path.join(ROOT, ".data");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 const SESSIONS_FILE = path.join(DATA_DIR, "sessions.json");
+const BACKUP_DIR = path.join(DATA_DIR, "backups");
+const BACKUP_KEEP = 72;
 const PORT = Number(process.env.PORT) || 8124;
 const HOST = process.env.HOST || "127.0.0.1";
 
@@ -98,6 +100,16 @@ function mythicCount(account) {
   return rarityCount(account, "mythique");
 }
 
+function seriesCount(account, seriesId) {
+  return cardsOf(account).filter((id) => TCG_BY_ID[id] && (TCG_BY_ID[id].series || 1) === seriesId).length;
+}
+
+function seriesOpened(account, seriesId) {
+  const map = account && account.packsBySeries;
+  return map && typeof map === "object" ? Number(map[seriesId]) || 0 : 0;
+}
+
+const PROMO_TOTAL = TCG_CARDS.filter((card) => card.rarity === "promo").length;
 const STAFF_HOW = "Réservé au staff";
 const ADMIN_BEAT_TITLE = "tombeur-kaboubois";
 
@@ -124,6 +136,14 @@ const TITLES = [
   { id: "chasseur-legendes", name: "Chasseur de légendes", how: "Possède 10 cartes légendaires", test: (a) => rarityCount(a, "legendaire") >= 10 },
   { id: "tueur-mythes", name: "Tueur de mythes", how: "Possède 1 carte mythique", test: (a) => mythicCount(a) >= 1 },
   { id: "titan", name: "Titan", how: "Possède 10 cartes mythiques", test: (a) => mythicCount(a) >= 10 },
+
+  /* séries */
+  { id: "serie1-complet", name: "Complétiste Série 1", how: "Possède les " + TCG_SERIES[1].total + " cartes de la Série 1", count: (a) => seriesCount(a, 1), target: TCG_SERIES[1].total },
+  { id: "promos-og", name: "Gardien des promos", how: "Possède les " + PROMO_TOTAL + " cartes promo OG", count: (a) => rarityCount(a, "promo"), target: PROMO_TOTAL },
+  { id: "serie2-50", name: "Explorateur Série 2", how: "Possède 50 cartes de la Série 2", count: (a) => seriesCount(a, 2), target: 50 },
+  { id: "serie2-150", name: "Chasseur Série 2", how: "Possède 150 cartes de la Série 2", count: (a) => seriesCount(a, 2), target: 150 },
+  { id: "serie2-complet", name: "Complétiste Série 2", how: "Possède les " + TCG_SERIES[2].total + " cartes de la Série 2", count: (a) => seriesCount(a, 2), target: TCG_SERIES[2].total },
+  { id: "serie2-ouvreur", name: "Ouvreur Série 2", how: "Ouvre 25 boosters Série 2", count: (a) => seriesOpened(a, 2), target: 25 },
 
   /* combats */
   { id: "premier-sang", name: "Premier sang", how: "Gagne 1 duel", test: (a) => (Number(a.pvpWins) || 0) >= 1 },
@@ -157,9 +177,14 @@ function titleInfo(id) {
   return TITLES.find((title) => title.id === id) || null;
 }
 
+function titleMet(title, account) {
+  if (!title || !account) return false;
+  if (typeof title.count === "function") return title.count(account) >= title.target;
+  return typeof title.test === "function" ? !!title.test(account) : false;
+}
+
 function titleUnlocked(account, id) {
-  const title = titleInfo(id);
-  return !!title && !!account && title.test(account);
+  return titleMet(titleInfo(id), account);
 }
 
 function titleLabel(account) {
@@ -169,7 +194,18 @@ function titleLabel(account) {
 }
 
 function titleList(account) {
-  return TITLES.map((title) => ({ id: title.id, name: title.name, how: title.how, staff: !!title.staff, unlocked: !!account && title.test(account) }));
+  return TITLES.map((title) => {
+    const hasCount = typeof title.count === "function";
+    const have = hasCount && account ? Math.max(0, Number(title.count(account)) || 0) : 0;
+    return {
+      id: title.id,
+      name: title.name,
+      how: title.how,
+      staff: !!title.staff,
+      unlocked: titleMet(title, account),
+      progress: hasCount ? Math.min(title.target, have) + " / " + title.target : ""
+    };
+  });
 }
 
 /* Le classement se fait sur le nombre de cartes possédées ; les duels gagnés,
@@ -192,6 +228,8 @@ const GOD_PACK_DENOM = 3500;
 /* Pack ×10 : 10 boosters ouverts d'un coup pour 3 000 tix. */
 const BUNDLE_COUNT = 10;
 const BUNDLE_COST = 3000;
+/* « Tout ouvrir » : toute la réserve gratuite d'un coup, 30 boosters maximum par clic. */
+const OPEN_ALL_MAX = 30;
 
 function formatTix(value) {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
@@ -240,6 +278,66 @@ const PVP_WIN = 75;
 const PVP_LOSS = 25;
 const SOLO_COOLDOWN = 5000;
 
+/* ---------------- quêtes journalières ---------------- */
+
+/* Trois quêtes par jour (heure de Paris). Elles se terminent en ouvrant des
+   boosters ou en gagnant un combat, et se récupèrent contre des tix. */
+const QUEST_DEFS = [
+  { id: "boosters2", label: "Ouvre 2 boosters", key: "opens", target: 2, reward: 80 },
+  { id: "combat1", label: "Gagne 1 combat (solo ou duel)", key: "wins", target: 1, reward: 100 },
+  { id: "serie2-1", label: "Ouvre 1 booster Série 2", key: "s2", target: 1, reward: 120 }
+];
+const PARIS_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
+
+function questDay() {
+  return PARIS_DAY.format(new Date());
+}
+
+function ensureQuests(user) {
+  const day = questDay();
+  let quests = user.quests;
+  if (!quests || typeof quests !== "object" || Array.isArray(quests) || quests.day !== day) {
+    quests = { day, opens: 0, wins: 0, s2: 0, claimed: {} };
+    user.quests = quests;
+    return quests;
+  }
+  for (const key of ["opens", "wins", "s2"]) {
+    const value = Number(quests[key]);
+    if (!Number.isFinite(value) || value < 0) quests[key] = 0;
+  }
+  if (!quests.claimed || typeof quests.claimed !== "object" || Array.isArray(quests.claimed)) quests.claimed = {};
+  return quests;
+}
+
+function bumpQuest(user, key, amount) {
+  const quests = ensureQuests(user);
+  if (key !== "opens" && key !== "wins" && key !== "s2") return quests;
+  quests[key] = Math.min(9999, (Number(quests[key]) || 0) + (Number(amount) || 1));
+  return quests;
+}
+
+function questsView(user) {
+  const quests = ensureQuests(user);
+  return {
+    day: quests.day,
+    items: QUEST_DEFS.map((def) => {
+      const raw = Math.max(0, Number(quests[def.key]) || 0);
+      const done = raw >= def.target;
+      const claimed = !!(quests.claimed && quests.claimed[def.id]);
+      return {
+        id: def.id,
+        label: def.label,
+        progress: Math.min(def.target, raw),
+        target: def.target,
+        reward: def.reward,
+        done,
+        claimed,
+        canClaim: done && !claimed
+      };
+    })
+  };
+}
+
 /* ---------------- stockage ---------------- */
 
 let db = { users: {} };
@@ -252,8 +350,12 @@ async function ensureFiles() {
     const raw = await Bun.file(USERS_FILE).json();
     if (raw && raw.users) db = raw;
   } catch (error) {
+    /* Fichier illisible : on garde une copie brute avant de repartir à vide. */
+    preserveUnreadableUsers();
     db = { users: {} };
   }
+  /* Copie de secours avant toute migration des comptes. */
+  await writeBackup();
   if (!db.site || typeof db.site !== "object") db.site = { maintenance: false, updatedAt: 0, updatedBy: "" };
   if (typeof db.site.maintenance !== "boolean") db.site.maintenance = false;
   try {
@@ -308,19 +410,131 @@ async function ensureFiles() {
       account.active = {};
       migrated = true;
     }
+    /* Nettoyage : cartes inconnues ou en double dans la liste, équipe invalide. */
+    const ownedList = Array.isArray(account.owned) ? account.owned : [];
+    const cleanOwned = [];
+    const seenOwned = new Set();
+    for (const id of ownedList) {
+      if (TCG_BY_ID[id] && !seenOwned.has(id)) {
+        seenOwned.add(id);
+        cleanOwned.push(id);
+      }
+    }
+    if (!Array.isArray(account.owned) || cleanOwned.length !== ownedList.length) {
+      account.owned = cleanOwned;
+      migrated = true;
+    }
+    if (account.copies && typeof account.copies === "object") {
+      for (const id of Object.keys(account.copies)) {
+        if (!TCG_BY_ID[id]) {
+          delete account.copies[id];
+          migrated = true;
+        }
+      }
+    }
+    if (account.active && typeof account.active === "object") {
+      for (const id of Object.keys(account.active)) {
+        if (!seenOwned.has(id)) {
+          delete account.active[id];
+          migrated = true;
+        }
+      }
+    }
+    if (Array.isArray(account.team)) {
+      const cleanTeam = [];
+      for (const id of account.team) {
+        if (seenOwned.has(id) && !cleanTeam.includes(id)) cleanTeam.push(id);
+      }
+      const nextTeam = cleanTeam.slice(0, 3);
+      if (nextTeam.length !== account.team.length || nextTeam.some((id, index) => id !== account.team[index])) {
+        account.team = nextTeam;
+        migrated = true;
+      }
+    }
+    if (!account.packsBySeries || typeof account.packsBySeries !== "object" || Array.isArray(account.packsBySeries)) {
+      account.packsBySeries = {};
+      migrated = true;
+    }
   }
   if (migrated) await saveDb();
 }
 
 function saveDb() {
   const data = JSON.stringify(db);
-  saving = saving.then(() => Bun.write(USERS_FILE, data));
+  /* Écriture atomique : fichier temporaire puis renommage. Un crash pendant
+     l'écriture ne peut plus laisser un users.json à moitié écrit. */
+  saving = saving.catch(() => {}).then(async () => {
+    const tmp = USERS_FILE + ".tmp";
+    await Bun.write(tmp, data);
+    await fs.promises.rename(tmp, USERS_FILE);
+  });
   return saving;
 }
 
 function saveSessions() {
   const data = JSON.stringify(sessions);
   return Bun.write(SESSIONS_FILE, data);
+}
+
+/* ---------------- sauvegardes automatiques ---------------- */
+
+function backupStamp() {
+  return new Date().toISOString().replace(/\.\d+Z$/, "").replace(/[-:]/g, "").replace("T", "-");
+}
+
+/* Un users.json illisible est copié dans backups/ pour ne rien perdre. */
+function preserveUnreadableUsers() {
+  try {
+    if (!fs.existsSync(USERS_FILE)) return;
+    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    const target = path.join(BACKUP_DIR, "users-illisible-" + backupStamp() + ".json");
+    fs.copyFileSync(USERS_FILE, target);
+    console.error("users.json illisible : copie conservée dans " + target);
+  } catch (error) {
+    console.error("Impossible de copier users.json illisible :", error && error.message ? error.message : error);
+  }
+}
+
+function backupFileList() {
+  try {
+    return fs.readdirSync(BACKUP_DIR).filter((name) => /^users-\d{8}-\d{6}\.json$/.test(name)).sort();
+  } catch (error) {
+    return [];
+  }
+}
+
+function backupInfo() {
+  const files = backupFileList();
+  if (!files.length) return { count: 0, lastAt: 0 };
+  let lastAt = 0;
+  try {
+    lastAt = fs.statSync(path.join(BACKUP_DIR, files[files.length - 1])).mtimeMs;
+  } catch (error) {
+    lastAt = 0;
+  }
+  return { count: files.length, lastAt };
+}
+
+/* Copie les comptes dans .data/backups/ et ne garde que les 72 plus récentes. */
+async function writeBackup() {
+  try {
+    if (!db || !db.users || !Object.keys(db.users).length) return null;
+    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    const name = "users-" + backupStamp() + ".json";
+    await Bun.write(path.join(BACKUP_DIR, name), JSON.stringify(db, null, 1));
+    const files = backupFileList();
+    for (let i = 0; i < files.length - BACKUP_KEEP; i += 1) {
+      try {
+        fs.unlinkSync(path.join(BACKUP_DIR, files[i]));
+      } catch (error) {
+        /* fichier déjà retiré */
+      }
+    }
+    return name;
+  } catch (error) {
+    console.error("Sauvegarde automatique impossible :", error && error.message ? error.message : error);
+    return null;
+  }
 }
 
 function findByToken(token) {
@@ -407,6 +621,7 @@ function publicUser(user) {
     title: user.title || "",
     titleName: titleLabel(user),
     titles: titleList(user),
+    quests: questsView(user),
     admin: isAdmin(user)
   };
 }
@@ -560,7 +775,11 @@ function grantPack(user, pack) {
     };
   });
 
-  user.packsOpened += 1;
+  user.packsOpened = (Number(user.packsOpened) || 0) + 1;
+  if (!user.packsBySeries || typeof user.packsBySeries !== "object" || Array.isArray(user.packsBySeries)) user.packsBySeries = {};
+  user.packsBySeries[pack.series] = (Number(user.packsBySeries[pack.series]) || 0) + 1;
+  bumpQuest(user, "opens", 1);
+  if (pack.series === 2) bumpQuest(user, "s2", 1);
   return { cards: result, god };
 }
 
@@ -817,6 +1036,7 @@ function handlePvpMessage(ws, msg) {
       let titleWon = "";
       if (won) {
         participant.pvpWins += 1;
+        bumpQuest(participant, "wins", 1);
         /* Battre kaboubois en duel débloque le titre « Tombeur de kaboubois ». */
         if (foe && isAdmin(foe)) {
           const already = titleUnlocked(participant, ADMIN_BEAT_TITLE);
@@ -912,7 +1132,7 @@ async function handleApi(request, url) {
   }
 
   if (request.method === "GET" && url.pathname === "/api/packs") {
-    return json({ packs: packCatalog(), rarity: TCG_RARITIES, maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST, bundleCount: BUNDLE_COUNT, bundleCost: BUNDLE_COST, godPack: GOD_PACK_DENOM, site: siteConfig() });
+    return json({ packs: packCatalog(), rarity: TCG_RARITIES, maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST, bundleCount: BUNDLE_COUNT, bundleCost: BUNDLE_COST, openAllMax: OPEN_ALL_MAX, godPack: GOD_PACK_DENOM, site: siteConfig() });
   }
 
   if (request.method === "POST" && url.pathname === "/api/signup") {
@@ -946,6 +1166,8 @@ async function handleApi(request, url) {
       pvpLosses: 0,
       adminWins: 0,
       packsOpened: 0,
+      packsBySeries: { 1: 0, 2: 0 },
+      quests: { day: questDay(), opens: 0, wins: 0, s2: 0, claimed: {} },
       title: "",
       createdAt: new Date().toISOString(),
       lastSoloAt: 0
@@ -986,7 +1208,7 @@ async function handleApi(request, url) {
 
   if (request.method === "GET" && url.pathname === "/api/me") {
     if (!user) return json({ error: "Session expirée. Reconnecte-toi." }, 401);
-    return json({ user: publicUser(user), packs: packCatalog(), maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST, bundleCount: BUNDLE_COUNT, bundleCost: BUNDLE_COST, godPack: GOD_PACK_DENOM, site: siteConfig() });
+    return json({ user: publicUser(user), packs: packCatalog(), maxBoosters: MAX_BOOSTERS, boosterInterval: BOOSTER_INTERVAL, skipCost: SKIP_COST, bundleCount: BUNDLE_COUNT, bundleCost: BUNDLE_COST, openAllMax: OPEN_ALL_MAX, godPack: GOD_PACK_DENOM, site: siteConfig() });
   }
 
   if (request.method === "POST" && url.pathname === "/api/team") {
@@ -1024,6 +1246,28 @@ async function handleApi(request, url) {
     if (result.error) return json({ error: result.error, user: publicUser(user) }, 400);
     await saveDb();
     return json(Object.assign({ pack: pack.id }, result));
+  }
+
+  /* « Tout ouvrir » : ouvre toute la réserve gratuite (ou payée avec des tix)
+     d'un coup, sans rien payer, dans la série choisie. 30 boosters maximum par
+     clic ; le reste de la réserve s'ouvre au clic suivant. */
+  if (request.method === "POST" && url.pathname === "/api/packs/open-all") {
+    if (!user) return json({ error: "Connecte-toi pour ouvrir tes boosters." }, 401);
+    const body = await readBody(request);
+    const pack = packById(body && body.pack);
+    refreshBoosters(user);
+    const available = Math.max(0, Math.floor(Number(user.boosters) || 0));
+    if (available < 1) {
+      return json({ error: "Ton prochain booster arrive dans " + boosterWaitLabel(user) + ".", user: publicUser(user) }, 400);
+    }
+    const count = Math.min(available, OPEN_ALL_MAX);
+    const wasFull = available >= MAX_BOOSTERS;
+    user.boosters = available - count;
+    if (wasFull) user.nextBoosterAt = Date.now() + BOOSTER_INTERVAL;
+    const packs = [];
+    for (let i = 0; i < count; i += 1) packs.push(grantPack(user, pack));
+    await saveDb();
+    return json({ packs, pack: pack.id, user: publicUser(user), opened: count, remaining: user.boosters });
   }
 
   /* Achat d'un booster avec des tix : il s'ajoute à la réserve s'il reste de
@@ -1075,10 +1319,28 @@ async function handleApi(request, url) {
     user.lastSoloAt = now;
     const reward = body.win ? SOLO_WIN : SOLO_LOSS;
     user.coins += reward;
-    if (body.win) user.wins += 1;
-    else user.losses += 1;
+    if (body.win) {
+      user.wins = (Number(user.wins) || 0) + 1;
+      bumpQuest(user, "wins", 1);
+    } else user.losses = (Number(user.losses) || 0) + 1;
     await saveDb();
     return json({ user: publicUser(user), reward });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/quests/claim") {
+    if (!user) return json({ error: "Connecte-toi pour récupérer ta récompense." }, 401);
+    const body = await readBody(request);
+    const id = String((body && body.id) || "");
+    const def = QUEST_DEFS.find((quest) => quest.id === id);
+    if (!def) return json({ error: "Quête inconnue." }, 400);
+    const quests = ensureQuests(user);
+    const progress = Number(quests[def.key]) || 0;
+    if (progress < def.target) return json({ error: "Cette quête n'est pas encore terminée.", user: publicUser(user) }, 400);
+    if (quests.claimed[def.id]) return json({ error: "Récompense déjà récupérée.", user: publicUser(user) }, 400);
+    quests.claimed[def.id] = true;
+    user.coins = (Number(user.coins) || 0) + def.reward;
+    await saveDb();
+    return json({ ok: true, quest: def.id, reward: def.reward, user: publicUser(user) });
   }
 
   if (request.method === "POST" && url.pathname === "/api/profile/title") {
@@ -1281,7 +1543,21 @@ async function handleApi(request, url) {
     );
     totals.players = users.length;
     totals.maxBoosters = MAX_BOOSTERS;
-    return json({ users, totals, online: clients.size, site: siteConfig() });
+    return json({ users, totals, online: clients.size, site: siteConfig(), backups: backupInfo() });
+  }
+
+  /* Export complet des comptes (sauvegarde manuelle), réservé à l'admin. */
+  if (request.method === "GET" && url.pathname === "/api/admin/export") {
+    if (!user) return json({ error: "Connecte-toi." }, 401);
+    if (!isAdmin(user)) return json({ error: "Accès réservé à l'administrateur." }, 403);
+    const stamp = questDay().replace(/-/g, "");
+    return new Response(JSON.stringify(db, null, 2), {
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "content-disposition": 'attachment; filename="blox-tcg-comptes-' + stamp + '.json"',
+        "cache-control": "no-store"
+      }
+    });
   }
 
   if (request.method === "POST" && url.pathname === "/api/admin/grant") {
@@ -1365,7 +1641,12 @@ function serveStatic(url, request) {
   if (!url.pathname.startsWith("/tcg/")) {
     return new Response("Introuvable.", { status: 404 });
   }
-  const relative = decodeURIComponent(url.pathname.slice("/tcg/".length));
+  let relative = "";
+  try {
+    relative = decodeURIComponent(url.pathname.slice("/tcg/".length));
+  } catch (error) {
+    return new Response("Introuvable.", { status: 404 });
+  }
   if (!relative) {
     const file = Bun.file(path.join(ROOT, "index.html"));
     return new Response(file, { headers: { "content-type": MIME[".html"], "cache-control": "no-cache" } });
@@ -1397,6 +1678,7 @@ function serveStatic(url, request) {
 }
 
 await ensureFiles();
+console.log("Sauvegarde des comptes : " + (backupFileList().slice(-1)[0] || "aucune"));
 
 const server = Bun.serve({
   hostname: HOST,
@@ -1470,6 +1752,11 @@ setInterval(() => {
     }
   }
 }, 60 * 1000);
+
+/* Sauvegarde automatique des comptes toutes les heures. */
+setInterval(() => {
+  writeBackup();
+}, 60 * 60 * 1000);
 
 console.log("Blox TCG : http://" + HOST + ":" + PORT + "/tcg/");
 console.log("Comptes : " + Object.keys(db.users).length + " · boosters : " + PACKS.length);

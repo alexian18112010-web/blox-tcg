@@ -518,6 +518,11 @@
       icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " Série 1 · " + formatPrice(bCost) + " tix" : "Pack ×" + bCount + " Série 1 · " + formatPrice(missingBundle) + " tix manquants") + "</button>" +
       '<button type="button" class="btn btn--ghost openbtn" data-bundle-pack="serie2"' + (canBundle ? "" : ' disabled title="Il te manque ' + missingBundle + ' tix"') + ">" +
       icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " Série 2 · " + formatPrice(bCost) + " tix" : "Pack ×" + bCount + " Série 2 · " + formatPrice(missingBundle) + " tix manquants") + "</button>" +
+      (total > 1
+        ? '<div class="shelfall"><span class="shelfall__label">Tout ouvrir d\'un coup :</span>' +
+          '<button type="button" class="btn btn--ghost btn--sm" data-open-all-pack="lobby" title="Ouvre toute ta réserve dans la Série 1, sans tix.">' + icon("box") + " Série 1</button>" +
+          '<button type="button" class="btn btn--ghost btn--sm" data-open-all-pack="serie2" title="Ouvre toute ta réserve dans la Série 2, sans tix.">' + icon("box") + " Série 2</button></div>"
+        : "") +
       "</div>" +
       '<span class="boostershelf__timer">' + icon("hourglass") +
       (full ? " Réserve pleine" : " Prochain dans <b data-booster-countdown>" + formatCountdown(nextIn) + "</b>") +
@@ -532,6 +537,40 @@
       '<span class="quick__label">' + label + "</span>" +
       '<b class="quick__value">' + value + "</b>" +
       '<span class="quick__note">' + note + "</span></a>"
+    );
+  }
+
+  function questsHTML(user) {
+    const quests = user && user.quests;
+    const items = quests && Array.isArray(quests.items) ? quests.items : [];
+    if (!items.length) return "";
+    const claimedCount = items.filter((item) => item.claimed).length;
+    return (
+      '<section class="quests" aria-labelledby="quests-title">' +
+      '<div class="quests__head"><div><p class="panel__label">Chaque jour</p><h2 id="quests-title">Quêtes du jour</h2></div>' +
+      '<span class="count">' + icon("check") + " " + claimedCount + " / " + items.length + " récupérée" + (claimedCount === 1 ? "" : "s") + "</span></div>" +
+      '<ul class="quests__list">' +
+      items
+        .map((item) => {
+          const pct = item.target > 0 ? Math.min(100, Math.round((item.progress / item.target) * 100)) : 0;
+          return (
+            '<li class="quest' + (item.claimed ? " is-claimed" : item.done ? " is-done" : "") + '">' +
+            '<div class="quest__main"><b class="quest__label">' + esc(item.label) + "</b>" +
+            '<div class="quest__progress"><div class="progress"><i style="width:' + pct + '%"></i></div><span>' + item.progress + " / " + item.target + "</span></div></div>" +
+            '<div class="quest__side">' +
+            (item.claimed
+              ? '<span class="quest__done">' + icon("check") + " +" + item.reward + " tix récupérés</span>"
+              : '<button type="button" class="btn btn--sm ' + (item.canClaim ? "btn--primary" : "btn--ghost") + '" data-quest-claim="' + esc(item.id) + '"' + (item.canClaim ? "" : " disabled") + ">" +
+                (item.canClaim ? icon("gift") + " Réclamer +" + item.reward + " tix" : "+" + item.reward + " tix") +
+                "</button>") +
+            "</div></li>"
+          );
+        })
+        .join("") +
+      "</ul>" +
+      '<p class="quests__note">' + icon("hourglass") + " Nouvelles quêtes chaque jour à minuit (heure de Paris). Les combats solo et les duels gagnés comptent." +
+      (claimedCount >= items.length ? " Toutes les récompenses du jour sont récupérées, bravo !" : "") +
+      "</p></section>"
     );
   }
 
@@ -595,6 +634,7 @@
       "</ul>" +
       '<a class="btn btn--ghost btn--sm" href="#/collection">Voir ma collection</a>' +
       "</section></div>" +
+      questsHTML(user) +
       "</div></section>" +
 
       '<div class="strip" aria-label="Quelques jeux présents"><div class="wrap strip__in">' +
@@ -1053,7 +1093,7 @@
       '<section class="rule"><span class="rule__k">' + icon("trophy") + " La lave</span><h2>Le terrain se referme</h2>" +
       "<p>À partir du tour 20, la carte active perd 5 PV au début de son tour. Au tour 30, 10 PV. Au tour 40, 18 PV. Personne ne joue éternellement.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("box") + " Boosters</span><h2>Agrandis ta collection</h2>" +
-      "<p>Les cartes sont rangées en deux séries séparées : la Série 1 (Lobby, 182 cartes) et la Série 2 (250 cartes). Deux boosters existent : le booster Série 1 et le booster Série 2, chacun avec sa propre liste de cartes. Chaque booster donne 6 cartes de sa série, dont une rare minimum, et chaque booster ouvert a 1 chance sur 3 500 d'être un god pack : 5 cartes légendaires ou mythiques et 1 carte promo en Série 1, ou 1 carte mythique en Série 2. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2, MeepCity, Epic Minigames, Jailbreak) existent en plus de leur carte de base et sortent dans les boosters de la Série 1. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster en plus (200 tix), tant que ta réserve n'est pas pleine (six boosters maximum), ou ouvrir le pack ×10 (3 000 tix) d'une série qui ouvre 10 boosters d'un coup. Les boosters reçus en cadeau respectent aussi la limite de six : le reste est gardé dans le cadeau. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
+      "<p>Les cartes sont rangées en deux séries séparées : la Série 1 (Lobby, 182 cartes) et la Série 2 (250 cartes). Deux boosters existent : le booster Série 1 et le booster Série 2, chacun avec sa propre liste de cartes. Chaque booster donne 6 cartes de sa série, dont une rare minimum, et chaque booster ouvert a 1 chance sur 3 500 d'être un god pack : 5 cartes légendaires ou mythiques et 1 carte promo en Série 1, ou 1 carte mythique en Série 2. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2, MeepCity, Epic Minigames, Jailbreak) existent en plus de leur carte de base et sortent dans les boosters de la Série 1. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster en plus (200 tix), tant que ta réserve n'est pas pleine (six boosters maximum), ou ouvrir le pack ×10 (3 000 tix) d'une série qui ouvre 10 boosters d'un coup. Les boosters reçus en cadeau respectent aussi la limite de six : le reste est gardé dans le cadeau. « Tout ouvrir » ouvre toute ta réserve d'un coup dans la série choisie, sans tix (30 boosters maximum par clic). Trois quêtes du jour donnent jusqu'à 300 tix par jour, à récupérer sur l'accueil : ouvrir 2 boosters (80 tix), gagner 1 combat solo ou un duel (100 tix) et ouvrir 1 booster Série 2 (120 tix). Les titres se débloquent aussi par série : Explorateur Série 2 (50 cartes), Chasseur Série 2 (150 cartes), Complétiste Série 2 (250 cartes), Complétiste Série 1 (182 cartes), Gardien des promos (6 cartes promo OG) et Ouvreur Série 2 (25 boosters Série 2). La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("users") + " Duels</span><h2>Défie un joueur en ligne</h2>" +
       "<p>Appuie sur Défier quelqu'un : le serveur te met face à un autre joueur connecté. Chacun joue avec sa propre équipe. Un duel gagné rapporte 75 tix, un duel perdu 25.</p></section>" +
       "</div>" +

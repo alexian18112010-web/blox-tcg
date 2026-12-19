@@ -756,6 +756,30 @@ html[data-theme="dark"] .sellall.is-armed:hover { border-color: var(--ink); back
   box-shadow: 0 1px 0 rgba(21, 29, 51, .35);
 }
 
+/* ruban des cartes promo OG : la photo du jeu + un repère visible */
+.card__promo {
+  position: absolute;
+  z-index: 3;
+  left: 2cqi;
+  top: 2cqi;
+  display: inline-flex;
+  align-items: center;
+  gap: .8cqi;
+  padding: .7cqi 1.9cqi;
+  border: 1.5px solid #0f766e;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ccfbf1, #99f6e4);
+  color: #115e59;
+  font-family: var(--font-display);
+  font-size: max(8px, 3.1cqi);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  box-shadow: 0 1px 0 #0f766e, 0 0 14px -3px rgba(45, 212, 191, .85);
+}
+.card--var .card__promo { top: 9.6cqi; }
+
 .card__status {
   position: absolute;
   z-index: 3;

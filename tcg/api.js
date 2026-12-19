@@ -13,6 +13,7 @@
     skipCost: 200,
     bundleCount: 10,
     bundleCost: 3000,
+    openAllMax: 30,
     godPack: 3500,
     site: { maintenance: false, updatedAt: 0, updatedBy: "" },
     siteLoaded: false,
@@ -103,6 +104,7 @@
     if (data.skipCost) state.skipCost = data.skipCost;
     if (data.bundleCount) state.bundleCount = data.bundleCount;
     if (data.bundleCost) state.bundleCost = data.bundleCost;
+    if (data.openAllMax) state.openAllMax = data.openAllMax;
     if (data.godPack) state.godPack = data.godPack;
     if (data.site) setSite(data.site);
   }
@@ -201,6 +203,18 @@
     return data;
   }
 
+  async function openAllPack(packId) {
+    const data = await request("/api/packs/open-all", { method: "POST", body: { pack: packId || "lobby" } });
+    if (data.user) setUser(data.user);
+    return data;
+  }
+
+  async function claimQuest(id) {
+    const data = await request("/api/quests/claim", { method: "POST", body: { id } });
+    if (data.user) setUser(data.user);
+    return data;
+  }
+
   async function refreshUser() {
     const data = await request("/api/me");
     if (data.packs) state.packs = data.packs;
@@ -295,6 +309,8 @@
     skipBoosterWait: skipBoosterWait,
     buyPack: buyPack,
     openBundle: openBundle,
+    openAllPack: openAllPack,
+    claimQuest: claimQuest,
     refreshUser: refreshUser,
     soloResult: soloResult,
     leaderboardFull: leaderboardFull,

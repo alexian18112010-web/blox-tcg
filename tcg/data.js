@@ -59,7 +59,7 @@ const TCG_RARITIES = {
   epique: { name: "Épique", color: "#A855F7", rank: 3 },
   legendaire: { name: "Légendaire", color: "#F59E0B", rank: 4 },
   mythique: { name: "Mythique", color: "#F43F5E", rank: 5 },
-  promo: { name: "Promo", color: "#2DD4BF", rank: 6 }
+  promo: { name: "Promo OG", color: "#2DD4BF", rank: 6 }
 };
 
 /* Variantes de finition. Une carte peut tomber en Water, Fire, Diamond ou

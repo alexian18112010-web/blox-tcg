@@ -179,6 +179,10 @@
     return (window.TCGApi && TCGApi.state.godPack) || 3500;
   }
 
+  function openAllMax() {
+    return (window.TCGApi && TCGApi.state.openAllMax) || 30;
+  }
+
   /* Prix lisible : 3000 -> "3 000". */
   function formatTix(value) {
     return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
@@ -204,6 +208,9 @@
     const coins = Number(current.coins) || 0;
     const canBundle = coins >= bCost;
     const missingBundle = Math.max(0, bCost - coins);
+    const reserve = Math.max(0, Number(current.boosters) || 0);
+    const allMax = openAllMax();
+    const allCount = Math.min(reserve, allMax);
     return (
       '<article class="pack pack--' + esc(pack.id) + '" style="--pack:' + pack.accent + '">' +
       '<div class="pack__art pack__art--photo">' +
@@ -239,6 +246,10 @@
       (canBundle ? "" : ' disabled title="Il te manque ' + missingBundle + ' tix"') + ">" +
       icon("sparkles") + " " + (canBundle ? "Pack ×" + bCount + " · " + formatTix(bCost) + " tix" : "Pack ×" + bCount + " · " + formatTix(missingBundle) + " tix manquants") +
       "</button>" +
+      (reserve >= 2
+        ? '<button type="button" class="btn btn--ghost openbtn pack__openall" data-open-all-pack="' + esc(pack.id) + '" title="Ouvre toute ta réserve d\'un coup dans cette série, sans tix.">' +
+          icon("box") + " Tout ouvrir · " + allCount + " booster" + (allCount > 1 ? "s" : "") + (reserve > allMax ? " sur " + reserve : "") + "</button>"
+        : "") +
       "</div></article>"
     );
   }
@@ -293,7 +304,7 @@
         : '<div class="empty"><p>Les boosters sont indisponibles. Recharge la page.</p></div>') +
       '<div class="shop__note">' +
       '<span class="shop__note-ico">' + icon("bulb") + "</span>" +
-      "<div><b>Comment ça marche ?</b><p>Deux boosters séparent les séries : la Série 1 (Lobby, 182 cartes dont les 6 promos OG) et la Série 2 (250 cartes). Chaque booster contient 6 cartes de sa série, dont une rare minimum, avec 1 chance sur " + formatTix(godPackDenom()) + " d'être un god pack : 5 légendaires ou mythiques + 1 carte promo en Série 1, ou + 1 carte mythique en Série 2. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2…) sortent dans les boosters de la Série 1. Un doublon reste dans ta collection : il se revend depuis la fiche de la carte ou avec « Vendre tous les doublons ». Une version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil, en choisissant la série. Avec des tix, « Acheter un booster » ajoute un booster à ta réserve s'il reste de la place (six boosters maximum) : il s'ouvre quand tu veux, et le minuteur du booster gratuit ne bouge pas. « Pack ×" + bCount + " » ouvre " + bCount + " boosters d'une série tout de suite pour " + formatTix(bCost) + " tix, chacun avec sa chance de god pack. La boutique permet aussi de passer l'attente du prochain booster gratuit pour " + cost + " tix.</p></div>" +
+      "<div><b>Comment ça marche ?</b><p>Deux boosters séparent les séries : la Série 1 (Lobby, 182 cartes dont les 6 promos OG) et la Série 2 (250 cartes). Chaque booster contient 6 cartes de sa série, dont une rare minimum, avec 1 chance sur " + formatTix(godPackDenom()) + " d'être un god pack : 5 légendaires ou mythiques + 1 carte promo en Série 1, ou + 1 carte mythique en Série 2. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2…) sortent dans les boosters de la Série 1. Un doublon reste dans ta collection : il se revend depuis la fiche de la carte ou avec « Vendre tous les doublons ». Une version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Un booster gratuit est ajouté chaque heure tant que ta réserve n'est pas pleine. Ouvre-le ici ou directement depuis l'accueil, en choisissant la série. « Tout ouvrir » ouvre toute ta réserve d'un coup dans la série choisie, sans tix (" + openAllMax() + " boosters maximum par clic). Avec des tix, « Acheter un booster » ajoute un booster à ta réserve s'il reste de la place (six boosters maximum) : il s'ouvre quand tu veux, et le minuteur du booster gratuit ne bouge pas. « Pack ×" + bCount + " » ouvre " + bCount + " boosters d'une série tout de suite pour " + formatTix(bCost) + " tix, chacun avec sa chance de god pack. La boutique permet aussi de passer l'attente du prochain booster gratuit pour " + cost + " tix.</p></div>" +
       "</div></div>"
     );
   }
@@ -446,6 +457,43 @@
         if (error.data && error.data.user && window.TCGApi) TCGApi.setUser(error.data.user);
         packBody.innerHTML =
           '<div class="packopen packopen--error"><p class="packopen__k">Pack ×' + count + ' impossible</p>' +
+          "<p>" + esc(error.message || "Réessaie dans un instant.") + "</p>" +
+          '<button type="button" class="btn btn--primary" data-close-pack>Fermer</button></div>';
+      });
+  }
+
+  /* « Tout ouvrir » : ouvre toute la réserve dans la série choisie, sans tix. */
+  function openAllReserve(packId) {
+    if (packBusy || shopBusy || !window.TCGApi) return;
+    const current = user();
+    if (!current) return;
+    const pack = packs().find((item) => item.id === (packId || "lobby")) || packs()[0];
+    if (!pack) return;
+    const reserve = Math.max(0, Number(current.boosters) || 0);
+    if (reserve < 1) {
+      toast("Ton prochain booster n'est pas encore prêt.");
+      return;
+    }
+    const count = Math.min(reserve, openAllMax());
+    const dialog = getPackDialog();
+    if (!dialog) return;
+    packBusy = true;
+    packBody.innerHTML =
+      '<div class="packopen"><div class="packopen__art packopen__art--photo"><img src="' + packArt(pack) + '" alt="" aria-hidden="true"><i class="packopen__pulse"></i></div>' +
+      '<p class="packopen__k">Ouverture de ' + count + " booster" + (count > 1 ? "s" : "") + " · " + esc(pack.name) + "…</p>" +
+      '<p class="packopen__hint">Réserve ouverte d\'un coup · les cartes arrivent.</p></div>';
+    if (!dialog.open) dialog.showModal();
+    const wait = new Promise((resolve) => setTimeout(resolve, 900));
+    Promise.all([TCGApi.openAllPack(pack.id), wait])
+      .then(([data]) => {
+        packBusy = false;
+        showBundleSummary(data, pack, { reserve: true });
+      })
+      .catch((error) => {
+        packBusy = false;
+        if (error.data && error.data.user && window.TCGApi) TCGApi.setUser(error.data.user);
+        packBody.innerHTML =
+          '<div class="packopen packopen--error"><p class="packopen__k">Ouverture impossible</p>' +
           "<p>" + esc(error.message || "Réessaie dans un instant.") + "</p>" +
           '<button type="button" class="btn btn--primary" data-close-pack>Fermer</button></div>';
       });
@@ -614,14 +662,15 @@
       '<div class="minicard' + (variant ? " minicard--var minicard--var-" + entry.variant : "") + (card.rarity === "promo" ? " minicard--promo" : "") + '" style="--rc:' + rarity.color + (variant ? ";--vc:" + variant.color : "") + '">' +
       '<span class="minicard__flag ' + (entry.isNew || entry.newVersion ? "is-new" : "is-dup") + '">' +
       (entry.isNew ? "NEW" : entry.newVersion ? "VAR" : "×" + entry.copies) + "</span>" +
-      '<span class="minicard__art">' + TCG_ART.svg(card) + "</span>" +
+      '<span class="minicard__art">' + TCG_ART.svg(card) + (card.rarity === "promo" ? '<span class="minicard__promo">Promo OG</span>' : "") + "</span>" +
       '<span class="minicard__name">' + card.name + "</span>" +
       '<span class="minicard__rar">' + rarity.name + (variant ? " · " + variant.name : "") + "</span>" +
       "</div>"
     );
   }
 
-  function showBundleSummary(data, pack) {
+  function showBundleSummary(data, pack, opts) {
+    const options = opts || {};
     reveal = null;
     const list = Array.isArray(data.packs) ? data.packs : [];
     const current = data.user || user();
@@ -637,12 +686,22 @@
     const godLine = godIndexes.length
       ? "God pack" + (godIndexes.length > 1 ? "s" : "") + " : booster" + (godIndexes.length > 1 ? "s" : "") + " " + godIndexes.join(", ")
       : "";
+    const remaining = Math.max(0, Number(current.boosters) || 0);
+    const heading = options.reserve
+      ? "Réserve ouverte · " + list.length + " booster" + (list.length > 1 ? "s" : "") + (pack ? " · " + esc(pack.name) : "")
+      : "Pack ×" + list.length + (pack ? " · " + esc(pack.name) : "") + " · ouvert";
+    const subText = options.reserve
+      ? all.length + " cartes ouvertes dans " + list.length + " booster" + (list.length > 1 ? "s" : "") + ". " +
+        (remaining > 0
+          ? "Il reste " + remaining + " booster" + (remaining > 1 ? "s" : "") + " dans ta réserve."
+          : "Ta réserve est vide : le prochain booster gratuit arrive bientôt.")
+      : all.length + " cartes ouvertes dans " + list.length + " boosters. Chaque booster garde sa chance de god pack.";
     packBody.innerHTML =
       '<div class="packopened packopened--bundle" data-bundle-summary>' +
-      '<p class="packopened__k">Pack ×' + list.length + (pack ? " · " + esc(pack.name) : "") + " · ouvert</p>" +
+      '<p class="packopened__k">' + heading + "</p>" +
       "<h2>" + newCount + " nouvelle" + (newCount > 1 ? "s" : "") + " carte" + (newCount > 1 ? "s" : "") + "</h2>" +
       (godIndexes.length ? godBannerHTML(godLine + " (" + packGodText(pack) + ")") : "") +
-      '<p class="packopened__sub">' + all.length + " cartes ouvertes dans " + list.length + " boosters. Chaque booster garde sa chance de god pack.</p>" +
+      '<p class="packopened__sub">' + subText + "</p>" +
       '<div class="bundlegrid">' +
       list
         .map(
@@ -689,11 +748,12 @@
       list
         .map((title) => {
           const on = current.title === title.id;
+          const how = title.how + (title.progress ? " · " + title.progress : "");
           return (
             '<button type="button" class="titlepick' + (on ? " is-on" : "") + (title.unlocked ? "" : " is-locked") + (title.staff ? " titlepick--staff" : "") + '" data-title-pick="' + title.id + '" aria-pressed="' + on + '"' +
-            (title.unlocked ? "" : " disabled") + ' title="' + esc(title.how) + '">' +
+            (title.unlocked ? "" : " disabled") + ' title="' + esc(how) + '">' +
             '<span class="titlepick__name">' + esc(title.name) + "</span>" +
-            '<span class="titlepick__how">' + (title.unlocked ? (on ? "Titre affiché" : "Débloqué") : esc(title.how)) + "</span>" +
+            '<span class="titlepick__how">' + (title.unlocked ? (on ? "Titre affiché" : "Débloqué") : esc(how)) + "</span>" +
             (title.unlocked ? '<span class="titlepick__tip">Débloqué : ' + esc(title.how) + '</span><span class="titlepick__touch">Débloqué : ' + esc(title.how) + "</span>" : "") +
             "</button>"
           );
@@ -712,11 +772,39 @@
       .catch((error) => toast(error.message || "Impossible de changer de titre."));
   }
 
+  let questBusy = false;
+  function claimQuest(id) {
+    if (questBusy || !id || !window.TCGApi || typeof TCGApi.claimQuest !== "function") return;
+    questBusy = true;
+    const button = document.querySelector('[data-quest-claim="' + id + '"]');
+    if (button) button.disabled = true;
+    TCGApi.claimQuest(id)
+      .then((data) => {
+        questBusy = false;
+        toast("+" + data.reward + " tix récupérés !");
+        if (app() && typeof app().refreshKeepScroll === "function") app().refreshKeepScroll();
+        else if (app() && typeof app().refresh === "function") app().refresh();
+      })
+      .catch((error) => {
+        questBusy = false;
+        if (error.data && error.data.user && window.TCGApi) TCGApi.setUser(error.data.user);
+        toast(error.message || "Impossible de récupérer la récompense.");
+        if (app() && typeof app().refreshKeepScroll === "function") app().refreshKeepScroll();
+      });
+  }
+
   function accountView() {
     const current = user();
     if (!current) return "";
     const owned = current.owned.length;
     const played = current.wins + current.losses;
+    const ownedSet = new Set(current.owned);
+    const seriesRows = [1, 2].map((num) => {
+      const meta = (typeof TCG_SERIES !== "undefined" && TCG_SERIES[num]) || { name: "Série " + num, color: "#2F4BFF" };
+      const pool = TCG_CARDS.filter((card) => (card.series || 1) === num);
+      const have = pool.filter((card) => ownedSet.has(card.id)).length;
+      return { meta, have, total: pool.length, pct: pool.length ? Math.round((have / pool.length) * 100) : 0 };
+    });
     return (
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Compte</span></p>' +
@@ -756,6 +844,15 @@
       '<div class="account__panel-head"><div><p class="panel__label">Progression</p><h2>Collection</h2></div><span class="count">' + owned + " / " + TCG_CARDS.length + "</span></div>" +
       '<div class="progress"><i style="width:' + Math.round((owned / TCG_CARDS.length) * 100) + '%"></i></div>' +
       '<p class="account__note">' + (owned < TCG_CARDS.length ? "Ouvre des boosters pour trouver les " + (TCG_CARDS.length - owned) + " cartes manquantes." : "Tu possèdes les " + TCG_CARDS.length + " cartes des deux séries. Bien joué !") + "</p>" +
+      '<ul class="seriesprog">' +
+      seriesRows
+        .map(
+          (row) =>
+            '<li><div class="seriesprog__head"><span><i style="background:' + row.meta.color + '"></i>' + esc(row.meta.name) + "</span><b>" + row.have + " / " + row.total + "</b></div>" +
+            '<div class="progress"><i style="width:' + row.pct + '%"></i></div></li>'
+        )
+        .join("") +
+      "</ul>" +
       '<div class="account__actions"><a class="btn btn--primary" href="#/boosters">' + icon("box") + " Ouvrir un booster</a>" +
       '<a class="btn btn--ghost" href="#/collection">Voir ma collection</a>' +
       '<a class="btn btn--ghost" href="#/jouer">' + icon("swords") + " Combat</a>" +
@@ -768,7 +865,8 @@
       '<section class="account__panel account__panel--tips"><p class="panel__label">' + icon("bulb") + " Astuce</p>" +
       '<p>' + (current.boosters > 0
         ? "Tu as " + current.boosters + " booster" + (current.boosters > 1 ? "s" : "") + " prêt" + (current.boosters > 1 ? "s" : "") + ". Ouvre-les depuis l'accueil ou la page Boosters."
-        : "Ta réserve se recharge : un booster gratuit arrive chaque heure, six maximum.") + "</p>" +
+        : "Ta réserve se recharge : un booster gratuit arrive chaque heure, six maximum.") +
+      " Pense aux quêtes du jour sur l'accueil : jusqu'à 300 tix à récupérer." + "</p>" +
       '<p class="account__played">' + played + " combat" + (played > 1 ? "s" : "") + " solo terminé" + (played > 1 ? "s" : "") + ".</p></section>" +
       "</div>"
     );
@@ -814,6 +912,18 @@
       resetBuyButton(buyTix);
       if (isBundle) openBundle(buyTix.dataset.bundlePack || "lobby");
       else buyBooster();
+      return;
+    }
+    const openAll = event.target.closest("[data-open-all-pack]");
+    if (openAll) {
+      if (openAll.disabled) return;
+      openAllReserve(openAll.dataset.openAllPack || "lobby");
+      return;
+    }
+    const questClaim = event.target.closest("[data-quest-claim]");
+    if (questClaim) {
+      if (questClaim.disabled) return;
+      claimQuest(questClaim.dataset.questClaim || "");
       return;
     }
     const skip = event.target.closest("[data-shop-skip]");
