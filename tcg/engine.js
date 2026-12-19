@@ -243,6 +243,7 @@
       damage,
       blocked,
       heal: 0,
+      maxHp: 0,
       shield: 0,
       burn: 0,
       weaken: 0,
@@ -251,6 +252,15 @@
 
     if (attack.heal) {
       event.heal = healUnit(state, unit, attack.heal, sideKey);
+    }
+    if (attack.maxHp) {
+      const gain = Math.max(0, Math.round(Number(attack.maxHp) || 0));
+      if (gain > 0) {
+        unit.maxHp += gain;
+        unit.hp = Math.min(unit.maxHp, unit.hp + gain);
+        event.maxHp = gain;
+        addLog(state, sideKey, unit.card.name + " gagne +" + gain + " PV max.");
+      }
     }
     if (attack.shield) {
       unit.shield += attack.shield;
@@ -342,6 +352,7 @@
     if (attack.life) score += attack.power * 0.4;
     if (attack.pierce) score += Math.min(target.shield, 10) * 0.8;
     if (attack.heal) score += attack.heal * (unit.hp < unit.maxHp * 0.55 ? 1.5 : 0.3);
+    if (attack.maxHp) score += attack.maxHp * 0.6;
 
     let lethal = false;
     if (attack.power > 0) {
@@ -367,7 +378,7 @@
       let attackValue = 0;
       unit.card.attacks.forEach((attack) => {
         if (attack.cost <= side.energy) {
-          attackValue = Math.max(attackValue, attack.power + (attack.heal || 0) * 0.4 + (attack.shield || 0) * 0.4);
+          attackValue = Math.max(attackValue, attack.power + (attack.heal || 0) * 0.4 + (attack.maxHp || 0) * 0.4 + (attack.shield || 0) * 0.4);
         }
       });
       const value =

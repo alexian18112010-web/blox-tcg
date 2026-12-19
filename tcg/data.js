@@ -658,13 +658,13 @@ const TCG_ADMIN_CARDS = [
     adminOnly: true,
     family: "creatif",
     rarity: "admin",
-    hp: 150,
+    hp: 185,
     tagline: "Le compte qui construit Roblox depuis le premier jour.",
     quote: "Un bloc à la fois.",
     passive: { key: "shieldStart", value: 18, name: "Accès admin", text: "Commence le combat avec 18 de bouclier." },
     attacks: [
-      { name: "Mur de briques", cost: 1, power: 18, shield: 10 },
-      { name: "Message de bienvenue", cost: 3, power: 42, heal: 10 }
+      { name: "Mur de briques", cost: 1, power: 30 },
+      { name: "Message de bienvenue", cost: 2, power: 48, shield: 15, maxHp: 15 }
     ],
     art: { scene: "town", bg: ["#ECFCCB", "#BEF264"], accent: "#65A30D", skin: "#F3C29B", shirt: "#1F2937", pants: "#0F172A", hair: "#1B1B1B", hat: "cap", prop: "key", face: "grin" }
   },
@@ -676,7 +676,7 @@ const TCG_ADMIN_CARDS = [
     adminOnly: true,
     family: "creatif",
     rarity: "admin",
-    hp: 140,
+    hp: 185,
     tagline: "L'atelier secret où naissent les jeux.",
     quote: "Publie, teste, recommence.",
     passive: { key: "regen", value: 6, name: "Sauvegarde auto", text: "Soigne 6 PV à la fin de ton tour." },
@@ -694,7 +694,7 @@ const TCG_ADMIN_CARDS = [
     adminOnly: true,
     family: "simu",
     rarity: "admin",
-    hp: 130,
+    hp: 185,
     tagline: "Le jeu de cartes qui collectionne les jeux.",
     quote: "Une carte, mille parties.",
     passive: { key: "power", value: 6, name: "God pack", text: "+6 dégâts sur chaque attaque." },
@@ -749,6 +749,7 @@ function tcgEffectParts(attack) {
   const parts = [];
   if (attack.heal) parts.push({ tag: "+" + attack.heal + " PV", long: "Soigne " + attack.heal + " PV." });
   if (attack.shield) parts.push({ tag: "Bouclier " + attack.shield, long: "Gagne " + attack.shield + " de bouclier." });
+  if (attack.maxHp) parts.push({ tag: "+" + attack.maxHp + " PV max", long: "Augmente ses PV max de " + attack.maxHp + " et récupère autant de PV." });
   if (attack.burn) parts.push({ tag: "Brûlure " + attack.burn[0] + "×" + attack.burn[1], long: "Brûle la cible : " + attack.burn[0] + " dégâts pendant " + attack.burn[1] + " tours." });
   if (attack.weaken) parts.push({ tag: "−" + attack.weaken[0] + " ATQ", long: "Affaiblit la cible : −" + attack.weaken[0] + " dégâts pendant " + attack.weaken[1] + " tours." });
   if (attack.rage) parts.push({ tag: "+" + attack.rage + " rage", long: "Gagne +" + attack.rage + " dégâts pour le reste du combat." });

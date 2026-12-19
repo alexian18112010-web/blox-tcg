@@ -641,6 +641,7 @@
           popOn(TCGEngine.other(event.side), "BLOQUÉ", "block");
         }
         if (event.heal > 0) popOn(event.side, "+" + event.heal, "heal");
+        if (event.maxHp > 0) popOn(event.side, "+" + event.maxHp + " PV max", "max");
       } else if (event.type === "burn" || event.type === "lava") {
         popOn(event.side, "−" + event.amount, "dmg");
       } else if (event.type === "regen") {
