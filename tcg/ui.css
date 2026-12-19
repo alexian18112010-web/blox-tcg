@@ -398,7 +398,7 @@ body.sheet-open { overflow: hidden; }
 }
 .modecard__deco .icon { width: 100%; height: 100%; }
 .modecard--solo > *:not(.modecard__deco) { position: relative; z-index: 1; }
-.diffs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0; }
+.diffs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 2px 0; }
 .diff {
   position: relative;
   display: flex;
@@ -453,6 +453,9 @@ body.sheet-open { overflow: hidden; }
 .diff--difficile.is-on { border-color: #c2410c; background: #fff1ec; }
 .diff--difficile.is-on .diff__win { background: #ffe4d6; color: #c2410c; }
 .diff--difficile.is-on::after { background: #c2410c; border-color: #c2410c; }
+.diff--impossible.is-on { border-color: #be123c; background: #fff1f2; }
+.diff--impossible.is-on .diff__win { background: #ffe4e6; color: #be123c; }
+.diff--impossible.is-on::after { background: #be123c; border-color: #be123c; }
 .modecard--online { background: linear-gradient(165deg, #fff, #fff5fa); }
 .modecard--pvp { gap: 12px; }
 

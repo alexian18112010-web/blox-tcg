@@ -19,8 +19,12 @@
   const SOLO_DIFFICULTIES = {
     facile: { label: "Facile", blurb: "IA distraite et équipe plus faible.", win: 20, lose: 5, level: "easy", tone: "easy" },
     normal: { label: "Normal", blurb: "Le combat classique, équilibré.", win: 40, lose: 12, level: "normal", tone: "normal" },
-    difficile: { label: "Difficile", blurb: "IA qui vise juste et cartes puissantes.", win: 90, lose: 25, level: "hard", tone: "hard" }
+    difficile: { label: "Difficile", blurb: "IA qui vise juste et cartes puissantes.", win: 90, lose: 25, level: "hard", tone: "hard" },
+    impossible: { label: "Impossible", blurb: "IA parfaite et cartes ultimes renforcées.", win: 250, lose: 40, level: "impossible", tone: "impossible" }
   };
+  /* Combat impossible : l'équipe adverse prend les trois cartes les plus
+     fortes et chacune gagne des PV, des dégâts, du bouclier et du soin. */
+  const IMPOSSIBLE_BOOST = { hp: 1.4, power: 8, shield: 20, regen: 4 };
   const PVP_REWARD = { win: 75, lose: 25 };
 
   let battle = null;
@@ -79,11 +83,25 @@
   }
 
   /* Facile : IA qui pioche dans les cartes les plus faibles. Difficile :
-     IA qui pioche dans les plus fortes. Normal : tirage aléatoire. */
+     IA qui pioche dans les plus fortes. Impossible : les trois plus fortes.
+     Normal : tirage aléatoire. */
   function teamForDifficulty(difficulty, exclude) {
     const key = difficultyKey(difficulty);
     if (key === "normal") return randomTeam(exclude);
     const pool = TCG_CARDS.filter((card) => !exclude || exclude.indexOf(card.id) === -1).slice();
+    if (key === "impossible") {
+      pool.sort((a, b) => cardStrength(b) - cardStrength(a));
+      const picked = [];
+      const names = new Set();
+      pool.forEach((card) => {
+        if (picked.length >= 3) return;
+        const name = String(card.name || "").trim().toLowerCase();
+        if (names.has(name)) return;
+        names.add(name);
+        picked.push(card.id);
+      });
+      return picked.length === 3 ? picked : randomTeam(exclude);
+    }
     pool.sort((a, b) => cardStrength(b) - cardStrength(a));
     const size = Math.max(3, Math.round(pool.length * (key === "facile" ? 0.45 : 0.22)));
     const slice = key === "facile" ? pool.slice(pool.length - size) : pool.slice(0, size);
@@ -105,6 +123,15 @@
     });
     if (picked.length < 3) return randomTeam(exclude);
     return picked;
+  }
+
+  /* Version renforcée d'une carte pour le combat impossible. */
+  function impossibleCard(card) {
+    if (!card) return card;
+    return Object.assign({}, card, {
+      hp: Math.round((Number(card.hp) || 100) * IMPOSSIBLE_BOOST.hp),
+      bonus: { power: IMPOSSIBLE_BOOST.power, shield: IMPOSSIBLE_BOOST.shield, regen: IMPOSSIBLE_BOOST.regen }
+    });
   }
 
   function pickName() {
@@ -160,9 +187,10 @@
     soloReward = null;
     soloDifficulty = difficultyKey(difficulty || soloDifficulty);
     const aiName = forcedName || pickName();
+    const enemyCards = aiIds.map((id) => TCG_BY_ID[id]).filter(Boolean);
     battle = TCGEngine.createBattle(
       playerIds.map(battleCard),
-      aiIds.map((id) => TCG_BY_ID[id]),
+      soloDifficulty === "impossible" ? enemyCards.map(impossibleCard) : enemyCards,
       { aiName: aiName }
     );
   }

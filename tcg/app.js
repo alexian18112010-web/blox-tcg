@@ -15,6 +15,7 @@
   const AVATAR_COLORS = ["#2F4BFF", "#FF5A3C", "#0EA5E9", "#8B5CF6", "#10B981", "#EC4899", "#F59E0B"];
   const PACK_PICK_KEY = "blox-tcg-pack-pick";
   const SOLO_DIFF_KEY = "blox-tcg-solo-difficulty";
+  const SOLO_DIFF_KEYS = ["facile", "normal", "difficile", "impossible"];
 
   /* Booster choisi sur l'accueil : « lobby » (Série 1) ou « serie2 ». */
   function readPackPick() {
@@ -25,11 +26,12 @@
     }
   }
 
-  /* Difficulté du combat solo gardée en mémoire : facile, normal ou difficile. */
+  /* Difficulté du combat solo gardée en mémoire : facile, normal, difficile
+     ou impossible. */
   function readSoloDifficulty() {
     try {
       const value = localStorage.getItem(SOLO_DIFF_KEY);
-      return value === "facile" || value === "difficile" ? value : "normal";
+      return SOLO_DIFF_KEYS.indexOf(value) !== -1 ? value : "normal";
     } catch (error) {
       return "normal";
     }
@@ -105,6 +107,21 @@
 
   function isOwned(id) {
     return !state.user || state.user.owned.indexOf(id) !== -1;
+  }
+
+  function isAdminUser() {
+    return !!(state.user && state.user.admin);
+  }
+
+  /* Catalogue visible : les cartes Admin n'apparaissent que pour un compte
+     administrateur. Les joueurs ne voient que les cartes des boosters. */
+  function visibleCards() {
+    if (typeof TCG_ADMIN_CARDS === "undefined") return TCG_CARDS;
+    return isAdminUser() ? TCG_CARDS.concat(TCG_ADMIN_CARDS) : TCG_CARDS;
+  }
+
+  function visibleRarities() {
+    return Object.keys(TCG_RARITIES).filter((key) => key !== "admin" || isAdminUser());
   }
 
   /* Tri par série puis par numéro dans la série. */
@@ -183,7 +200,7 @@
   function ownedCards() {
     if (!state.user) return [];
     const owned = ownedSet();
-    return TCG_CARDS.filter((card) => owned.has(card.id)).sort(bySeriesNo);
+    return visibleCards().filter((card) => owned.has(card.id)).sort(bySeriesNo);
   }
 
   function syncUser(user) {
@@ -451,7 +468,7 @@
       '<section class="wrap statsband">' +
       statCell(TCG_CARDS.length, "cartes à collectionner") +
       statCell(Object.keys(TCG_FAMILIES).length, "familles de jeu") +
-      statCell(Object.keys(TCG_RARITIES).length, "raretés") +
+      statCell(Object.keys(TCG_RARITIES).filter((key) => key !== "admin").length, "raretés") +
       statCell(6, "cartes par booster") +
       "</section>" +
       '<section class="how wrap">' +
@@ -487,7 +504,7 @@
   }
 
   function rewardText() {
-    return "+20 à +90 tix par victoire solo · +75 par duel gagné";
+    return "+20 à +250 tix par victoire solo · +75 par duel gagné";
   }
 
   function formatCountdown(ms) {
@@ -636,15 +653,16 @@
 
   function dashboardView() {
     const user = state.user;
+    const allCards = visibleCards();
     const owned = user.owned.length;
-    const toFind = TCG_CARDS.length - owned;
+    const toFind = allCards.length - owned;
     const fanIds = teamFanCards();
-    const rarities = Object.keys(TCG_RARITIES).map((key) => ({
+    const rarities = visibleRarities().map((key) => ({
       key,
       name: TCG_RARITIES[key].name,
       color: TCG_RARITIES[key].color,
       have: user.owned.filter((id) => TCG_BY_ID[id] && TCG_BY_ID[id].rarity === key).length,
-      total: TCG_CARDS.filter((card) => card.rarity === key).length
+      total: allCards.filter((card) => card.rarity === key).length
     }));
 
     return (
@@ -660,9 +678,9 @@
       '<div class="dashhero__grid">' +
       boosterShelfHTML() +
       '<div class="quickgrid">' +
-      quickTile("#/jouer", "swords", "Combat solo", user.wins + " victoire" + (user.wins > 1 ? "s" : ""), "+20 à +90 tix par victoire") +
+      quickTile("#/jouer", "swords", "Combat solo", user.wins + " victoire" + (user.wins > 1 ? "s" : ""), "+20 à +250 tix par victoire") +
       quickTile("#/jouer", "users", "Duel en ligne", user.pvpWins + " gagné" + (user.pvpWins > 1 ? "s" : ""), "+75 tix par duel") +
-      quickTile("#/collection", "cards", "Collection", owned + " / " + TCG_CARDS.length, toFind + " à trouver") +
+      quickTile("#/collection", "cards", "Collection", owned + " / " + allCards.length, toFind + " à trouver") +
       quickTile("#/classement", "trophy", "Classement", "Top 50", "Voir les rangs") +
       "</div></div>" +
       '<div class="dashrow">' +
@@ -682,8 +700,8 @@
       '<section class="collrow">' +
       "<h2>Ta collection</h2>" +
       "<p>" + (toFind ? "Il te reste " + toFind + " cartes à trouver." : "Tu as toutes les cartes !") + "</p>" +
-      '<div class="progress"><i style="width:' + Math.round((owned / TCG_CARDS.length) * 100) + '%"></i></div>' +
-      '<p class="collrow__count"><b>' + owned + "</b> / " + TCG_CARDS.length + " cartes</p>" +
+      '<div class="progress"><i style="width:' + Math.round((owned / allCards.length) * 100) + '%"></i></div>' +
+      '<p class="collrow__count"><b>' + owned + "</b> / " + allCards.length + " cartes</p>" +
       '<ul class="collrow__rar">' +
       rarities
         .map(
@@ -707,7 +725,7 @@
 
   function filteredCards() {
     const query = normalize(state.q.trim());
-    return TCG_CARDS.filter((card) => {
+    return visibleCards().filter((card) => {
       if (state.ownedFilter === "owned" && !isOwned(card.id)) return false;
       if (state.ownedFilter === "missing" && isOwned(card.id)) return false;
       if (state.series !== "all" && (card.series || 1) !== Number(state.series)) return false;
@@ -781,7 +799,8 @@
   function catalogHTML(list) {
     if (state.sort !== "rarity" && state.sort !== "family") {
       if (state.sort === "no" && state.series === "all") {
-        return [1, 2]
+        return [1, 2, 3]
+          .filter((id) => TCG_SERIES[id])
           .map((id) => {
             const items = list.filter((card) => (card.series || 1) === id);
             if (!items.length) return "";
@@ -810,10 +829,13 @@
 
   function seriesChips() {
     const items = [
-      { key: "all", label: "Toutes", count: TCG_CARDS.length },
+      { key: "all", label: "Toutes", count: visibleCards().length },
       { key: "1", label: TCG_SERIES[1].short, count: TCG_SERIES[1].total },
       { key: "2", label: TCG_SERIES[2].short, count: TCG_SERIES[2].total }
     ];
+    if (isAdminUser() && TCG_SERIES[3]) {
+      items.push({ key: "3", label: TCG_SERIES[3].short, count: TCG_ADMIN_CARDS.length });
+    }
     return items
       .map(
         (item) =>
@@ -843,7 +865,7 @@
     const all = '<button type="button" class="chip' + (state.rarity === "all" ? " is-on" : "") + '" data-rarity-filter="all" aria-pressed="' + (state.rarity === "all") + '">Toutes</button>';
     return (
       all +
-      Object.keys(TCG_RARITIES)
+      visibleRarities()
         .map((key) => {
           const rarity = TCG_RARITIES[key];
           return (
@@ -857,10 +879,11 @@
 
   function ownedChips() {
     if (!state.user) return "";
+    const allCards = visibleCards();
     const items = [
-      { key: "all", label: "Toutes", count: TCG_CARDS.length },
+      { key: "all", label: "Toutes", count: allCards.length },
       { key: "owned", label: "Possédées", count: state.user.owned.length },
-      { key: "missing", label: "À trouver", count: TCG_CARDS.length - state.user.owned.length }
+      { key: "missing", label: "À trouver", count: allCards.length - state.user.owned.length }
     ];
     return (
       '<div class="ownedchips" role="group" aria-label="Filtrer par possession">' +
@@ -876,17 +899,19 @@
   }
 
   function collectionView() {
+    const allCards = visibleCards();
     const owned = state.user ? state.user.owned.length : 0;
     const dupes = duplicatesSummary();
     return (
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Cartes</span></p>' +
-      '<div class="page-head__row"><div><h1>Les ' + TCG_CARDS.length + ' cartes</h1>' +
+      '<div class="page-head__row"><div><h1>Les ' + allCards.length + ' cartes</h1>' +
       "<p>" + (state.user
-        ? "Ta collection et le catalogue complet, séparés en deux séries. Les cartes grisées se trouvent dans les boosters."
+        ? "Ta collection et le catalogue complet, séparés en séries. Les cartes grisées se trouvent dans les boosters." +
+          (isAdminUser() ? " Les cartes Admin sont exclusives à ton compte." : "")
         : "Deux séries, six familles, cinq raretés. Clique sur une carte pour lire son passif et ses attaques complètes.") + "</p></div>" +
       '<div class="page-head__side">' +
-      (state.user ? '<span class="collection-owned">' + icon("check") + " <b>" + owned + "</b> / " + TCG_CARDS.length + " possédées</span>" : "") +
+      (state.user ? '<span class="collection-owned">' + icon("check") + " <b>" + owned + "</b> / " + allCards.length + " possédées</span>" : "") +
       (dupes.count ? '<button type="button" class="btn btn--ghost btn--sm sellall" data-sell-all data-sell-total="' + dupes.total + '">' + icon("coin") + " Vendre tous les doublons</button>" : "") +
       (state.user ? '<a class="btn btn--primary btn--sm" href="#/boosters">' + icon("box") + " Ouvrir un booster</a>" : '<a class="btn btn--primary btn--sm" href="#/connexion">Créer mon compte</a>') +
       "</div></div></header>" +
@@ -920,10 +945,11 @@
     if (empty) empty.hidden = list.length > 0;
     const count = document.getElementById("collection-count");
     if (count) {
+      const totalCards = visibleCards().length;
       count.textContent =
-        list.length === TCG_CARDS.length
-          ? TCG_CARDS.length + " cartes"
-          : list.length + " carte" + (list.length > 1 ? "s" : "") + " sur " + TCG_CARDS.length;
+        list.length === totalCards
+          ? totalCards + " cartes"
+          : list.length + " carte" + (list.length > 1 ? "s" : "") + " sur " + totalCards;
     }
     document.querySelectorAll("[data-series-filter]").forEach((button) => {
       const on = button.dataset.seriesFilter === state.series;
@@ -990,6 +1016,9 @@
       { key: "1", label: TCG_SERIES[1].short, count: count(1) },
       { key: "2", label: TCG_SERIES[2].short, count: count(2) }
     ];
+    if (isAdminUser() && TCG_SERIES[3] && count(3)) {
+      items.push({ key: "3", label: TCG_SERIES[3].short, count: count(3) });
+    }
     return items
       .map(
         (item) =>
@@ -1019,7 +1048,7 @@
     const all = '<button type="button" class="chip' + (state.teamRarity === "all" ? " is-on" : "") + '" data-team-rarity-filter="all" aria-pressed="' + (state.teamRarity === "all") + '">Toutes</button>';
     return (
       all +
-      Object.keys(TCG_RARITIES)
+      visibleRarities()
         .map((key) => {
           const rarity = TCG_RARITIES[key];
           return (
@@ -1035,7 +1064,8 @@
     const sort = state.teamSort;
     if (sort !== "rarity" && sort !== "family") {
       if (sort === "no" && state.teamSeries === "all") {
-        return [1, 2]
+        return [1, 2, 3]
+          .filter((id) => TCG_SERIES[id])
           .map((id) => {
             const items = list.filter((card) => (card.series || 1) === id);
             if (!items.length) return "";
@@ -1064,6 +1094,7 @@
 
   function teamView() {
     const owned = ownedCards();
+    const allCount = visibleCards().length;
     return (
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Équipe</span></p>' +
@@ -1076,7 +1107,7 @@
       '<button type="button" class="btn btn--primary" data-team-fight disabled>Commencer le combat ' + icon("arrow") + "</button>" +
       "</div></div>" +
       '<div class="pool-head"><div><h2>Ta collection · ' + owned.length + " cartes</h2><p>Recherche une carte, filtre et trie ta collection comme dans Cartes, puis clique sur une carte possédée pour l'ajouter ou la retirer. Une seule carte par nom de jeu dans l'équipe : la version promo et la version de base ne peuvent pas être alignées ensemble.</p></div>" +
-      (owned.length < TCG_CARDS.length ? '<a class="sec-link" href="#/boosters">Débloquer des cartes ' + icon("arrow") + "</a>" : "") + "</div>" +
+      (owned.length < allCount ? '<a class="sec-link" href="#/boosters">Débloquer des cartes ' + icon("arrow") + "</a>" : "") + "</div>" +
       (owned.length
         ? '<div class="toolbar team__toolbar">' +
           '<div class="toolbar__top">' +
@@ -1237,12 +1268,13 @@
     return (window.TCGBattle && TCGBattle.difficulties) || {
       facile: { label: "Facile", blurb: "IA distraite et équipe plus faible.", win: 20, lose: 5, tone: "easy" },
       normal: { label: "Normal", blurb: "Le combat classique, équilibré.", win: 40, lose: 12, tone: "normal" },
-      difficile: { label: "Difficile", blurb: "IA qui vise juste et cartes puissantes.", win: 90, lose: 25, tone: "hard" }
+      difficile: { label: "Difficile", blurb: "IA qui vise juste et cartes puissantes.", win: 90, lose: 25, tone: "hard" },
+      impossible: { label: "Impossible", blurb: "IA parfaite et cartes ultimes renforcées.", win: 250, lose: 40, tone: "impossible" }
     };
   }
 
   function setSoloDifficulty(key) {
-    if (key !== "facile" && key !== "normal" && key !== "difficile") return;
+    if (SOLO_DIFF_KEYS.indexOf(key) === -1) return;
     state.soloDifficulty = key;
     try {
       localStorage.setItem(SOLO_DIFF_KEY, key);
@@ -1268,7 +1300,7 @@
 
   function soloDiffsHTML() {
     const modes = soloModes();
-    return ["facile", "normal", "difficile"]
+    return SOLO_DIFF_KEYS
       .map((key) => {
         const info = modes[key];
         const on = state.soloDifficulty === key;
@@ -1322,7 +1354,7 @@
       '<div id="pvp-panel" class="pvp-slot"></div>' +
       "</div>" +
       '<section class="rewards">' +
-      '<div class="reward"><span class="reward__ico reward__ico--blue">' + icon("swords") + "</span><div><b>+20 à +90 tix</b><span>Victoire solo</span></div></div>" +
+      '<div class="reward"><span class="reward__ico reward__ico--blue">' + icon("swords") + "</span><div><b>+20 à +250 tix</b><span>Victoire solo</span></div></div>" +
       '<div class="reward"><span class="reward__ico reward__ico--pink">' + icon("users") + "</span><div><b>+75 tix</b><span>Duel gagné</span></div></div>" +
       '<div class="reward"><span class="reward__ico reward__ico--yellow">' + icon("box") + "</span><div><b>Variantes</b><span>Water, Fire, Diamond, Rainbow</span></div></div>" +
       "</section>" +
@@ -1568,7 +1600,7 @@
       home: "Blox TCG — le TCG des jeux Roblox",
       maintenance: "Maintenance — Blox TCG",
       connexion: "Connexion — Blox TCG",
-      collection: "Les " + TCG_CARDS.length + " cartes — Blox TCG",
+      collection: "Les " + visibleCards().length + " cartes — Blox TCG",
       equipe: "Ton équipe — Blox TCG",
       jouer: "Combat — Blox TCG",
       boosters: "Boosters — Blox TCG",
@@ -2037,6 +2069,7 @@
       return state.team.slice();
     },
     ownedCards: ownedCards,
+    visibleCards: visibleCards,
     openCard: openCard,
     avatarColor: avatarColor,
     formatCountdown: formatCountdown,

@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const TCGEngine = require("./engine.js");
-const { TCG_CARDS, TCG_BY_ID, TCG_RARITIES, TCG_VARIANTS, TCG_CARD_PRICE, TCG_SERIES } = require("./data.js");
+const { TCG_CARDS, TCG_ADMIN_CARDS, TCG_BY_ID, TCG_RARITIES, TCG_VARIANTS, TCG_CARD_PRICE, TCG_SERIES } = require("./data.js");
 
 const ROOT = path.resolve(import.meta.dir);
 const INDEX_FILE = path.join(ROOT, "index.html");
@@ -104,12 +104,14 @@ function cardWithVariant(account, id) {
   return Object.assign({}, card, { variant, bonus: TCG_VARIANTS[variant].bonus || null });
 }
 
-const RARITY_ORDER = { commune: 1, rare: 2, epique: 3, legendaire: 4, mythique: 5, promo: 6 };
+const RARITY_ORDER = { commune: 1, rare: 2, epique: 3, legendaire: 4, mythique: 5, promo: 6, admin: 7 };
 
 /* ---------------- titres de profil ---------------- */
 
+/* Cartes publiques d'un compte : les cartes Admin restent hors classement,
+   hors totaux et hors profils publics. */
 function cardsOf(account) {
-  return Array.isArray(account.owned) ? account.owned : [];
+  return (Array.isArray(account.owned) ? account.owned : []).filter((id) => TCG_BY_ID[id] && !TCG_BY_ID[id].adminOnly);
 }
 
 function rarityCount(account, rarity) {
@@ -295,7 +297,8 @@ function packGodText(pack) {
 const SOLO_DIFFICULTIES = {
   facile: { win: 20, lose: 5 },
   normal: { win: 40, lose: 12 },
-  difficile: { win: 90, lose: 25 }
+  difficile: { win: 90, lose: 25 },
+  impossible: { win: 250, lose: 40 }
 };
 const PVP_WIN = 75;
 const PVP_LOSS = 25;
@@ -433,6 +436,8 @@ async function ensureFiles() {
       account.active = {};
       migrated = true;
     }
+    /* Les comptes administrateur reçoivent les cartes Admin exclusives. */
+    if (grantAdminCards(account)) migrated = true;
     /* Nettoyage : cartes inconnues ou en double dans la liste, équipe invalide. */
     const ownedList = Array.isArray(account.owned) ? account.owned : [];
     const cleanOwned = [];
@@ -580,6 +585,27 @@ function isBanned(account) {
   return !!(account && account.banned && !isAdmin(account));
 }
 
+/* Cartes exclusives aux comptes administrateur : ajoutées à leur collection,
+   jamais aux boosters ni aux comptes joueurs. */
+function grantAdminCards(account) {
+  if (!account || !isAdmin(account)) return false;
+  let changed = false;
+  if (!Array.isArray(account.owned)) account.owned = [];
+  if (!account.copies || typeof account.copies !== "object" || Array.isArray(account.copies)) account.copies = {};
+  for (const card of TCG_ADMIN_CARDS) {
+    if (!account.owned.includes(card.id)) {
+      account.owned.push(card.id);
+      changed = true;
+    }
+    const bag = account.copies[card.id] || (account.copies[card.id] = {});
+    if (!(Number(bag.base) > 0)) {
+      bag.base = 1;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 /* ---------------- maintenance du site ---------------- */
 
 function siteConfig() {
@@ -602,7 +628,7 @@ function adminRow(account) {
     name: account.name,
     coins: Number(account.coins) || 0,
     boosters: Number(account.boosters) || 0,
-    cards: Array.isArray(account.owned) ? account.owned.length : 0,
+    cards: cardsOf(account).length,
     wins: Number(account.wins) || 0,
     losses: Number(account.losses) || 0,
     pvpWins: Number(account.pvpWins) || 0,
@@ -1165,6 +1191,7 @@ async function handleApi(request, url) {
     return json({ error: "Ton compte est banni. Contacte l'administrateur.", banned: true }, 403);
   }
 
+  if (user && isAdmin(user) && grantAdminCards(user)) await saveDb();
   if (user && refreshBoosters(user)) await saveDb();
 
   if (request.method === "GET" && url.pathname === "/api/site") {
@@ -1223,6 +1250,7 @@ async function handleApi(request, url) {
       createdAt: new Date().toISOString(),
       lastSoloAt: 0
     };
+    if (isAdmin(account)) grantAdminCards(account);
     db.users[account.id] = account;
     const session = newToken();
     sessions[session] = account.id;
@@ -1245,6 +1273,7 @@ async function handleApi(request, url) {
     if (maintenanceOn() && !isAdmin(account)) {
       return json({ error: "Le site est en maintenance. Reviens bientôt !", maintenance: true }, 503);
     }
+    if (grantAdminCards(account)) await saveDb();
     if (refreshBoosters(account)) await saveDb();
     const session = newToken();
     sessions[session] = account.id;
@@ -1367,7 +1396,7 @@ async function handleApi(request, url) {
     const body = await readBody(request);
     if (!body || typeof body.win !== "boolean") return json({ error: "Résultat invalide." }, 400);
     const difficulty = String(body.difficulty || "normal");
-    const table = SOLO_DIFFICULTIES[difficulty];
+    const table = Object.prototype.hasOwnProperty.call(SOLO_DIFFICULTIES, difficulty) ? SOLO_DIFFICULTIES[difficulty] : null;
     if (!table) return json({ error: "Difficulté inconnue." }, 400);
     const now = Date.now();
     if (now - (user.lastSoloAt || 0) < SOLO_COOLDOWN) {
@@ -1475,8 +1504,9 @@ async function handleApi(request, url) {
     if (!account || isBanned(account)) return json({ error: "Joueur introuvable." }, 404);
     const list = rankedUsers();
     const rank = list.indexOf(account) + 1;
+    const publicOwned = cardsOf(account);
     const rarities = {};
-    (Array.isArray(account.owned) ? account.owned : []).forEach((id) => {
+    publicOwned.forEach((id) => {
       const card = TCG_BY_ID[id];
       if (!card) return;
       rarities[card.rarity] = (rarities[card.rarity] || 0) + 1;
@@ -1490,7 +1520,7 @@ async function handleApi(request, url) {
         losses: Number(account.losses) || 0,
         pvpWins: Number(account.pvpWins) || 0,
         pvpLosses: Number(account.pvpLosses) || 0,
-        cards: (account.owned || []).length,
+        cards: publicOwned.length,
         coins: Number(account.coins) || 0,
         packsOpened: Number(account.packsOpened) || 0,
         createdAt: account.createdAt,
@@ -1509,7 +1539,7 @@ async function handleApi(request, url) {
       .map((account) => ({
         name: account.name,
         coins: Number(account.coins) || 0,
-        cards: Array.isArray(account.owned) ? account.owned.length : 0,
+        cards: cardsOf(account).length,
         wins: Number(account.wins) || 0,
         losses: Number(account.losses) || 0,
         pvpWins: Number(account.pvpWins) || 0,

@@ -204,6 +204,21 @@
     );
   }
 
+  /* Cartes exclusives aux administrateurs : elles sont dans leur collection
+     et n'apparaissent ni dans les boosters ni pour les joueurs. */
+  function adminCardsHTML() {
+    const cards = typeof TCG_ADMIN_CARDS !== "undefined" ? TCG_ADMIN_CARDS : [];
+    if (!cards.length) return "";
+    return (
+      '<section class="admin__panel">' +
+      '<div class="admin__panel-head"><div><p class="panel__label">Bonus admin</p><h2>Cartes exclusives</h2></div>' +
+      '<span class="count">' + cards.length + " cartes</span></div>" +
+      '<p class="admin__maint-txt">' + cards.map((card) => card.name).join(", ") + " : ces cartes ne sortent dans aucun booster. Elles sont ajoutées à la collection de chaque compte administrateur et restent invisibles pour les joueurs." + "</p>" +
+      '<a class="btn btn--ghost" href="#/collection">' + icon("cards") + " Voir mes cartes</a>" +
+      "</section>"
+    );
+  }
+
   function view() {
     if (!current()) {
       return (
@@ -226,6 +241,7 @@
       '<span class="count">' + icon("shield") + " Accès admin</span></div></header>" +
       '<div class="wrap admin">' +
       '<div class="admin__kpis" data-admin-kpis>' + kpi("Joueurs", "—") + kpi("Tix en circulation", "—") + kpi("Duels joués", "—") + kpi("Prêts à jouer", "—") + "</div>" +
+      adminCardsHTML() +
       '<section class="admin__panel admin__panel--maint' + (maint ? " is-on" : "") + '">' +
       '<div class="admin__panel-head"><div><p class="panel__label">Site</p><h2>Mode maintenance</h2></div>' +
       '<span class="count" data-admin-maint-state>' + (maint ? "Maintenance active" : "Site ouvert") + "</span></div>" +

@@ -28,6 +28,13 @@
     return window.TCGApi ? TCGApi.state.user : null;
   }
 
+  /* Catalogue visible : inclut les cartes Admin pour un compte administrateur. */
+  function visibleCards() {
+    const current = user();
+    if (typeof TCG_ADMIN_CARDS !== "undefined" && current && current.admin) return TCG_CARDS.concat(TCG_ADMIN_CARDS);
+    return TCG_CARDS;
+  }
+
   function packs() {
     return window.TCGApi ? TCGApi.state.packs : [];
   }
@@ -264,6 +271,7 @@
     if (!current) return "";
     const catalog = packs();
     const owned = current.owned.length;
+    const totalCards = visibleCards().length;
     const max = maxBoosters();
     const total = Math.max(0, Number(current.boosters) || 0);
     const full = total >= max;
@@ -298,9 +306,9 @@
       icon("bolt") + " " + (full ? "Réserve pleine · " + total + " boosters" : canBuy ? "Acheter un booster · " + cost + " tix" : "Pas assez de tix · " + cost + " tix") + "</button>" +
       "</div></section>" +
       '<div class="shop__progress">' +
-      '<div class="shop__progress-copy"><p class="panel__label">Ta collection</p><b>' + owned + " / " + TCG_CARDS.length + " cartes</b></div>" +
-      '<div class="progress"><i style="width:' + Math.round((owned / TCG_CARDS.length) * 100) + '%"></i></div>' +
-      '<p class="shop__progress-note">' + (owned < TCG_CARDS.length ? TCG_CARDS.length - owned + " cartes à trouver" : "Collection complète, bravo !") + "</p></div>" +
+      '<div class="shop__progress-copy"><p class="panel__label">Ta collection</p><b>' + owned + " / " + totalCards + " cartes</b></div>" +
+      '<div class="progress"><i style="width:' + Math.round((owned / totalCards) * 100) + '%"></i></div>' +
+      '<p class="shop__progress-note">' + (owned < totalCards ? totalCards - owned + " cartes à trouver" : "Collection complète, bravo !") + "</p></div>" +
       (catalog.length
         ? '<div class="packgrid packgrid--double">' + catalog.map(packCard).join("") + "</div>"
         : '<div class="empty"><p>Les boosters sont indisponibles. Recharge la page.</p></div>') +
@@ -857,12 +865,15 @@
   function accountView() {
     const current = user();
     if (!current) return "";
+    const allCards = visibleCards();
+    const totalCards = allCards.length;
     const owned = current.owned.length;
     const played = current.wins + current.losses;
     const ownedSet = new Set(current.owned);
-    const seriesRows = [1, 2].map((num) => {
+    const seriesIds = [1, 2].concat(current.admin && typeof TCG_SERIES !== "undefined" && TCG_SERIES[3] ? [3] : []);
+    const seriesRows = seriesIds.map((num) => {
       const meta = (typeof TCG_SERIES !== "undefined" && TCG_SERIES[num]) || { name: "Série " + num, color: "#2F4BFF" };
-      const pool = TCG_CARDS.filter((card) => (card.series || 1) === num);
+      const pool = allCards.filter((card) => (card.series || 1) === num);
       const have = pool.filter((card) => ownedSet.has(card.id)).length;
       return { meta, have, total: pool.length, pct: pool.length ? Math.round((have / pool.length) * 100) : 0 };
     });
@@ -886,7 +897,7 @@
       '<div class="account__coins">' + tixLogo() + ' <b data-user-coins>' + current.coins + "</b><span>tix</span></div>" +
       "</section>" +
       '<div class="account__stats">' +
-      '<div class="stat"><span>Cartes possédées</span><b>' + owned + " / " + TCG_CARDS.length + "</b></div>" +
+      '<div class="stat"><span>Cartes possédées</span><b>' + owned + " / " + totalCards + "</b></div>" +
       '<div class="stat"><span>Boosters ouverts</span><b>' + current.packsOpened + "</b></div>" +
       '<div class="stat"><span>Victoires solo</span><b>' + current.wins + "</b></div>" +
       '<div class="stat"><span>Défaites solo</span><b>' + current.losses + "</b></div>" +
@@ -902,9 +913,9 @@
       '<div class="titles">' + titlesHTML(current) + "</div>" +
       "</section>" +
       '<section class="account__panel">' +
-      '<div class="account__panel-head"><div><p class="panel__label">Progression</p><h2>Collection</h2></div><span class="count">' + owned + " / " + TCG_CARDS.length + "</span></div>" +
-      '<div class="progress"><i style="width:' + Math.round((owned / TCG_CARDS.length) * 100) + '%"></i></div>' +
-      '<p class="account__note">' + (owned < TCG_CARDS.length ? "Ouvre des boosters pour trouver les " + (TCG_CARDS.length - owned) + " cartes manquantes." : "Tu possèdes les " + TCG_CARDS.length + " cartes des deux séries. Bien joué !") + "</p>" +
+      '<div class="account__panel-head"><div><p class="panel__label">Progression</p><h2>Collection</h2></div><span class="count">' + owned + " / " + totalCards + "</span></div>" +
+      '<div class="progress"><i style="width:' + Math.round((owned / totalCards) * 100) + '%"></i></div>' +
+      '<p class="account__note">' + (owned < totalCards ? "Ouvre des boosters pour trouver les " + (totalCards - owned) + " cartes manquantes." : "Tu possèdes toutes les cartes disponibles. Bien joué !") + "</p>" +
       '<ul class="seriesprog">' +
       seriesRows
         .map(

@@ -380,10 +380,11 @@
   }
 
   /* level : "easy" (IA distraite), "normal" (IA actuelle), "hard" (IA qui
-     vise juste et change de carte au bon moment). */
+     vise juste et change de carte au bon moment), "impossible" (IA parfaite,
+     sans erreur ni hésitation). */
   function chooseAction(state, sideKey, rng, level) {
     const random = rng || Math.random;
-    const skill = level === "easy" ? "easy" : level === "hard" ? "hard" : "normal";
+    const skill = level === "easy" ? "easy" : level === "impossible" ? "impossible" : level === "hard" ? "hard" : "normal";
     const me = state[sideKey];
     const foe = state[other(sideKey)];
     const unit = me.team[me.active];
@@ -398,7 +399,7 @@
     unit.card.attacks.forEach((attack, index) => {
       if (attack.cost > me.energy) return;
       const scored = scoreAttack(state, sideKey, attack, unit, target);
-      const noise = skill === "hard" ? 1 : skill === "easy" ? 0.55 + random() * 0.9 : 0.9 + random() * 0.2;
+      const noise = skill === "hard" || skill === "impossible" ? 1 : skill === "easy" ? 0.55 + random() * 0.9 : 0.9 + random() * 0.2;
       options.push({
         action: { type: "attack", index },
         score: scored.score * noise,
@@ -418,18 +419,24 @@
       return options[Math.floor(random() * options.length)].action;
     }
 
-    if (skill === "hard") {
-      if (hasLethal) return options.find((option) => option.lethal).action;
+    if (skill === "hard" || skill === "impossible") {
+      if (hasLethal) {
+        if (skill === "impossible") {
+          const kills = options.filter((option) => option.lethal).sort((a, b) => b.score - a.score);
+          return kills[0].action;
+        }
+        return options.find((option) => option.lethal).action;
+      }
       if (!options.length) {
         if (bench.index >= 0 && bench.value > 1) return { type: "swap", index: bench.index };
         return { type: "wait" };
       }
       options.sort((a, b) => b.score - a.score);
-      const lowHp = unit.hp / unit.maxHp < 0.4;
+      const lowHp = unit.hp / unit.maxHp < (skill === "impossible" ? 0.5 : 0.4);
       if (bench.index >= 0 && lowHp && bench.value > options[0].score * 0.55) {
         return { type: "swap", index: bench.index };
       }
-      if (bench.index >= 0 && bench.value > options[0].score * 1.15) {
+      if (bench.index >= 0 && bench.value > options[0].score * (skill === "impossible" ? 1.1 : 1.15)) {
         return { type: "swap", index: bench.index };
       }
       return options[0].action;

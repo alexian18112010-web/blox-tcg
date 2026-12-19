@@ -59,7 +59,8 @@ const TCG_RARITIES = {
   epique: { name: "Épique", color: "#A855F7", rank: 3 },
   legendaire: { name: "Légendaire", color: "#F59E0B", rank: 4 },
   mythique: { name: "Mythique", color: "#F43F5E", rank: 5 },
-  promo: { name: "Promo OG", color: "#2DD4BF", rank: 6 }
+  promo: { name: "Promo OG", color: "#2DD4BF", rank: 6 },
+  admin: { name: "Admin", color: "#84CC16", rank: 7 }
 };
 
 /* Variantes de finition. Une carte peut tomber en Water, Fire, Diamond ou
@@ -108,7 +109,7 @@ const TCG_VARIANTS = {
 };
 
 /* Prix de base d'un doublon, avant la valeur de la finition. */
-const TCG_CARD_PRICE = { commune: 5, rare: 15, epique: 35, legendaire: 90, mythique: 200, promo: 350 };
+const TCG_CARD_PRICE = { commune: 5, rare: 15, epique: 35, legendaire: 90, mythique: 200, promo: 350, admin: 500 };
 
 const TCG_SET = { code: "RA-01", name: "Série Lobby", total: 26 };
 
@@ -116,7 +117,8 @@ const TCG_SET = { code: "RA-01", name: "Série Lobby", total: 26 };
    boosters et la collection les séparent. */
 const TCG_SERIES = {
   1: { id: 1, code: "RA-01", name: "Série 1 · Lobby", short: "Série 1", total: 0, color: "#2F4BFF" },
-  2: { id: 2, code: "RA-02", name: "Série 2 · Nouvelle vague", short: "Série 2", total: 0, color: "#7C3AED" }
+  2: { id: 2, code: "RA-02", name: "Série 2 · Nouvelle vague", short: "Série 2", total: 0, color: "#7C3AED" },
+  3: { id: 3, code: "AD-01", name: "Série Admin", short: "Admin", total: 0, color: "#65A30D" }
 };
 
 /* Les 26 cartes écrites à la main. Les cartes des jeux récents viennent de
@@ -644,6 +646,66 @@ const TCG_PROMO_CARDS = [
   }
 ];
 
+/* Les 3 cartes Admin : elles ne sortent dans aucun booster et ne sont pas
+   disponibles pour les joueurs. Chaque compte administrateur les reçoit
+   automatiquement dans sa collection (voir grantAdminCards dans server.js). */
+const TCG_ADMIN_CARDS = [
+  {
+    no: "A01",
+    id: "admin-builderman",
+    name: "Builderman",
+    series: 3,
+    adminOnly: true,
+    family: "creatif",
+    rarity: "admin",
+    hp: 140,
+    tagline: "Le compte qui construit Roblox depuis le premier jour.",
+    quote: "Un bloc à la fois.",
+    passive: { key: "shieldStart", value: 18, name: "Accès admin", text: "Commence le combat avec 18 de bouclier." },
+    attacks: [
+      { name: "Mur de briques", cost: 1, power: 18, shield: 10 },
+      { name: "Message de bienvenue", cost: 3, power: 42, heal: 10 }
+    ],
+    art: { scene: "town", bg: ["#ECFCCB", "#BEF264"], accent: "#65A30D", skin: "#F3C29B", shirt: "#1F2937", pants: "#0F172A", hair: "#1B1B1B", hat: "cap", prop: "key", face: "grin" }
+  },
+  {
+    no: "A02",
+    id: "admin-roblox-studio",
+    name: "Roblox Studio",
+    series: 3,
+    adminOnly: true,
+    family: "creatif",
+    rarity: "admin",
+    hp: 130,
+    tagline: "L'atelier secret où naissent les jeux.",
+    quote: "Publie, teste, recommence.",
+    passive: { key: "regen", value: 6, name: "Sauvegarde auto", text: "Soigne 6 PV à la fin de ton tour." },
+    attacks: [
+      { name: "Script parfait", cost: 1, power: 16, rage: 4 },
+      { name: "Test en ligne", cost: 2, power: 34, shield: 12 }
+    ],
+    art: { scene: "lab", bg: ["#E0F2FE", "#93C5FD"], accent: "#2F4BFF", skin: "#F9D5B5", shirt: "#2F4BFF", pants: "#1E293B", hair: "#1F2937", hat: "beanie", prop: "orb", face: "glow" }
+  },
+  {
+    no: "A03",
+    id: "admin-blox-tcg",
+    name: "Blox TCG",
+    series: 3,
+    adminOnly: true,
+    family: "simu",
+    rarity: "admin",
+    hp: 135,
+    tagline: "Le jeu de cartes qui collectionne les jeux.",
+    quote: "Une carte, mille parties.",
+    passive: { key: "power", value: 6, name: "God pack", text: "+6 dégâts sur chaque attaque." },
+    attacks: [
+      { name: "Tirage légendaire", cost: 2, power: 30, burn: [5, 2] },
+      { name: "Légende des séries", cost: 3, power: 46, pierce: true }
+    ],
+    art: { scene: "confetti", bg: ["#1E1B4B", "#4C1D95"], accent: "#B8F14A", skin: "#F3C29B", shirt: "#B8F14A", pants: "#111827", hair: "#7C3AED", hat: "crown", prop: "coin", face: "happy" }
+  }
+];
+
 const TCG_WEB_CARDS = (typeof module === "object" && typeof require === "function")
   ? require("./cards-web.js").TCG_WEB_CARDS
   : (typeof globalThis !== "undefined" && globalThis.TCG_WEB_CARDS) || [];
@@ -660,11 +722,16 @@ const TCG_SERIES1_CARDS = tcgTagSeries(TCG_LOBBY_CARDS.concat(TCG_WEB_CARDS, TCG
 const TCG_SERIES2_CARDS = tcgTagSeries(TCG_SERIES2_RAW, 2);
 TCG_SERIES[1].total = TCG_SERIES1_CARDS.length;
 TCG_SERIES[2].total = TCG_SERIES2_CARDS.length;
+TCG_SERIES[3].total = TCG_ADMIN_CARDS.length;
 
+/* TCG_CARDS ne contient que les cartes jouables obtenables (boosters) ;
+   les cartes Admin vivent à part et ne rejoignent la collection et le
+   catalogue que pour un compte administrateur. */
 const TCG_CARDS = TCG_SERIES1_CARDS.concat(TCG_SERIES2_CARDS);
+const TCG_ALL_CARDS = TCG_CARDS.concat(TCG_ADMIN_CARDS);
 TCG_SET.total = TCG_CARDS.length;
 
-const TCG_BY_ID = Object.fromEntries(TCG_CARDS.map((card) => [card.id, card]));
+const TCG_BY_ID = Object.fromEntries(TCG_ALL_CARDS.map((card) => [card.id, card]));
 
 function tcgSeries(card) {
   return TCG_SERIES[(card && card.series) || 1] || TCG_SERIES[1];
@@ -672,6 +739,7 @@ function tcgSeries(card) {
 
 function tcgSeriesCards(series) {
   if (series === "all") return TCG_CARDS.slice();
+  if (Number(series) === 3) return TCG_ADMIN_CARDS.slice();
   const id = Number(series) === 2 ? 2 : 1;
   return TCG_CARDS.filter((card) => card.series === id);
 }
@@ -705,7 +773,9 @@ if (typeof module === "object" && module.exports) {
     TCG_SERIES,
     TCG_SERIES1_CARDS,
     TCG_SERIES2_CARDS,
+    TCG_ADMIN_CARDS,
     TCG_CARDS,
+    TCG_ALL_CARDS,
     TCG_BY_ID,
     tcgSeries,
     tcgSeriesCards,

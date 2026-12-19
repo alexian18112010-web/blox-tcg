@@ -98,6 +98,7 @@
       '<div class="card__art">' +
       TCG_ART.svg(cardData) +
       (cardData.rarity === "promo" ? '<span class="card__promo">Promo OG</span>' : "") +
+      (cardData.adminOnly ? '<span class="card__admin">Admin</span>' : "") +
       (variant ? '<span class="card__var">' + variantGlyph(variantKey) + "<span>" + variant.name + "</span></span>" : "") +
       '<span class="card__no">#' + cardData.no + "</span>" +
       (Number(options.copies) > 1
