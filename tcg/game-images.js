@@ -28,10 +28,10 @@ window.TCG_GAME_PHOTOS = {
   "sols-rng": "assets/games/sols-rng.png",
   "grow-a-garden": "assets/games/grow-a-garden.png",
   "steal-a-brainrot": "assets/games/steal-a-brainrot.png",
-  "promo-pizza-place": "assets/games/promo-pizza-place.png",
-  "promo-natural-disaster": "assets/games/promo-natural-disaster.png",
-  "promo-epic-minigames": "assets/games/promo-epic-minigames.png",
-  "promo-meepcity": "assets/games/promo-meepcity.png",
-  "promo-jailbreak": "assets/games/promo-jailbreak.png",
-  "promo-murder-mystery-2": "assets/games/promo-murder-mystery-2.png"
+  "promo-pizza-place": "assets/games/pizza-place.png",
+  "promo-natural-disaster": "assets/games/natural-disaster.png",
+  "promo-epic-minigames": "assets/games/epic-minigames.png",
+  "promo-meepcity": "assets/games/meepcity.png",
+  "promo-jailbreak": "assets/games/jailbreak.png",
+  "promo-murder-mystery-2": "assets/games/murder-mystery-2.png"
 };
