@@ -404,10 +404,164 @@
     return best;
   }
 
+  /* ---------------- IA du combat admin ----------------
+     Recherche à plusieurs coups sur une copie de l'état : l'IA essaie toutes
+     ses actions, puis la meilleure réponse de l'adversaire, puis sa riposte,
+     et garde celle qui donne la meilleure position (minimax alpha-bêta). */
+  const ADMIN_SEARCH_DEPTH = 5;
+
+  function cloneBattleState(state) {
+    const cloneSide = (side) => ({
+      name: side.name,
+      isAi: side.isAi,
+      energy: side.energy,
+      active: side.active,
+      dealt: side.dealt,
+      taken: side.taken,
+      team: side.team.map((unit) => ({
+        id: unit.id,
+        card: unit.card,
+        bonus: unit.bonus,
+        hp: unit.hp,
+        maxHp: unit.maxHp,
+        shield: unit.shield,
+        rage: unit.rage,
+        alive: unit.alive,
+        burn: unit.burn ? { amount: unit.burn.amount, turns: unit.burn.turns } : null,
+        weak: unit.weak ? { amount: unit.weak.amount, turns: unit.weak.turns } : null
+      }))
+    });
+    return {
+      round: state.round,
+      side: state.side,
+      phase: state.phase,
+      over: state.over,
+      winner: state.winner,
+      player: cloneSide(state.player),
+      ai: cloneSide(state.ai),
+      log: [],
+      version: state.version
+    };
+  }
+
+  function adminActions(state, sideKey) {
+    const side = state[sideKey];
+    const unit = side.team[side.active];
+    const actions = [];
+    if (unit && unit.alive) {
+      unit.card.attacks.forEach((attack, index) => {
+        if (attack.cost <= side.energy) actions.push({ type: "attack", index });
+      });
+      actions.push({ type: "wait" });
+      side.team.forEach((next, index) => {
+        if (index !== side.active && next.alive) actions.push({ type: "swap", index });
+      });
+    } else {
+      actions.push({ type: "wait" });
+    }
+    return actions;
+  }
+
+  /* Valeur approximative d'une unité pour l'IA admin : PV, bouclier, rage
+     (utile aux prochaines attaques), passifs et malus en cours. */
+  function adminUnitValue(unit) {
+    if (!unit || !unit.alive || unit.hp <= 0) return 0;
+    let value = unit.hp + unit.shield * 0.8 + unit.rage * 1.5;
+    const passive = unit.card.passive || {};
+    if (passive.key === "armor") value += (Number(passive.value) || 0) * 5;
+    else if (passive.key === "regen") value += Math.min(Number(passive.value) || 0, 12) * 2.5;
+    else if (passive.key === "power") value += (Number(passive.value) || 0) * 3.5;
+    else if (passive.key === "lifesteal") value += 8;
+    if (unit.burn && unit.burn.turns > 0) {
+      value -= Math.min(unit.burn.amount * unit.burn.turns, unit.hp) * 0.45;
+    }
+    if (unit.weak && unit.weak.turns > 0) {
+      value -= Math.min(unit.weak.amount * unit.weak.turns, Math.max(1, unit.hp)) * 0.35;
+    }
+    return value;
+  }
+
+  function adminSideValue(state, sideKey) {
+    const side = state[sideKey];
+    /* L'énergie non dépensée garde une valeur pour préparer une grosse attaque. */
+    let value = side.energy * 3;
+    side.team.forEach((unit) => {
+      value += adminUnitValue(unit);
+    });
+    return value;
+  }
+
+  function adminRemainingHp(state, sideKey) {
+    let total = 0;
+    state[sideKey].team.forEach((unit) => {
+      if (unit.alive && unit.hp > 0) total += unit.hp + unit.shield * 0.5;
+    });
+    return total;
+  }
+
+  function adminEvaluate(state, sideKey) {
+    if (state.over) {
+      /* Fin de combat : seuls les PV restants comptent (la rage ou l'énergie
+         non dépensées ne servent plus à rien). */
+      const result = state.winner === sideKey ? 100000 : -100000;
+      return result + adminRemainingHp(state, sideKey) - adminRemainingHp(state, other(sideKey));
+    }
+    return adminSideValue(state, sideKey) - adminSideValue(state, other(sideKey));
+  }
+
+  function adminSearch(state, sideKey, depth, alpha, beta) {
+    if (state.over || depth <= 0) return adminEvaluate(state, sideKey);
+    const acting = state.side;
+    const maximizing = acting === sideKey;
+    const actions = adminActions(state, acting);
+    let best = maximizing ? -Infinity : Infinity;
+    for (let i = 0; i < actions.length; i += 1) {
+      const next = cloneBattleState(state);
+      const events = applyAction(next, actions[i]);
+      if (!events.length) continue;
+      const score = adminSearch(next, sideKey, depth - 1, alpha, beta);
+      if (maximizing) {
+        if (score > best) best = score;
+        if (best > alpha) alpha = best;
+      } else {
+        if (score < best) best = score;
+        if (best < beta) beta = best;
+      }
+      if (beta <= alpha) break;
+    }
+    return best;
+  }
+
+  function chooseAdminAction(state, sideKey) {
+    if (state.over || state.side !== sideKey) return { type: "wait" };
+    const side = state[sideKey];
+    const unit = side.team[side.active];
+    if (!unit || !unit.alive) {
+      const index = side.team.findIndex((next) => next.alive);
+      return index === -1 ? { type: "wait" } : { type: "swap", index };
+    }
+    const actions = adminActions(state, sideKey);
+    let bestAction = actions[actions.length - 1] || { type: "wait" };
+    let bestScore = -Infinity;
+    for (let i = 0; i < actions.length; i += 1) {
+      const next = cloneBattleState(state);
+      const events = applyAction(next, actions[i]);
+      if (!events.length) continue;
+      const score = adminSearch(next, sideKey, ADMIN_SEARCH_DEPTH, bestScore, Infinity);
+      if (score > bestScore) {
+        bestScore = score;
+        bestAction = actions[i];
+      }
+    }
+    return bestAction;
+  }
+
   /* level : "easy" (IA distraite), "normal" (IA actuelle), "hard" (IA qui
      vise juste et change de carte au bon moment), "impossible" (IA parfaite,
-     sans erreur ni hésitation). */
+     sans erreur ni hésitation), "admin" (IA du combat admin, qui calcule
+     plusieurs coups à l'avance). */
   function chooseAction(state, sideKey, rng, level) {
+    if (level === "admin") return chooseAdminAction(state, sideKey);
     const random = rng || Math.random;
     const skill = level === "easy" ? "easy" : level === "impossible" ? "impossible" : level === "hard" ? "hard" : "normal";
     const me = state[sideKey];

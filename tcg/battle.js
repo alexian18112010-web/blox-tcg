@@ -21,10 +21,10 @@
     normal: { label: "Normal", blurb: "Le combat classique, équilibré.", win: 40, lose: 12, level: "normal", tone: "normal" },
     difficile: { label: "Difficile", blurb: "IA qui vise juste et cartes puissantes.", win: 90, lose: 25, level: "hard", tone: "hard" },
     impossible: { label: "Impossible", blurb: "IA parfaite et cartes ultimes renforcées.", win: 250, lose: 40, level: "impossible", tone: "impossible" },
-    admin: { label: "Admin", blurb: "Les trois cartes Admin, IA parfaite.", win: 250, lose: 40, level: "impossible", tone: "admin" }
+    admin: { label: "Admin", blurb: "Les trois cartes Admin, IA redoutable.", win: 250, lose: 40, level: "admin", tone: "admin" }
   };
   /* Combat admin : bouton minuscule ouvert à tous, l'IA aligne les trois
-     cartes Admin et joue au niveau parfait. */
+     cartes Admin et calcule plusieurs coups à l'avance. */
   /* Combat impossible : l'équipe adverse prend les trois cartes les plus
      fortes et chacune gagne des PV, des dégâts, du bouclier et du soin. */
   const IMPOSSIBLE_BOOST = { hp: 1.4, power: 8, shield: 20, regen: 4 };

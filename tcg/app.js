@@ -1270,7 +1270,7 @@
       normal: { label: "Normal", blurb: "Le combat classique, équilibré.", win: 40, lose: 12, tone: "normal" },
       difficile: { label: "Difficile", blurb: "IA qui vise juste et cartes puissantes.", win: 90, lose: 25, tone: "hard" },
       impossible: { label: "Impossible", blurb: "IA parfaite et cartes ultimes renforcées.", win: 250, lose: 40, tone: "impossible" },
-      admin: { label: "Admin", blurb: "Les trois cartes Admin, IA parfaite.", win: 250, lose: 40, tone: "admin" }
+      admin: { label: "Admin", blurb: "Les trois cartes Admin, IA redoutable.", win: 250, lose: 40, tone: "admin" }
     };
   }
 
