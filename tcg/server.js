@@ -169,7 +169,7 @@ const TITLES = [
   { id: "bretteur", name: "Bretteur", how: "Gagne 5 duels", test: (a) => (Number(a.pvpWins) || 0) >= 5 },
   { id: "champion", name: "Champion", how: "Gagne 50 duels", test: (a) => (Number(a.pvpWins) || 0) >= 50 },
   { id: "invaincu", name: "Invaincu", how: "Gagne 10 duels sans en perdre un", test: (a) => (Number(a.pvpWins) || 0) >= 10 && (Number(a.pvpLosses) || 0) === 0 },
-  { id: ADMIN_BEAT_TITLE, name: "Kill the admin", how: "Bats kaboubois en duel en ligne", test: (a) => (Number(a.adminWins) || 0) >= 1 },
+  { id: ADMIN_BEAT_TITLE, name: "Kill the admin", how: "Bats un administrateur en duel en ligne", test: (a) => (Number(a.adminWins) || 0) >= 1 },
   { id: "combattant", name: "Combattant", how: "Gagne 10 combats solo", test: (a) => (Number(a.wins) || 0) >= 10 },
   { id: "soldat", name: "Soldat", how: "Gagne 25 combats solo", test: (a) => (Number(a.wins) || 0) >= 25 },
   { id: "marathonien", name: "Marathonien", how: "Termine 200 combats solo", test: (a) => (Number(a.wins) || 0) + (Number(a.losses) || 0) >= 200 },
@@ -228,13 +228,15 @@ function titleList(account) {
 /* Le classement se fait sur le nombre de cartes possédées ; les duels gagnés,
    puis les victoires solo départagent les égalités. L'argent ne compte pas. */
 function rankedUsers() {
-  return Object.values(db.users).sort(
-    (a, b) =>
-      cardsOf(b).length - cardsOf(a).length ||
-      (Number(b.pvpWins) || 0) - (Number(a.pvpWins) || 0) ||
-      (Number(b.wins) || 0) - (Number(a.wins) || 0) ||
-      String(a.name).localeCompare(String(b.name), "fr")
-  );
+  return Object.values(db.users)
+    .filter((account) => !isBanned(account))
+    .sort(
+      (a, b) =>
+        cardsOf(b).length - cardsOf(a).length ||
+        (Number(b.pvpWins) || 0) - (Number(a.pvpWins) || 0) ||
+        (Number(b.wins) || 0) - (Number(a.wins) || 0) ||
+        String(a.name).localeCompare(String(b.name), "fr")
+    );
 }
 
 const MAX_BOOSTERS = 6;
@@ -568,10 +570,10 @@ function findByName(name) {
   return Object.values(db.users).find((user) => user.name.toLowerCase() === key) || null;
 }
 
-const ADMIN_NAME = "kaboubois";
+const ADMIN_NAMES = ["kaboubois", "kendo341"];
 
 function isAdmin(user) {
-  return !!user && String(user.name).toLowerCase() === ADMIN_NAME;
+  return !!user && ADMIN_NAMES.includes(String(user.name).toLowerCase());
 }
 
 function isBanned(account) {
@@ -611,6 +613,7 @@ function adminRow(account) {
     banned: !!account.banned,
     bannedAt: Number(account.bannedAt) || 0,
     bannedBy: account.bannedBy || "",
+    admin: isAdmin(account),
     title: account.title && titleInfo(account.title) ? account.title : "",
     titleName: titleLabel(account)
   };
@@ -1070,7 +1073,7 @@ function handlePvpMessage(ws, msg) {
       if (won) {
         participant.pvpWins += 1;
         bumpQuest(participant, "wins", 1);
-        /* Battre kaboubois en duel débloque le titre « Kill the admin ». */
+        /* Battre un administrateur en duel débloque le titre « Kill the admin ». */
         if (foe && isAdmin(foe)) {
           const already = titleUnlocked(participant, ADMIN_BEAT_TITLE);
           participant.adminWins = (Number(participant.adminWins) || 0) + 1;
@@ -1469,7 +1472,7 @@ async function handleApi(request, url) {
   if (request.method === "GET" && url.pathname.startsWith("/api/players/")) {
     const wanted = decodeURIComponent(url.pathname.slice("/api/players/".length));
     const account = findByName(wanted);
-    if (!account) return json({ error: "Joueur introuvable." }, 404);
+    if (!account || isBanned(account)) return json({ error: "Joueur introuvable." }, 404);
     const list = rankedUsers();
     const rank = list.indexOf(account) + 1;
     const rarities = {};
@@ -1500,7 +1503,8 @@ async function handleApi(request, url) {
   }
 
   if (request.method === "GET" && url.pathname === "/api/leaderboard") {
-    const top = rankedUsers()
+    const ranked = rankedUsers();
+    const top = ranked
       .slice(0, 50)
       .map((account) => ({
         name: account.name,
@@ -1514,7 +1518,7 @@ async function handleApi(request, url) {
         title: account.title && titleInfo(account.title) ? account.title : "",
         titleName: titleLabel(account)
       }));
-    return json({ top, online: clients.size, total: Object.keys(db.users).length });
+    return json({ top, online: clients.size, total: ranked.length });
   }
 
   /* ---------------- cadeaux ---------------- */
@@ -1601,7 +1605,7 @@ async function handleApi(request, url) {
     });
   }
 
-  /* ---------------- administration (kaboubois uniquement) ---------------- */
+  /* ---------------- administration (administrateurs uniquement) ---------------- */
 
   if (request.method === "GET" && url.pathname === "/api/admin") {
     if (!user) return json({ error: "Connecte-toi." }, 401);

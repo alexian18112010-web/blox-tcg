@@ -1,4 +1,4 @@
-/* Blox TCG — administration réservée à kaboubois. */
+/* Blox TCG — administration réservée aux administrateurs. */
 
 (function () {
   "use strict";
@@ -91,6 +91,8 @@
       .map((row) => {
         const me = current() && String(current().name).toLowerCase() === String(row.name).toLowerCase();
         const banned = !!row.banned;
+        const adminRow = !!row.admin;
+        const protectedRow = isProtected(row);
         const rowClass = [me ? "is-me" : "", banned ? "is-banned" : ""].filter(Boolean).join(" ");
         const banMeta = row.bannedBy
           ? " title=\"" + esc("Banni par " + row.bannedBy + (row.bannedAt ? " le " + memberSince(row.bannedAt) : "")) + "\""
@@ -100,7 +102,7 @@
           '<td><span class="rank__who"><span class="rank__av" style="--av:' + color(row.name) + '">' + esc(initial(row.name)) + "</span>" +
           '<span class="admin__who"><b>' + esc(row.name) + "</b>" +
           '<small class="admin__since">' + (row.createdAt ? "depuis le " + memberSince(row.createdAt) : "compte local") + "</small></span>" +
-          (me ? '<span class="rank__me">toi</span>' : "") +
+          (me ? '<span class="rank__me">toi</span>' : adminRow ? '<span class="rank__me">admin</span>' : "") +
           (banned ? '<span class="admin__ban"' + banMeta + ">" + icon("lock") + " Banni</span>" : "") +
           (num(row.gifts) ? '<span class="admin__gift" title="Cadeaux en attente">' + icon("gift") + num(row.gifts) + "</span>" : "") +
           "</span></td>" +
@@ -111,7 +113,7 @@
           "<td>" + num(row.pvpWins) + " - " + num(row.pvpLosses) + "</td>" +
           '<td class="admin__action"><span class="admin__actions">' +
           '<button type="button" class="btn btn--ghost btn--sm" data-admin-pick="' + esc(row.name) + '">' + icon("plus") + " Donner</button>" +
-          (me ? "" : '<button type="button" class="btn btn--ghost btn--sm" data-admin-manage-pick="' + esc(row.name) + '">' + icon("shield") + " Gérer</button>") +
+          (protectedRow ? "" : '<button type="button" class="btn btn--ghost btn--sm" data-admin-manage-pick="' + esc(row.name) + '">' + icon("shield") + " Gérer</button>") +
           "</span></td>" +
           "</tr>"
         );
@@ -220,7 +222,7 @@
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Administration</span></p>' +
       '<div class="page-head__row"><div><h1>Administration</h1>' +
-      "<p>Les comptes, les tix, les boosters et les bannissements. Page réservée à kaboubois.</p></div>" +
+      "<p>Les comptes, les tix, les boosters et les bannissements. Page réservée aux administrateurs.</p></div>" +
       '<span class="count">' + icon("shield") + " Accès admin</span></div></header>" +
       '<div class="wrap admin">' +
       '<div class="admin__kpis" data-admin-kpis>' + kpi("Joueurs", "—") + kpi("Tix en circulation", "—") + kpi("Duels joués", "—") + kpi("Prêts à jouer", "—") + "</div>" +
@@ -245,7 +247,7 @@
       '<div class="admin__panel-head"><div><p class="panel__label">Créditer</p><h2>Donner des tix ou des boosters</h2></div>' +
       '<label class="admin__all"><input type="checkbox" data-admin-all> Tous les joueurs</label></div>' +
       '<form class="admin__form" data-admin-form>' +
-      '<label class="field"><span>Pseudo</span><input name="name" type="text" list="admin-players" placeholder="kaboubois" autocomplete="off" required></label>' +
+      '<label class="field"><span>Pseudo</span><input name="name" type="text" list="admin-players" placeholder="Pseudo du joueur" autocomplete="off" required></label>' +
       '<label class="field"><span>Tix</span><input name="tix" type="number" min="0" max="100000" step="10" value="100" inputmode="numeric"></label>' +
       '<label class="field"><span>Boosters</span><input name="boosters" type="number" min="0" max="100" value="0" inputmode="numeric"></label>' +
       '<label class="field"><span>Message (optionnel)</span><input name="message" type="text" maxlength="200" placeholder="Un petit mot pour le joueur" autocomplete="off"></label>' +
@@ -258,7 +260,7 @@
       '<div class="admin__panel-head"><div><p class="panel__label">Gérer</p><h2>Retirer des tix ou des boosters, bannir</h2></div>' +
       '<span class="count" data-admin-manage-state>Choisis un joueur</span></div>' +
       '<form class="admin__form admin__form--manage" data-admin-manage-form novalidate>' +
-      '<label class="field"><span>Pseudo</span><input name="name" type="text" list="admin-players" placeholder="kaboubois" autocomplete="off" required></label>' +
+      '<label class="field"><span>Pseudo</span><input name="name" type="text" list="admin-players" placeholder="Pseudo du joueur" autocomplete="off" required></label>' +
       '<label class="field"><span>Tix à retirer</span><input name="tix" type="number" min="0" max="100000" step="10" value="0" inputmode="numeric"></label>' +
       '<label class="field"><span>Boosters à retirer</span><input name="boosters" type="number" min="0" max="100" value="0" inputmode="numeric"></label>' +
       '<button type="submit" class="btn btn--danger admin__danger" data-admin-deduct>' + icon("down") + " Retirer</button>" +
@@ -333,6 +335,10 @@
     return !!(row && me && String(row.name).toLowerCase() === String(me.name).toLowerCase());
   }
 
+  function isProtected(row) {
+    return !!(row && (row.admin || isSelf(row)));
+  }
+
   function amountsLabel(tix, boosters) {
     const parts = [];
     if (tix) parts.push(tix + " tix");
@@ -374,7 +380,7 @@
       btn.disabled = true;
       btn.className = "btn btn--ghost admin__danger";
       btn.innerHTML = icon("lock") + " Bannir le compte";
-    } else if (isSelf(row)) {
+    } else if (isProtected(row)) {
       btn.disabled = true;
       btn.className = "btn btn--ghost admin__danger";
       btn.innerHTML = icon("shield") + " Compte admin protégé";
@@ -645,7 +651,7 @@
     if (!form) return;
     const input = form.querySelector('input[name="name"]');
     input.disabled = toggle.checked;
-    input.placeholder = toggle.checked ? "Tous les comptes" : "kaboubois";
+    input.placeholder = toggle.checked ? "Tous les comptes" : "Pseudo du joueur";
     if (toggle.checked) input.value = "";
   });
 
@@ -695,7 +701,7 @@
       toggle.checked = false;
       const nameInput = form.querySelector('input[name="name"]');
       nameInput.disabled = false;
-      nameInput.placeholder = "kaboubois";
+      nameInput.placeholder = "Pseudo du joueur";
     }
     form.querySelector('input[name="name"]').value = pick.dataset.adminPick;
     const tixField = form.querySelector('input[name="tix"]');

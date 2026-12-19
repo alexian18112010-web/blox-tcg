@@ -194,7 +194,7 @@
       '<span class="count" data-rank-count>Connexion…</span></div>' +
       '<div data-rank-body><p class="rank__loading">Chargement du classement…</p></div>' +
       "</section>" +
-      '<p class="rank__note">' + icon("bulb") + " Tous les comptes apparaissent. Le classement se fait sur le nombre de cartes : les tix ne comptent pas.</p>" +
+      '<p class="rank__note">' + icon("bulb") + " Les comptes bannis n'apparaissent pas. Le classement se fait sur le nombre de cartes : les tix ne comptent pas.</p>" +
       "</div>"
     );
   }
