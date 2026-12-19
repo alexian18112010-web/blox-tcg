@@ -608,15 +608,18 @@ function adminRow(account) {
   };
 }
 
-function addGift(account, tix, boosters, from) {
+function addGift(account, tix, boosters, from, message) {
   if (!Array.isArray(account.gifts)) account.gifts = [];
-  account.gifts.push({
+  const gift = {
     id: crypto.randomUUID(),
     tix: Math.max(0, Math.trunc(Number(tix) || 0)),
     boosters: Math.max(0, Math.trunc(Number(boosters) || 0)),
     from: String(from || "admin"),
     at: Date.now()
-  });
+  };
+  const note = String(message || "").trim().slice(0, 200);
+  if (note) gift.message = note;
+  account.gifts.push(gift);
 }
 
 function publicUser(user) {
@@ -1478,6 +1481,28 @@ async function handleApi(request, url) {
 
   /* ---------------- cadeaux ---------------- */
 
+  /* Envoi de tix entre joueurs : le montant part du solde de l'expéditeur et
+     arrive tout de suite dans celui du joueur choisi. */
+  if (request.method === "POST" && url.pathname === "/api/tix/send") {
+    if (!user) return json({ error: "Connecte-toi pour envoyer des tix." }, 401);
+    const body = await readBody(request);
+    if (!body) return json({ error: "Requête invalide." }, 400);
+    const name = String(body.name || "").trim();
+    const amount = Math.trunc(Number(body.amount) || 0);
+    if (!name) return json({ error: "Choisis un joueur." }, 400);
+    if (!Number.isFinite(amount) || amount < 1) return json({ error: "Indique un montant positif." }, 400);
+    if (amount > 1000000) return json({ error: "Maximum 1 000 000 tix par envoi." }, 400);
+    const target = findByName(name);
+    if (!target) return json({ error: "Joueur introuvable." }, 404);
+    if (target.id === user.id) return json({ error: "Tu ne peux pas t'envoyer des tix." }, 400);
+    const balance = Number(user.coins) || 0;
+    if (balance < amount) return json({ error: "Tu n'as pas assez de tix.", user: publicUser(user) }, 400);
+    user.coins = balance - amount;
+    target.coins = (Number(target.coins) || 0) + amount;
+    await saveDb();
+    return json({ user: publicUser(user), sent: amount, to: target.name });
+  }
+
   if (request.method === "GET" && url.pathname === "/api/gifts") {
     if (!user) return json({ error: "Connecte-toi." }, 401);
     return json({ gifts: (user.gifts || []).map((gift) => ({ ...gift })) });
@@ -1584,6 +1609,7 @@ async function handleApi(request, url) {
     if (!body) return json({ error: "Requête invalide." }, 400);
     const tix = Math.trunc(Number(body.tix) || 0);
     const boosters = Math.trunc(Number(body.boosters) || 0);
+    const message = String(body.message || "").trim().slice(0, 200);
     if (tix < 0 || boosters < 0) return json({ error: "Indique des nombres positifs." }, 400);
     if (!tix && !boosters) return json({ error: "Choisis des tix ou des boosters." }, 400);
     if (tix > 100000) return json({ error: "Maximum 100 000 tix par envoi." }, 400);
@@ -1591,7 +1617,7 @@ async function handleApi(request, url) {
     if (body.all === true) {
       let count = 0;
       for (const account of Object.values(db.users)) {
-        addGift(account, tix, boosters, user.name);
+        addGift(account, tix, boosters, user.name, message);
         count += 1;
       }
       await saveDb();
@@ -1599,7 +1625,7 @@ async function handleApi(request, url) {
     }
     const target = findByName(String(body.name || "").trim());
     if (!target) return json({ error: "Joueur introuvable." }, 404);
-    addGift(target, tix, boosters, user.name);
+    addGift(target, tix, boosters, user.name, message);
     await saveDb();
     return json({ gift: true, user: adminRow(target) });
   }

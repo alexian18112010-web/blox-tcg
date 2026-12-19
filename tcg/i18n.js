@@ -558,6 +558,13 @@
 
     /* --- cadeaux --- */
     "Les tix et les boosters envoyés par l'admin. Ouvre-les pour les recevoir.": "Tix and boosters sent by the admin. Open them to receive them.",
+    "Envoyer des tix": "Send tix",
+    "Envoie des tix à un autre joueur. Le montant part tout de suite de ton solde.": "Send tix to another player. The amount leaves your balance right away.",
+    "Solde :": "Balance:",
+    "Pseudo du joueur": "Player username",
+    "Montant": "Amount",
+    "Envoyer": "Send",
+    "Impossible d'envoyer les tix.": "Could not send the tix.",
     "Aucun cadeau pour l'instant": "No gifts yet",
     "L'admin peut t'envoyer des tix ou des boosters. Ils apparaîtront ici.": "The admin can send you tix or boosters. They will appear here.",
     "Impossible de charger les cadeaux.": "Could not load gifts.",
@@ -588,6 +595,8 @@
     "Exporter les comptes (JSON)": "Export accounts (JSON)",
     "Créditer": "Credit",
     "Donner des tix ou des boosters": "Give tix or boosters",
+    "Message (optionnel)": "Message (optional)",
+    "Un petit mot pour le joueur": "A little note for the player",
     "Tous les joueurs": "All players",
     "Tous les comptes": "All accounts",
     "Les comptes": "Accounts",
@@ -612,6 +621,11 @@
 
     /* --- erreurs du serveur --- */
     "Requête invalide.": "Invalid request.",
+    "Connecte-toi pour envoyer des tix.": "Log in to send tix.",
+    "Indique un montant positif.": "Enter a positive amount.",
+    "Maximum 1 000 000 tix par envoi.": "Maximum 1,000,000 tix per send.",
+    "Tu ne peux pas t'envoyer des tix.": "You cannot send tix to yourself.",
+    "Tu n'as pas assez de tix.": "You do not have enough tix.",
     "Le pseudo doit faire 3 à 16 lettres, chiffres ou _": "Username must be 3 to 16 letters, digits or _",
     "Le mot de passe doit faire 4 à 72 caractères.": "Password must be 4 to 72 characters.",
     "Ce pseudo est déjà pris.": "This username is already taken.",
@@ -865,6 +879,8 @@
     [/^Un clic demande une confirmation avant de payer (\d+) tix\.$/, "One click asks for confirmation before paying $1 tix."],
     [/^Il te manque (\d+) tix\. Gagne-en en combat\.$/, "You need $1 more tix. Earn some in battle."],
     [/^de (admin|kaboubois)(?: · (.+))?$/, (m) => "from " + m[1] + (m[2] ? " · " + tr(m[2]) : "")],
+    [/^de ([A-Za-z0-9_]{3,16})(?: · (.+))?$/, (m) => "from " + m[1] + (m[2] ? " · " + tr(m[2]) : "")],
+    [/^(\d+) tix envoyés à (.+)\.$/, "$1 tix sent to $2."],
     [/^Cadeaux envoyés à (\d+) joueurs?\.$/, (m) => "Gifts sent to " + m[1] + " player" + (m[1] === "1" ? "" : "s") + "."],
     [/^Cadeau envoyé à (\d+) joueurs? : (.+?)\.(?: Il l'ouvrira dans Cadeaux\.)?$/, (m) => "Gift sent to " + m[1] + " player" + (m[1] === "1" ? "" : "s") + ": " + tr(m[2]) + "." + (/Il l'ouvrira/.test(m[0]) ? " They can open it in Gifts." : "")],
     [/^Cadeau envoyé à (.+?) : (.+?)\.(?: Il l'ouvrira dans Cadeaux\.)?$/, (m) => "Gift sent to " + m[1] + ": " + tr(m[2]) + "." + (/Il l'ouvrira/.test(m[0]) ? " They can open it in Gifts." : "")],

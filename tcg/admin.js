@@ -226,6 +226,7 @@
       '<label class="field"><span>Pseudo</span><input name="name" type="text" list="admin-players" placeholder="kaboubois" autocomplete="off" required></label>' +
       '<label class="field"><span>Tix</span><input name="tix" type="number" min="0" max="100000" step="10" value="100" inputmode="numeric"></label>' +
       '<label class="field"><span>Boosters</span><input name="boosters" type="number" min="0" max="100" value="0" inputmode="numeric"></label>' +
+      '<label class="field"><span>Message (optionnel)</span><input name="message" type="text" maxlength="200" placeholder="Un petit mot pour le joueur" autocomplete="off"></label>' +
       '<button type="submit" class="btn btn--primary" data-admin-submit>' + icon("plus") + " Créditer</button>" +
       '<datalist id="admin-players"></datalist>' +
       "</form>" +
@@ -247,6 +248,7 @@
     const name = String(form.querySelector('input[name="name"]').value || "").trim();
     const tix = Math.max(0, Math.trunc(Number(form.querySelector('input[name="tix"]').value) || 0));
     const boosters = Math.max(0, Math.trunc(Number(form.querySelector('input[name="boosters"]').value) || 0));
+    const message = String(form.querySelector('input[name="message"]').value || "").trim().slice(0, 200);
     if (!all && !name) {
       message("Choisis un joueur.", "error");
       return;
@@ -258,7 +260,7 @@
     granting = true;
     const button = form.querySelector("[data-admin-submit]");
     if (button) button.disabled = true;
-    TCGApi.adminGrant(all ? { all: true, tix, boosters } : { name, tix, boosters })
+    TCGApi.adminGrant(all ? { all: true, tix, boosters, message } : { name, tix, boosters, message })
       .then((result) => {
         const parts = [];
         if (tix) parts.push("+" + tix + " tix");

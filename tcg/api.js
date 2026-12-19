@@ -329,6 +329,12 @@
     return data;
   }
 
+  async function sendTix(name, amount) {
+    const data = await request("/api/tix/send", { method: "POST", body: { name, amount } });
+    if (data.user) setUser(data.user);
+    return data;
+  }
+
   function wsUrl() {
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
     return protocol + "//" + location.host + "/ws?token=" + encodeURIComponent(state.token);
@@ -362,6 +368,7 @@
     gifts: gifts,
     openGift: openGift,
     openAllGifts: openAllGifts,
+    sendTix: sendTix,
     loadPacks: loadPacks,
     setUser: setUser,
     wsUrl: wsUrl,
