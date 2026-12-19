@@ -21,10 +21,10 @@
     normal: { label: "Normal", blurb: "Le combat classique, équilibré.", win: 40, lose: 12, level: "normal", tone: "normal" },
     difficile: { label: "Difficile", blurb: "IA qui vise juste et cartes puissantes.", win: 90, lose: 25, level: "hard", tone: "hard" },
     impossible: { label: "Impossible", blurb: "IA parfaite et cartes ultimes renforcées.", win: 250, lose: 40, level: "impossible", tone: "impossible" },
-    admin: { label: "Admin", win: 250, lose: 40, level: "impossible" }
+    admin: { label: "Admin", blurb: "Les trois cartes Admin, IA parfaite.", win: 250, lose: 40, level: "impossible", tone: "admin" }
   };
-  /* Combat admin : bouton minuscule réservé aux comptes admin. L'IA aligne
-     les trois cartes Admin et joue au niveau parfait. */
+  /* Combat admin : bouton minuscule ouvert à tous, l'IA aligne les trois
+     cartes Admin et joue au niveau parfait. */
   /* Combat impossible : l'équipe adverse prend les trois cartes les plus
      fortes et chacune gagne des PV, des dégâts, du bouclier et du soin. */
   const IMPOSSIBLE_BOOST = { hp: 1.4, power: 8, shield: 20, regen: 4 };
@@ -75,16 +75,6 @@
     return SOLO_DIFFICULTIES[difficultyKey(key)];
   }
 
-  function isAdminUser() {
-    return !!(window.TCGApi && TCGApi.state && TCGApi.state.user && TCGApi.state.user.admin);
-  }
-
-  /* Le combat admin retombe sur le mode normal pour tout autre compte. */
-  function normalizeDifficulty(key) {
-    const value = difficultyKey(key);
-    return value === "admin" && !isAdminUser() ? "normal" : value;
-  }
-
   /* Force approximative d'une carte : rareté, PV et meilleure attaque. */
   function cardStrength(card) {
     const rarity = (TCG_RARITIES[card.rarity] && TCG_RARITIES[card.rarity].rank) || 1;
@@ -99,7 +89,7 @@
      IA qui pioche dans les plus fortes. Impossible : les trois plus fortes.
      Normal : tirage aléatoire. */
   function teamForDifficulty(difficulty, exclude) {
-    const key = normalizeDifficulty(difficulty);
+    const key = difficultyKey(difficulty);
     if (key === "admin") {
       const ids = typeof TCG_ADMIN_CARDS === "undefined" ? [] : TCG_ADMIN_CARDS.slice(0, 3).map((card) => card.id);
       return ids.length === 3 ? ids : randomTeam(exclude);
@@ -202,7 +192,7 @@
     remote = null;
     remoteMeta = null;
     soloReward = null;
-    soloDifficulty = normalizeDifficulty(difficulty || soloDifficulty);
+    soloDifficulty = difficultyKey(difficulty || soloDifficulty);
     const aiName = forcedName || (soloDifficulty === "admin" ? "Admin" : pickName());
     const enemyCards = aiIds.map((id) => TCG_BY_ID[id]).filter(Boolean);
     battle = TCGEngine.createBattle(
@@ -213,7 +203,7 @@
   }
 
   function start(playerIds, aiIds, difficulty) {
-    const diff = normalizeDifficulty(difficulty);
+    const diff = difficultyKey(difficulty);
     const playerTeam = (playerIds && playerIds.length ? playerIds : randomTeam()).slice(0, 3);
     const aiTeam = (aiIds && aiIds.length ? aiIds : teamForDifficulty(diff, playerTeam)).slice(0, 3);
     create(playerTeam, aiTeam, null, diff);

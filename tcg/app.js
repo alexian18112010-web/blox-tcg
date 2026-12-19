@@ -1270,7 +1270,7 @@
       normal: { label: "Normal", blurb: "Le combat classique, équilibré.", win: 40, lose: 12, tone: "normal" },
       difficile: { label: "Difficile", blurb: "IA qui vise juste et cartes puissantes.", win: 90, lose: 25, tone: "hard" },
       impossible: { label: "Impossible", blurb: "IA parfaite et cartes ultimes renforcées.", win: 250, lose: 40, tone: "impossible" },
-      admin: { label: "Admin", win: 250, lose: 40, tone: "admin" }
+      admin: { label: "Admin", blurb: "Les trois cartes Admin, IA parfaite.", win: 250, lose: 40, tone: "admin" }
     };
   }
 
@@ -1321,9 +1321,9 @@
     TCGBattle.start(state.team.slice(), null, state.soloDifficulty);
   }
 
-  /* Combat admin : option minuscule, visible seulement par un compte admin. */
+  /* Combat admin : option minuscule, ouverte à tous les joueurs connectés. */
   function startAdminSolo() {
-    if (!isAdminUser() || !ensureTeam()) return;
+    if (!ensureTeam()) return;
     TCGBattle.start(state.team.slice(), null, "admin");
   }
 
@@ -1351,7 +1351,7 @@
       "<h2>Combat solo</h2>" +
       '<p class="modecard__txt">Affronte une IA. Choisis ta difficulté : plus elle est haute, plus la victoire rapporte de tix.</p>' +
       '<div class="diffs" role="radiogroup" aria-label="Difficulté du combat solo">' + soloDiffsHTML() + "</div>" +
-      (isAdminUser() ? '<div class="solo-admin-row"><button type="button" class="solo-admin" data-solo-admin title="Combat contre les trois cartes Admin">Combat admin</button></div>' : "") +
+      '<div class="solo-admin-row"><button type="button" class="solo-admin" data-solo-admin title="Combat contre les trois cartes Admin">Combat admin</button></div>' +
       '<ul class="modecard__list"><li>' + icon("bolt") + " 2 points d'énergie au départ</li><li>" + icon("shield") + " Bouclier, brûlure et passifs</li></ul>" +
       '<div class="modecard__foot">' +
       (ready
