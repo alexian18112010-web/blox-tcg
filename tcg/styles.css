@@ -1645,6 +1645,7 @@ html[data-theme="dark"] .sellall.is-armed:hover { border-color: var(--ink); back
 .battle__diff--facile { background: #ecfdf5; border-color: #047857; color: #047857; }
 .battle__diff--difficile { background: #fff1ec; border-color: #c2410c; color: #c2410c; }
 .battle__diff--impossible { background: #fff1f2; border-color: #be123c; color: #be123c; }
+.battle__diff--admin { background: #f7fee7; border-color: #4d7c0f; color: #3f6212; }
 
 .battle__layout {
   display: grid;

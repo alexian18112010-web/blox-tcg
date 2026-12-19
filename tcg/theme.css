@@ -769,6 +769,7 @@ html[data-theme="dark"] .battle__diff--facile { background: #102a22; border-colo
 html[data-theme="dark"] .battle__diff--normal { background: #18234a; border-color: var(--blue); color: #aebcff; }
 html[data-theme="dark"] .battle__diff--difficile { background: #321c16; border-color: #fb923c; color: #fdba74; }
 html[data-theme="dark"] .battle__diff--impossible { background: #3a0f1d; border-color: #fb7185; color: #fda4af; }
+html[data-theme="dark"] .battle__diff--admin { background: #1d2a10; border-color: #a3e635; color: #bef264; }
 html[data-theme="dark"] .panel { background: linear-gradient(180deg, var(--surface), #111a2c); }
 html[data-theme="dark"] .bench { background: rgba(17, 24, 43, .75); border-color: var(--line-strong); }
 html[data-theme="dark"] .bench.is-active { background: #182238; border-color: var(--ink); }

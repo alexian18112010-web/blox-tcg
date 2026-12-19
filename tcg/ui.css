@@ -456,6 +456,26 @@ body.sheet-open { overflow: hidden; }
 .diff--impossible.is-on { border-color: #be123c; background: #fff1f2; }
 .diff--impossible.is-on .diff__win { background: #ffe4e6; color: #be123c; }
 .diff--impossible.is-on::after { background: #be123c; border-color: #be123c; }
+.solo-admin-row { display: flex; justify-content: flex-end; margin: -3px 2px 0; }
+.solo-admin {
+  position: relative;
+  padding: 1px 2px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: .54rem;
+  line-height: 1.4;
+  letter-spacing: .02em;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  opacity: .72;
+  transition: opacity .15s ease, color .15s ease;
+}
+.solo-admin::after { content: ""; position: absolute; inset: -12px -8px; }
+.solo-admin:hover { opacity: 1; color: var(--ink); }
+.solo-admin:focus-visible { opacity: 1; outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 3px; }
 .modecard--online { background: linear-gradient(165deg, #fff, #fff5fa); }
 .modecard--pvp { gap: 12px; }
 

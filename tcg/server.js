@@ -298,7 +298,8 @@ const SOLO_DIFFICULTIES = {
   facile: { win: 20, lose: 5 },
   normal: { win: 40, lose: 12 },
   difficile: { win: 90, lose: 25 },
-  impossible: { win: 250, lose: 40 }
+  impossible: { win: 250, lose: 40 },
+  admin: { win: 250, lose: 40, adminOnly: true }
 };
 const PVP_WIN = 75;
 const PVP_LOSS = 25;
@@ -1398,6 +1399,7 @@ async function handleApi(request, url) {
     const difficulty = String(body.difficulty || "normal");
     const table = Object.prototype.hasOwnProperty.call(SOLO_DIFFICULTIES, difficulty) ? SOLO_DIFFICULTIES[difficulty] : null;
     if (!table) return json({ error: "Difficulté inconnue." }, 400);
+    if (table.adminOnly && !isAdmin(user)) return json({ error: "Combat admin réservé aux administrateurs." }, 403);
     const now = Date.now();
     if (now - (user.lastSoloAt || 0) < SOLO_COOLDOWN) {
       return json({ user: publicUser(user), reward: 0, cooldown: true, difficulty });
