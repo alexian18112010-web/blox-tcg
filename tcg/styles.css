@@ -247,6 +247,8 @@ svg { display: block; }
 .btn--ghost { background: #fff; }
 .btn--ghost:hover { background: #f0f3ff; }
 .btn--lime { background: var(--lime); }
+.btn--danger { background: #fee2e2; color: #991b1b; border-color: #991b1b; box-shadow: 0 3px 0 #7f1d1d; }
+.btn--danger:hover { background: #fecaca; box-shadow: 0 4px 0 #7f1d1d; }
 .btn--sm { padding: 8px 13px; font-size: .82rem; border-radius: 10px; box-shadow: 0 2px 0 var(--ink); }
 .btn--lg { padding: 14px 22px; font-size: 1rem; border-radius: 14px; box-shadow: 0 4px 0 var(--ink); }
 .btn--plain {

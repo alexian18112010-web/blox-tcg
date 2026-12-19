@@ -125,6 +125,11 @@
 
     if (!response.ok) {
       if (data && data.site && typeof data.site === "object") setSite(data.site);
+      /* Compte banni : on efface la session locale et on repasse en visiteur. */
+      if (response.status === 403 && data && data.banned && state.token && state.user) {
+        storeToken("");
+        setUser(null);
+      }
       const failure = new Error((data && data.error) || "Une erreur est survenue.");
       failure.status = response.status;
       failure.data = data;
@@ -172,7 +177,7 @@
       window.dispatchEvent(new CustomEvent("tcg:user", { detail: state.user }));
       return state.user;
     } catch (error) {
-      if (error.status === 401) {
+      if (error.status === 401 || (error.status === 403 && error.data && error.data.banned)) {
         storeToken("");
         state.user = null;
       }
@@ -278,6 +283,10 @@
     return request("/api/admin/grant", { method: "POST", body: payload });
   }
 
+  async function adminAccount(payload) {
+    return request("/api/admin/account", { method: "POST", body: payload });
+  }
+
   async function setMaintenance(maintenance) {
     const data = await request("/api/admin/maintenance", { method: "POST", body: { maintenance: !!maintenance } });
     if (data.site) setSite(data.site);
@@ -358,6 +367,7 @@
     leaderboardFull: leaderboardFull,
     adminOverview: adminOverview,
     adminGrant: adminGrant,
+    adminAccount: adminAccount,
     setMaintenance: setMaintenance,
     loadSite: loadSite,
     saveTitle: saveTitle,

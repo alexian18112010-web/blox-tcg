@@ -1396,6 +1396,33 @@ body.sheet-open { overflow: hidden; }
   font-weight: 700;
 }
 .admin__gift .icon { width: 12px; height: 12px; }
+.admin__ban {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  padding: 2px 7px;
+  border: 1px solid #fca5a5;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-family: var(--font-mono);
+  font-size: .6rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.admin__ban .icon { width: 11px; height: 11px; }
+.admin__table tbody tr.is-banned { background: #fff5f5; }
+.admin__actions { display: inline-flex; align-items: center; gap: 6px; }
+.admin__form.admin__form--manage { grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr) minmax(0, .7fr) auto auto; }
+.admin__form .admin__danger.is-armed { background: #dc2626; color: #fff; border-color: #7f1d1d; box-shadow: 0 3px 0 #7f1d1d; }
+.admin__manage-hint { margin-bottom: 0; }
+.admin__msg[data-tone="warn"] { background: #fff7d6; color: #92400e; }
+@media (max-width: 900px) {
+  .admin__form.admin__form--manage { grid-template-columns: 1fr 1fr; }
+  .admin__form.admin__form--manage .field:first-child { grid-column: 1 / -1; }
+  .admin__form.admin__form--manage .btn { grid-column: 1 / -1; width: 100%; }
+}
 
 /* ---------------- cadeaux ---------------- */
 

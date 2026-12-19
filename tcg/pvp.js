@@ -144,10 +144,15 @@
       handleMessage(msg);
     });
 
-    ws.addEventListener("close", () => {
+    ws.addEventListener("close", (event) => {
       if (socket !== mine) return;
       socket = null;
       connecting = false;
+      if (event && event.code === 4003) {
+        toast("Ton compte est banni.");
+        if (window.TCGApi && typeof TCGApi.logout === "function") TCGApi.logout();
+        return;
+      }
       if (inBattle) {
         backToLobby("La connexion au serveur a été perdue.");
       } else {

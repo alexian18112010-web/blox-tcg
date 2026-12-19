@@ -184,12 +184,8 @@ const TITLES = [
   { id: "reserve-pleine", name: "Réserve pleine", how: "Garde 6 boosters prêts", test: (a) => (Number(a.boosters) || 0) >= MAX_BOOSTERS },
   { id: "fidele-lobby", name: "Vétéran du lobby", how: "Compte créé depuis 7 jours", test: (a) => Date.now() - new Date(a.createdAt).getTime() >= 7 * 24 * 60 * 60 * 1000 },
 
-  /* staff */
-  { id: "staff", name: "Staff", how: STAFF_HOW, staff: true, test: (a) => isAdmin(a) },
-  { id: "moderateur", name: "Modérateur", how: STAFF_HOW, staff: true, test: (a) => isAdmin(a) },
-  { id: "admin", name: "Admin", how: STAFF_HOW, staff: true, test: (a) => isAdmin(a) },
-  { id: "fondateur", name: "Fondateur", how: STAFF_HOW, staff: true, test: (a) => isAdmin(a) },
-  { id: "architecte", name: "Architecte", how: STAFF_HOW, staff: true, test: (a) => isAdmin(a) }
+  /* staff : un seul titre staff, réservé et affiché uniquement pour le staff */
+  { id: "staff", name: "Staff", how: STAFF_HOW, staff: true, test: (a) => isAdmin(a) }
 ];
 
 function titleInfo(id) {
@@ -212,8 +208,9 @@ function titleLabel(account) {
   return titleInfo(id).name;
 }
 
+/* Les titres staff n'apparaissent que pour le staff. */
 function titleList(account) {
-  return TITLES.map((title) => {
+  return TITLES.filter((title) => !title.staff || isAdmin(account)).map((title) => {
     const hasCount = typeof title.count === "function";
     const have = hasCount && account ? Math.max(0, Number(title.count(account)) || 0) : 0;
     return {
@@ -577,6 +574,10 @@ function isAdmin(user) {
   return !!user && String(user.name).toLowerCase() === ADMIN_NAME;
 }
 
+function isBanned(account) {
+  return !!(account && account.banned && !isAdmin(account));
+}
+
 /* ---------------- maintenance du site ---------------- */
 
 function siteConfig() {
@@ -607,7 +608,10 @@ function adminRow(account) {
     packsOpened: Number(account.packsOpened) || 0,
     gifts: Array.isArray(account.gifts) ? account.gifts.length : 0,
     createdAt: account.createdAt,
-    title: account.title || "",
+    banned: !!account.banned,
+    bannedAt: Number(account.bannedAt) || 0,
+    bannedBy: account.bannedBy || "",
+    title: account.title && titleInfo(account.title) ? account.title : "",
     titleName: titleLabel(account)
   };
 }
@@ -645,7 +649,7 @@ function publicUser(user) {
     packsOpened: user.packsOpened,
     gifts: Array.isArray(user.gifts) ? user.gifts.length : 0,
     createdAt: user.createdAt,
-    title: user.title || "",
+    title: user.title && titleInfo(user.title) ? user.title : "",
     titleName: titleLabel(user),
     titles: titleList(user),
     quests: questsView(user),
@@ -966,6 +970,10 @@ function handlePvpMessage(ws, msg) {
   const userId = ws.data.userId;
   const user = db.users[userId];
   if (!user) return;
+  if (isBanned(user)) {
+    sendTo(userId, { type: "pvp:error", message: "Ton compte est banni." });
+    return;
+  }
   if (maintenanceOn() && !isAdmin(user)) {
     sendTo(userId, { type: "pvp:error", message: "Le site est en maintenance. Reviens bientôt !" });
     return;
@@ -1141,6 +1149,19 @@ function authUser(request) {
 
 async function handleApi(request, url) {
   const { user, token } = authUser(request);
+
+  /* Un compte banni est bloqué partout, sauf pour se déconnecter. */
+  if (user && isBanned(user)) {
+    if (request.method === "POST" && url.pathname === "/api/logout") {
+      if (token && sessions[token]) {
+        delete sessions[token];
+        await saveSessions();
+      }
+      return json({ ok: true });
+    }
+    return json({ error: "Ton compte est banni. Contacte l'administrateur.", banned: true }, 403);
+  }
+
   if (user && refreshBoosters(user)) await saveDb();
 
   if (request.method === "GET" && url.pathname === "/api/site") {
@@ -1193,6 +1214,9 @@ async function handleApi(request, url) {
       packsOpened: 0,
       quests: { day: questDay(), opens: 0, wins: 0, s2: 0, claimed: {} },
       title: "",
+      banned: false,
+      bannedAt: 0,
+      bannedBy: "",
       createdAt: new Date().toISOString(),
       lastSoloAt: 0
     };
@@ -1212,6 +1236,9 @@ async function handleApi(request, url) {
     if (!account) return json({ error: "Pseudo ou mot de passe incorrect." }, 401);
     const valid = await Bun.password.verify(password, account.password);
     if (!valid) return json({ error: "Pseudo ou mot de passe incorrect." }, 401);
+    if (isBanned(account)) {
+      return json({ error: "Ce compte est banni. Contacte l'administrateur.", banned: true }, 403);
+    }
     if (maintenanceOn() && !isAdmin(account)) {
       return json({ error: "Le site est en maintenance. Reviens bientôt !", maintenance: true }, 503);
     }
@@ -1475,14 +1502,18 @@ async function handleApi(request, url) {
   if (request.method === "GET" && url.pathname === "/api/leaderboard") {
     const top = rankedUsers()
       .slice(0, 50)
-      .map((account) => {
-        const row = adminRow(account);
-        delete row.id;
-        delete row.boosters;
-        delete row.packsOpened;
-        delete row.gifts;
-        return row;
-      });
+      .map((account) => ({
+        name: account.name,
+        coins: Number(account.coins) || 0,
+        cards: Array.isArray(account.owned) ? account.owned.length : 0,
+        wins: Number(account.wins) || 0,
+        losses: Number(account.losses) || 0,
+        pvpWins: Number(account.pvpWins) || 0,
+        pvpLosses: Number(account.pvpLosses) || 0,
+        createdAt: account.createdAt,
+        title: account.title && titleInfo(account.title) ? account.title : "",
+        titleName: titleLabel(account)
+      }));
     return json({ top, online: clients.size, total: Object.keys(db.users).length });
   }
 
@@ -1591,6 +1622,7 @@ async function handleApi(request, url) {
       { coins: 0, cards: 0, pvpWins: 0, pvpLosses: 0, wins: 0, losses: 0 }
     );
     totals.players = users.length;
+    totals.banned = users.filter((row) => row.banned).length;
     totals.maxBoosters = MAX_BOOSTERS;
     return json({ users, totals, online: clients.size, site: siteConfig(), backups: backupInfo() });
   }
@@ -1635,6 +1667,67 @@ async function handleApi(request, url) {
     addGift(target, tix, boosters, user.name, message);
     await saveDb();
     return json({ gift: true, user: adminRow(target) });
+  }
+
+  /* Bannir/débannir un compte ou retirer des tix et des boosters. */
+  if (request.method === "POST" && url.pathname === "/api/admin/account") {
+    if (!user) return json({ error: "Connecte-toi." }, 401);
+    if (!isAdmin(user)) return json({ error: "Accès réservé à l'administrateur." }, 403);
+    const body = await readBody(request);
+    if (!body) return json({ error: "Requête invalide." }, 400);
+    const target = findByName(String(body.name || "").trim());
+    if (!target) return json({ error: "Joueur introuvable." }, 404);
+    const action = String(body.action || "");
+
+    if (action === "ban" || action === "unban") {
+      if (isAdmin(target)) return json({ error: "Impossible de bannir le compte administrateur." }, 400);
+      if (action === "ban") {
+        target.banned = true;
+        target.bannedAt = Date.now();
+        target.bannedBy = user.name;
+        let removedSessions = 0;
+        for (const [sessionToken, ownerId] of Object.entries(sessions)) {
+          if (ownerId === target.id) {
+            delete sessions[sessionToken];
+            removedSessions += 1;
+          }
+        }
+        if (removedSessions) await saveSessions();
+        leaveRoom(target.id, false);
+        const socket = clients.get(target.id);
+        if (socket) {
+          try {
+            sendTo(target.id, { type: "pvp:error", message: "Ton compte est banni." });
+            socket.close(4003, "Compte banni");
+          } catch (error) {
+            /* socket déjà fermée */
+          }
+        }
+      } else {
+        target.banned = false;
+        target.bannedAt = 0;
+        target.bannedBy = "";
+      }
+      await saveDb();
+      return json({ action, user: adminRow(target) });
+    }
+
+    if (action === "deduct") {
+      const tix = Math.max(0, Math.trunc(Number(body.tix) || 0));
+      const boosters = Math.max(0, Math.trunc(Number(body.boosters) || 0));
+      if (!tix && !boosters) return json({ error: "Choisis des tix ou des boosters à retirer." }, 400);
+      if (tix > 100000) return json({ error: "Maximum 100 000 tix retirés par action." }, 400);
+      if (boosters > 100) return json({ error: "Maximum 100 boosters retirés par action." }, 400);
+      const coinsBefore = Number(target.coins) || 0;
+      const boostersBefore = Number(target.boosters) || 0;
+      target.coins = Math.max(0, coinsBefore - tix);
+      target.boosters = Math.max(0, boostersBefore - boosters);
+      const removed = { tix: coinsBefore - target.coins, boosters: boostersBefore - target.boosters };
+      await saveDb();
+      return json({ action, user: adminRow(target), removed, requested: { tix, boosters } });
+    }
+
+    return json({ error: "Action inconnue." }, 400);
   }
 
   if (request.method === "POST" && url.pathname === "/api/admin/maintenance") {
@@ -1740,6 +1833,7 @@ const server = Bun.serve({
       const token = url.searchParams.get("token") || "";
       const account = findByToken(token);
       if (!account) return new Response("Session invalide.", { status: 401 });
+      if (isBanned(account)) return new Response("Compte banni.", { status: 403 });
       if (maintenanceOn() && !isAdmin(account)) return new Response("Maintenance en cours.", { status: 503 });
       const upgraded = serverRef.upgrade(request, { data: { userId: account.id, token } });
       if (upgraded) return;

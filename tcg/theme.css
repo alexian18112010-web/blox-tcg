@@ -534,6 +534,8 @@ html[data-theme="dark"] .btn--pack:hover { background: color-mix(in srgb, var(--
 html[data-theme="dark"] .btn--ghost { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
 html[data-theme="dark"] .btn--ghost:hover { background: #1b2740; }
 html[data-theme="dark"] .btn--lime { color: #151d33; }
+html[data-theme="dark"] .btn--danger { background: #3a1a1e; color: #fca5a5; border-color: #f87171; box-shadow: 0 3px 0 #1b0b0e; }
+html[data-theme="dark"] .btn--danger:hover { background: #4a2026; box-shadow: 0 4px 0 #1b0b0e; }
 html[data-theme="dark"] .btn--plain { color: var(--ink); }
 html[data-theme="dark"] .btn:disabled { opacity: .45; }
 
@@ -548,6 +550,9 @@ html[data-theme="dark"] .minicard { background: var(--surface); }
 html[data-theme="dark"] .minicard__art { background: var(--paper); }
 html[data-theme="dark"] .sheet__badge { background: var(--lime); color: #11182b; }
 html[data-theme="dark"] .admin__gift { background: #3a2f10; color: #ffd84d; }
+html[data-theme="dark"] .admin__ban { background: #3a1a1e; border-color: #f87171; color: #fca5a5; }
+html[data-theme="dark"] .admin__table tbody tr.is-banned { background: rgba(248, 113, 113, .1); }
+html[data-theme="dark"] .admin__form .admin__danger.is-armed { background: #dc2626; color: #fff; border-color: #fca5a5; box-shadow: 0 3px 0 #450a0a; }
 html[data-theme="dark"] .reveal__stage::before,
 html[data-theme="dark"] .reveal__stage::after { background: var(--surface); border-color: var(--line-strong); }
 html[data-theme="dark"] .admin__all { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
@@ -838,6 +843,7 @@ html[data-theme="dark"] .rank__me { background: var(--blue); color: #08101f; }
 html[data-theme="dark"] .admin__denied-ico { background: #1b2742; color: var(--ink); }
 html[data-theme="dark"] .admin__msg[data-tone="ok"] { background: rgba(16, 185, 129, .16); color: #6ee7b7; }
 html[data-theme="dark"] .admin__msg[data-tone="error"] { background: rgba(239, 68, 68, .16); color: #fca5a5; }
+html[data-theme="dark"] .admin__msg[data-tone="warn"] { background: rgba(245, 158, 11, .16); color: #fcd34d; }
 html[data-theme="dark"] .adminchip {
   background: var(--surface);
   border-color: var(--line-strong);

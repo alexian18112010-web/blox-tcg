@@ -5,6 +5,11 @@
 
   let busy = false;
   let granting = false;
+  let managing = false;
+  let deductArmed = false;
+  let deductTimer = null;
+  let banArmed = false;
+  let banTimer = null;
   let maintBusy = false;
   let exporting = false;
   let data = null;
@@ -85,12 +90,18 @@
     return users
       .map((row) => {
         const me = current() && String(current().name).toLowerCase() === String(row.name).toLowerCase();
+        const banned = !!row.banned;
+        const rowClass = [me ? "is-me" : "", banned ? "is-banned" : ""].filter(Boolean).join(" ");
+        const banMeta = row.bannedBy
+          ? " title=\"" + esc("Banni par " + row.bannedBy + (row.bannedAt ? " le " + memberSince(row.bannedAt) : "")) + "\""
+          : "";
         return (
-          "<tr" + (me ? ' class="is-me"' : "") + ">" +
+          "<tr" + (rowClass ? ' class="' + rowClass + '"' : "") + ">" +
           '<td><span class="rank__who"><span class="rank__av" style="--av:' + color(row.name) + '">' + esc(initial(row.name)) + "</span>" +
           '<span class="admin__who"><b>' + esc(row.name) + "</b>" +
           '<small class="admin__since">' + (row.createdAt ? "depuis le " + memberSince(row.createdAt) : "compte local") + "</small></span>" +
           (me ? '<span class="rank__me">toi</span>' : "") +
+          (banned ? '<span class="admin__ban"' + banMeta + ">" + icon("lock") + " Banni</span>" : "") +
           (num(row.gifts) ? '<span class="admin__gift" title="Cadeaux en attente">' + icon("gift") + num(row.gifts) + "</span>" : "") +
           "</span></td>" +
           '<td><b class="rank__num">' + num(row.coins) + "</b></td>" +
@@ -98,7 +109,10 @@
           '<td class="admin__wide">' + num(row.cards) + " / " + TCG_SET.total + "</td>" +
           '<td class="admin__wide">' + num(row.wins) + " - " + num(row.losses) + "</td>" +
           "<td>" + num(row.pvpWins) + " - " + num(row.pvpLosses) + "</td>" +
-          '<td class="admin__action"><button type="button" class="btn btn--ghost btn--sm" data-admin-pick="' + esc(row.name) + '">' + icon("plus") + " Donner</button></td>" +
+          '<td class="admin__action"><span class="admin__actions">' +
+          '<button type="button" class="btn btn--ghost btn--sm" data-admin-pick="' + esc(row.name) + '">' + icon("plus") + " Donner</button>" +
+          (me ? "" : '<button type="button" class="btn btn--ghost btn--sm" data-admin-manage-pick="' + esc(row.name) + '">' + icon("shield") + " Gérer</button>") +
+          "</span></td>" +
           "</tr>"
         );
       })
@@ -111,6 +125,7 @@
     const count = document.querySelector("[data-admin-count]");
     const list = document.querySelector("#admin-players");
     if (!table) return;
+    syncManage();
 
     const backup = document.querySelector("[data-admin-backup]");
     if (error) {
@@ -137,7 +152,14 @@
         kpi("Duels joués", num(totals.pvpWins) + num(totals.pvpLosses)) +
         kpi("Prêts à jouer", num(data.online));
     }
-    if (count) count.textContent = users.length + " compte" + (users.length > 1 ? "s" : "");
+    if (count) {
+      const bannedCount = users.filter((row) => row.banned).length;
+      count.textContent =
+        users.length +
+        " compte" +
+        (users.length > 1 ? "s" : "") +
+        (bannedCount ? " · " + bannedCount + " banni" + (bannedCount > 1 ? "s" : "") : "");
+    }
     if (backup) backup.textContent = backupLabel(data.backups);
     if (list) list.innerHTML = users.map((row) => '<option value="' + esc(row.name) + '"></option>').join("");
     if (!users.length) {
@@ -198,7 +220,7 @@
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Administration</span></p>' +
       '<div class="page-head__row"><div><h1>Administration</h1>' +
-      "<p>Les comptes, les tix et les boosters. Page réservée à kaboubois.</p></div>" +
+      "<p>Les comptes, les tix, les boosters et les bannissements. Page réservée à kaboubois.</p></div>" +
       '<span class="count">' + icon("shield") + " Accès admin</span></div></header>" +
       '<div class="wrap admin">' +
       '<div class="admin__kpis" data-admin-kpis>' + kpi("Joueurs", "—") + kpi("Tix en circulation", "—") + kpi("Duels joués", "—") + kpi("Prêts à jouer", "—") + "</div>" +
@@ -232,11 +254,24 @@
       "</form>" +
       '<p class="admin__msg" data-admin-msg hidden></p>' +
       "</section>" +
+      '<section class="admin__panel admin__panel--manage">' +
+      '<div class="admin__panel-head"><div><p class="panel__label">Gérer</p><h2>Retirer des tix ou des boosters, bannir</h2></div>' +
+      '<span class="count" data-admin-manage-state>Choisis un joueur</span></div>' +
+      '<form class="admin__form admin__form--manage" data-admin-manage-form novalidate>' +
+      '<label class="field"><span>Pseudo</span><input name="name" type="text" list="admin-players" placeholder="kaboubois" autocomplete="off" required></label>' +
+      '<label class="field"><span>Tix à retirer</span><input name="tix" type="number" min="0" max="100000" step="10" value="0" inputmode="numeric"></label>' +
+      '<label class="field"><span>Boosters à retirer</span><input name="boosters" type="number" min="0" max="100" value="0" inputmode="numeric"></label>' +
+      '<button type="submit" class="btn btn--danger admin__danger" data-admin-deduct>' + icon("down") + " Retirer</button>" +
+      '<button type="button" class="btn btn--ghost admin__danger" data-admin-ban-toggle disabled>' + icon("lock") + " Bannir le compte</button>" +
+      "</form>" +
+      '<p class="admin__maint-txt admin__manage-hint">Retire des tix ou des boosters au joueur choisi, ou bannis son compte. Un compte banni est déconnecté et ne peut plus se connecter ni jouer.</p>' +
+      '<p class="admin__msg" data-admin-manage-msg hidden></p>' +
+      "</section>" +
       '<section class="admin__panel">' +
       '<div class="admin__panel-head"><div><p class="panel__label">Joueurs</p><h2>Les comptes</h2></div><span class="count" data-admin-count>—</span></div>' +
       '<div class="admin__tablewrap" data-admin-table><p class="admin__loading">Chargement des comptes…</p></div>' +
       "</section>" +
-      '<p class="admin__note">' + icon("lock") + " Le serveur vérifie le compte à chaque requête : les autres joueurs reçoivent un refus.</p>" +
+      '<p class="admin__note">' + icon("lock") + " Le serveur vérifie le compte à chaque requête : les autres joueurs reçoivent un refus et les comptes bannis sont bloqués." + "</p>" +
       "</div>"
     );
   }
@@ -284,6 +319,226 @@
       .then(() => {
         granting = false;
         if (button) button.disabled = false;
+      });
+  }
+
+  function findUser(name) {
+    const key = String(name || "").trim().toLowerCase();
+    if (!key || !data || !Array.isArray(data.users)) return null;
+    return data.users.find((row) => String(row.name).toLowerCase() === key) || null;
+  }
+
+  function isSelf(row) {
+    const me = current();
+    return !!(row && me && String(row.name).toLowerCase() === String(me.name).toLowerCase());
+  }
+
+  function amountsLabel(tix, boosters) {
+    const parts = [];
+    if (tix) parts.push(tix + " tix");
+    if (boosters) parts.push(boosters + " booster" + (boosters > 1 ? "s" : ""));
+    return parts.join(" et ");
+  }
+
+  function setManageMsg(text, tone) {
+    const box = document.querySelector("[data-admin-manage-msg]");
+    if (!box) return;
+    box.textContent = text || "";
+    box.hidden = !text;
+    box.dataset.tone = tone || "";
+  }
+
+  function manageParts() {
+    const form = document.querySelector("[data-admin-manage-form]");
+    if (!form) return null;
+    const name = String(form.querySelector('input[name="name"]').value || "").trim();
+    const row = findUser(name);
+    const tix = Math.max(0, Math.trunc(Number(form.querySelector('input[name="tix"]').value) || 0));
+    const boosters = Math.max(0, Math.trunc(Number(form.querySelector('input[name="boosters"]').value) || 0));
+    return { form, name, row, tix, boosters };
+  }
+
+  function syncManage() {
+    const parts = manageParts();
+    if (!parts) return;
+    const { form, name, row } = parts;
+    const state = document.querySelector("[data-admin-manage-state]");
+    if (state) {
+      if (!name) state.textContent = "Choisis un joueur";
+      else if (!row) state.textContent = "Joueur introuvable";
+      else state.textContent = num(row.coins) + " tix · " + num(row.boosters) + " boosters" + (row.banned ? " · Banni" : "");
+    }
+    const btn = form.querySelector("[data-admin-ban-toggle]");
+    if (!btn) return;
+    if (!row) {
+      btn.disabled = true;
+      btn.className = "btn btn--ghost admin__danger";
+      btn.innerHTML = icon("lock") + " Bannir le compte";
+    } else if (isSelf(row)) {
+      btn.disabled = true;
+      btn.className = "btn btn--ghost admin__danger";
+      btn.innerHTML = icon("shield") + " Compte admin protégé";
+    } else if (row.banned) {
+      btn.disabled = false;
+      btn.className = "btn btn--lime admin__danger";
+      btn.innerHTML = icon("check") + " Débannir le compte";
+    } else {
+      btn.disabled = false;
+      btn.className = "btn btn--danger admin__danger";
+      btn.innerHTML = icon("lock") + " Bannir le compte";
+    }
+    btn.classList.remove("is-armed");
+  }
+
+  function resetArms() {
+    clearTimeout(deductTimer);
+    clearTimeout(banTimer);
+    deductArmed = false;
+    banArmed = false;
+    const deductBtn = document.querySelector("[data-admin-deduct]");
+    if (deductBtn) {
+      deductBtn.classList.remove("is-armed");
+      deductBtn.innerHTML = icon("down") + " Retirer";
+    }
+    syncManage();
+  }
+
+  function deductFromManage() {
+    if (managing) return;
+    const parts = manageParts();
+    if (!parts) return;
+    const { form, name, row, tix, boosters } = parts;
+    if (!name) {
+      setManageMsg("Choisis un joueur.", "error");
+      return;
+    }
+    if (!row) {
+      setManageMsg("Joueur introuvable.", "error");
+      return;
+    }
+    if (!tix && !boosters) {
+      setManageMsg("Indique des tix ou des boosters à retirer.", "error");
+      return;
+    }
+    if (tix > 100000) {
+      setManageMsg("Maximum 100 000 tix retirés par action.", "error");
+      return;
+    }
+    if (boosters > 100) {
+      setManageMsg("Maximum 100 boosters retirés par action.", "error");
+      return;
+    }
+    const deductBtn = form.querySelector("[data-admin-deduct]");
+    const banBtn = form.querySelector("[data-admin-ban-toggle]");
+    if (!deductArmed) {
+      deductArmed = true;
+      if (deductBtn) {
+        deductBtn.classList.add("is-armed");
+        deductBtn.innerHTML = icon("check") + " Confirmer le retrait";
+      }
+      setManageMsg("Clique encore sur « Confirmer le retrait » pour enlever " + amountsLabel(tix, boosters) + " à " + row.name + ".", "warn");
+      clearTimeout(deductTimer);
+      deductTimer = setTimeout(() => {
+        if (!deductArmed) return;
+        deductArmed = false;
+        if (deductBtn) {
+          deductBtn.classList.remove("is-armed");
+          deductBtn.innerHTML = icon("down") + " Retirer";
+        }
+      }, 5000);
+      return;
+    }
+    clearTimeout(deductTimer);
+    deductArmed = false;
+    managing = true;
+    if (deductBtn) deductBtn.disabled = true;
+    if (banBtn) banBtn.disabled = true;
+    TCGApi.adminAccount({ action: "deduct", name: row.name, tix, boosters })
+      .then((result) => {
+        const removed = result.removed || { tix: 0, boosters: 0 };
+        const actual = amountsLabel(removed.tix, removed.boosters) || "rien (solde déjà vide)";
+        const user = result.user || row;
+        setManageMsg(
+          "Retiré à " + user.name + " : " + actual + ". Nouveau solde : " + num(user.coins) + " tix et " + num(user.boosters) + " boosters.",
+          "ok"
+        );
+        toast("Retiré à " + user.name + " : " + actual + ".");
+        form.querySelector('input[name="tix"]').value = "0";
+        form.querySelector('input[name="boosters"]').value = "0";
+        if (current() && String(current().name).toLowerCase() === String(user.name).toLowerCase()) TCGApi.refreshUser().catch(() => {});
+        load();
+      })
+      .catch((err) => setManageMsg(err.message || "Impossible de retirer les tix ou les boosters.", "error"))
+      .then(() => {
+        managing = false;
+        if (deductBtn) {
+          deductBtn.disabled = false;
+          deductBtn.classList.remove("is-armed");
+          deductBtn.innerHTML = icon("down") + " Retirer";
+        }
+        if (banBtn) banBtn.disabled = false;
+        syncManage();
+      });
+  }
+
+  function toggleBan() {
+    if (managing) return;
+    const parts = manageParts();
+    if (!parts) return;
+    const { form, name, row } = parts;
+    if (!name) {
+      setManageMsg("Choisis un joueur.", "error");
+      return;
+    }
+    if (!row) {
+      setManageMsg("Joueur introuvable.", "error");
+      return;
+    }
+    if (isSelf(row)) {
+      setManageMsg("Impossible de bannir le compte administrateur.", "error");
+      return;
+    }
+    const btn = form.querySelector("[data-admin-ban-toggle]");
+    const deductBtn = form.querySelector("[data-admin-deduct]");
+    if (!row.banned && !banArmed) {
+      banArmed = true;
+      if (btn) {
+        btn.classList.add("is-armed");
+        btn.innerHTML = icon("lock") + " Confirmer le bannissement";
+      }
+      setManageMsg("Clique encore sur le bouton pour bannir " + row.name + ". Son compte sera déconnecté et il ne pourra plus se connecter ni jouer.", "warn");
+      clearTimeout(banTimer);
+      banTimer = setTimeout(() => {
+        if (!banArmed) return;
+        banArmed = false;
+        syncManage();
+      }, 5000);
+      return;
+    }
+    clearTimeout(banTimer);
+    banArmed = false;
+    managing = true;
+    if (btn) btn.disabled = true;
+    if (deductBtn) deductBtn.disabled = true;
+    const action = row.banned ? "unban" : "ban";
+    TCGApi.adminAccount({ action, name: row.name })
+      .then((result) => {
+        const user = result.user || row;
+        if (user.banned) {
+          setManageMsg(user.name + " est banni. Son compte est déconnecté et ne peut plus se connecter.", "ok");
+          toast(user.name + " est banni.");
+        } else {
+          setManageMsg(user.name + " est débanni. Il peut se reconnecter et jouer.", "ok");
+          toast(user.name + " est débanni.");
+        }
+        load();
+      })
+      .catch((err) => setManageMsg(err.message || "Impossible de changer le bannissement.", "error"))
+      .then(() => {
+        managing = false;
+        if (btn) btn.disabled = false;
+        if (deductBtn) deductBtn.disabled = false;
+        syncManage();
       });
   }
 
@@ -360,13 +615,30 @@
   }
 
   document.addEventListener("submit", (event) => {
+    const manageForm = event.target.closest("[data-admin-manage-form]");
+    if (manageForm) {
+      event.preventDefault();
+      deductFromManage();
+      return;
+    }
     const form = event.target.closest("[data-admin-form]");
     if (!form) return;
     event.preventDefault();
     grant(form);
   });
 
+  document.addEventListener("input", (event) => {
+    if (!event.target.closest("[data-admin-manage-form]")) return;
+    resetArms();
+    setManageMsg("", "");
+  });
+
   document.addEventListener("change", (event) => {
+    if (event.target.closest("[data-admin-manage-form]")) {
+      resetArms();
+      setManageMsg("", "");
+      return;
+    }
     const toggle = event.target.closest("[data-admin-all]");
     if (!toggle) return;
     const form = document.querySelector("[data-admin-form]");
@@ -390,6 +662,28 @@
     }
     if (event.target.closest("[data-admin-retry]")) {
       load();
+      return;
+    }
+    const banToggle = event.target.closest("[data-admin-ban-toggle]");
+    if (banToggle) {
+      if (banToggle.disabled) return;
+      toggleBan();
+      return;
+    }
+    const managePick = event.target.closest("[data-admin-manage-pick]");
+    if (managePick) {
+      const manageForm = document.querySelector("[data-admin-manage-form]");
+      if (!manageForm) return;
+      resetArms();
+      setManageMsg("", "");
+      manageForm.querySelector('input[name="name"]').value = managePick.dataset.adminManagePick;
+      syncManage();
+      if (typeof manageForm.scrollIntoView === "function") manageForm.scrollIntoView({ block: "center", behavior: "smooth" });
+      const tixField = manageForm.querySelector('input[name="tix"]');
+      if (tixField) {
+        tixField.focus({ preventScroll: true });
+        tixField.select();
+      }
       return;
     }
     const pick = event.target.closest("[data-admin-pick]");
