@@ -50,7 +50,7 @@
       '<article class="gift" style="--i:' + index + '" data-gift="' + esc(gift.id) + '">' +
       '<span class="gift__ico">' + icon("gift") + "</span>" +
       '<div class="gift__body">' + amounts(gift) +
-      (gift.message ? '<p class="gift__msg" data-no-i18n>' + esc(gift.message) + "</p>" : "") +
+      (gift.message ? '<p class="gift__msg">' + esc(gift.message) + "</p>" : "") +
       "<small>de " + esc(gift.from || "admin") + (gift.at ? " · " + dateText(gift.at) : "") + "</small></div>" +
       '<button type="button" class="btn btn--primary btn--sm" data-gift-open="' + esc(gift.id) + '">Ouvrir</button>' +
       "</article>"

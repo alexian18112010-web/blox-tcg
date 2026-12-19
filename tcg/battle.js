@@ -262,7 +262,7 @@
         return (
           '<span class="bench' + (active ? " is-active" : "") + (unit.alive ? "" : " is-ko") + '" title="' + unit.card.name + '">' +
           '<span class="bench__art">' + TCG_ART.svg(unit.card) + "</span>" +
-          '<span class="bench__txt"><b data-no-i18n>' + shortName(unit.card.name) + "</b><span>" + (unit.alive ? unit.hp + " PV" : "KO") + "</span></span>" +
+          '<span class="bench__txt"><b>' + shortName(unit.card.name) + "</b><span>" + (unit.alive ? unit.hp + " PV" : "KO") + "</span></span>" +
           "</span>"
         );
       })
@@ -278,7 +278,7 @@
     const head =
       '<div class="side__head">' +
       '<div class="side__who"><i class="dot dot--' + (isMe ? "you" : "foe") + '"></i>' +
-      "<b" + (isMe ? "" : " data-no-i18n") + ">" + (isMe ? "Toi" : side.name) + "</b></div>" +
+      "<b>" + (isMe ? "Toi" : side.name) + "</b></div>" +
       '<div class="side__energy">' + pips(side.energy) + "<span>" + side.energy + "</span></div>" +
       "</div>";
     const fighter =
@@ -308,7 +308,7 @@
     return (
       '<button type="button" class="move" data-attack="' + index + '"' + (disabled ? " disabled" : "") + ">" +
       '<span class="move__cost">' + attack.cost + "</span>" +
-      '<span class="move__main"><b data-no-i18n>' + attack.name + "</b><small>" + effects + "</small></span>" +
+      '<span class="move__main"><b>' + attack.name + "</b><small>" + effects + "</small></span>" +
       '<span class="move__dmg">' + (attack.power > 0 ? attack.power : "—") + "</span>" +
       "</button>"
     );
@@ -323,7 +323,7 @@
         return (
           '<button type="button" class="swapbtn' + (unit.alive ? "" : " is-ko") + '" data-swap="' + index + '"' + (disabled ? " disabled" : "") + ">" +
           '<span class="swapbtn__art">' + TCG_ART.svg(unit.card) + "</span>" +
-          '<span class="swapbtn__txt"><b data-no-i18n>' + shortName(unit.card.name) + "</b><span>" + (unit.alive ? unit.hp + " PV" : "KO") + "</span></span>" +
+          '<span class="swapbtn__txt"><b>' + shortName(unit.card.name) + "</b><span>" + (unit.alive ? unit.hp + " PV" : "KO") + "</span></span>" +
           "</button>"
         );
       })

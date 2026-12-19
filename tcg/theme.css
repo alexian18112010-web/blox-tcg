@@ -81,42 +81,6 @@ html[data-theme="dark"] .nav a.nav__home[aria-current="page"] { background: tran
 html[data-theme="dark"] .theme-toggle__sun { display: block; }
 html[data-theme="dark"] .theme-toggle__moon { display: none; }
 
-/* ---------------- bouton de langue FR / EN ---------------- */
-
-.lang-toggle {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 38px;
-  padding: 3px;
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--muted);
-  cursor: pointer;
-  font-family: var(--font-display);
-  font-size: .68rem;
-  font-weight: 800;
-  letter-spacing: .03em;
-  line-height: 1;
-  box-shadow: 0 2px 0 rgba(21, 29, 51, .16);
-  transition: transform .15s ease, background .15s ease;
-}
-.lang-toggle:hover { transform: translateY(-1px); }
-.lang-toggle__opt {
-  display: grid;
-  place-items: center;
-  min-width: 26px;
-  height: 100%;
-  padding: 0 6px;
-  border-radius: 999px;
-  transition: background .15s ease, color .15s ease;
-}
-.lang-toggle__opt.is-on { background: var(--ink); color: #fff; }
-html[data-theme="dark"] .lang-toggle { border-color: var(--line-strong); box-shadow: 0 2px 0 #050912; }
-html[data-theme="dark"] .lang-toggle__opt.is-on { background: #6f8bff; color: #0b1020; }
-
 /* ---------------- réserve de boosters ---------------- */
 
 .boostershelf {
@@ -495,8 +459,6 @@ html[data-theme="dark"] .btn.openbtn.is-armed:hover { border-color: var(--ink); 
 @media (max-width: 410px) {
   .theme-toggle { width: 34px; height: 34px; }
   .theme-toggle .icon { width: 16px; height: 16px; }
-  .lang-toggle { height: 34px; padding: 2px; font-size: .62rem; }
-  .lang-toggle__opt { min-width: 22px; padding: 0 4px; }
   .logo__word { display: none; }
   .topbar__account { min-width: 0; }
   .bottomnav a { padding-inline: 2px; }

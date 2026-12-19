@@ -635,7 +635,7 @@
       '<div class="wrap dashhero__in">' +
       '<div class="dashhero__id">' +
       '<span class="dashhero__av" style="--av:' + avatarColor(user.name) + '">' + esc(user.name.slice(0, 1).toUpperCase()) + "</span>" +
-      '<div class="dashhero__who"><p>Content de te revoir</p><h1 data-no-i18n>' + esc(user.name) + "</h1>" +
+      '<div class="dashhero__who"><p>Content de te revoir</p><h1>' + esc(user.name) + "</h1>" +
       (user.titleName ? '<span class="titlebadge">' + esc(user.titleName) + "</span>" : "") +
       "</div>" +
       '<span class="dashhero__coins">' + (TCGUI.tix ? TCGUI.tix() : icon("coin")) + " <b data-user-coins>" + user.coins + "</b> tix</span>" +
