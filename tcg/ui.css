@@ -1539,6 +1539,21 @@ body.sheet-open { overflow: hidden; }
 .admin__loading { padding: 20px 4px; color: var(--muted); font-size: .86rem; }
 .admin__note { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .76rem; line-height: 1.45; }
 .admin__note .icon { width: 15px; height: 15px; flex: none; }
+.admin__log-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.admin__log-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.admin__log-row:last-child { border-bottom: 0; }
+.admin__log-ico { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--paper-2); color: var(--ink-2); }
+.admin__log-ico .icon { width: 15px; height: 15px; }
+.admin__log-ico--grant, .admin__log-ico--maintenance { background: #fff4bf; color: #b45309; }
+.admin__log-ico--deduct, .admin__log-ico--ban { background: #fee2e2; color: #991b1b; }
+.admin__log-ico--unban { background: #eaf7ee; color: #16794a; }
+.admin__log-ico--export { background: #edf0ff; color: var(--blue); }
+.admin__log-body { min-width: 0; }
+.admin__log-body p { color: var(--ink-2); font-size: .84rem; line-height: 1.45; overflow-wrap: anywhere; }
+.admin__log-body p b { color: var(--ink); }
+.admin__log-note { display: block; margin-top: 4px; padding: 5px 9px; border-left: 3px solid var(--blue); border-radius: 6px; background: var(--paper-2); color: var(--ink-2); font-size: .78rem; line-height: 1.4; overflow-wrap: anywhere; }
+.admin__log-body small { display: block; margin-top: 3px; color: var(--muted); font-family: var(--font-mono); font-size: .66rem; }
+.admin__log-empty { margin-top: 12px; color: var(--muted); font-size: .86rem; line-height: 1.45; }
 .admin-gate { display: grid; place-items: center; padding-block: 50px 80px; }
 .admin__denied {
   max-width: 460px;

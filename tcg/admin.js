@@ -86,6 +86,85 @@
     return count + " sauvegarde" + (count > 1 ? "s" : "") + (when ? " · dernière " + when : "");
   }
 
+  function logWhen(value) {
+    const date = new Date(num(value));
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  /* Une ligne du journal des actions administrateur. */
+  function logLine(entry) {
+    const by = "<b>" + esc(entry.by || "admin") + "</b>";
+    const target = "<b>" + esc(entry.target || "?") + "</b>";
+    const tix = num(entry.tix);
+    const boosters = num(entry.boosters);
+    let ico = "shield";
+    let cls = "";
+    let text = "";
+    switch (entry.action) {
+      case "grant":
+        ico = "gift";
+        cls = "grant";
+        text = by + " a donné " + esc(amountsLabel(tix, boosters)) + " à " + target;
+        break;
+      case "grant-all": {
+        ico = "users";
+        cls = "grant";
+        const n = num(entry.count);
+        text = by + " a donné " + esc(amountsLabel(tix, boosters)) + " à tous les joueurs (" + n + " compte" + (n > 1 ? "s" : "") + ")";
+        break;
+      }
+      case "deduct": {
+        ico = "down";
+        cls = "deduct";
+        const asked = amountsLabel(num(entry.askedTix), num(entry.askedBoosters));
+        const removed = amountsLabel(tix, boosters);
+        if (!removed) text = by + " a essayé de retirer " + esc(asked) + " à " + target + " (solde vide)";
+        else if (asked && asked !== removed) text = by + " a retiré " + esc(removed) + " à " + target + " (demandé : " + esc(asked) + ")";
+        else text = by + " a retiré " + esc(removed) + " à " + target;
+        break;
+      }
+      case "ban":
+        ico = "lock";
+        cls = "ban";
+        text = by + " a banni " + target;
+        break;
+      case "unban":
+        ico = "check";
+        cls = "unban";
+        text = by + " a débanni " + target;
+        break;
+      case "maintenance":
+        ico = "shield";
+        cls = "maintenance";
+        text = by + (entry.on ? " a activé la maintenance" : " a désactivé la maintenance");
+        break;
+      case "export":
+        ico = "arrow";
+        cls = "export";
+        text = by + " a exporté les comptes (JSON)";
+        break;
+      default:
+        text = by + " · " + esc(entry.action || "action inconnue");
+    }
+    const note = entry.message ? '<span class="admin__log-note">« ' + esc(entry.message) + " »</span>" : "";
+    const when = logWhen(entry.at);
+    return (
+      '<li class="admin__log-row">' +
+      '<span class="admin__log-ico' + (cls ? " admin__log-ico--" + cls : "") + '">' + icon(ico) + "</span>" +
+      '<div class="admin__log-body"><p>' + text + "</p>" + note +
+      (when ? "<small>" + esc(when) + "</small>" : "") +
+      "</div></li>"
+    );
+  }
+
+  function logHTML(entries) {
+    if (!Array.isArray(entries) || !entries.length) {
+      return '<p class="admin__log-empty">Aucune action enregistrée pour le moment. Les dons, retraits, bannissements, maintenances et exports apparaîtront ici.</p>';
+    }
+    return '<ul class="admin__log-list">' + entries.map(logLine).join("") + "</ul>";
+  }
+
   function rowsHTML(users, maxBoosters) {
     return users
       .map((row) => {
@@ -126,6 +205,8 @@
     const kpis = document.querySelector("[data-admin-kpis]");
     const count = document.querySelector("[data-admin-count]");
     const list = document.querySelector("#admin-players");
+    const logBox = document.querySelector("[data-admin-log]");
+    const logCount = document.querySelector("[data-admin-log-count]");
     if (!table) return;
     syncManage();
 
@@ -137,6 +218,8 @@
       if (kpis) kpis.innerHTML = kpi("Joueurs", "—") + kpi("Tix en circulation", "—") + kpi("Duels joués", "—") + kpi("Prêts à jouer", "—");
       if (count) count.textContent = "—";
       if (backup) backup.textContent = "—";
+      if (logBox) logBox.innerHTML = '<p class="admin__log-empty">Journal indisponible.</p>';
+      if (logCount) logCount.textContent = "—";
       return;
     }
 
@@ -163,6 +246,10 @@
         (bannedCount ? " · " + bannedCount + " banni" + (bannedCount > 1 ? "s" : "") : "");
     }
     if (backup) backup.textContent = backupLabel(data.backups);
+    const logEntries = Array.isArray(data.log) ? data.log : [];
+    const totalLog = num(data.logCount) || logEntries.length;
+    if (logBox) logBox.innerHTML = logHTML(logEntries);
+    if (logCount) logCount.textContent = totalLog + " action" + (totalLog > 1 ? "s" : "");
     if (list) list.innerHTML = users.map((row) => '<option value="' + esc(row.name) + '"></option>').join("");
     if (!users.length) {
       table.innerHTML = '<p class="admin__loading">Aucun compte.</p>';
@@ -289,6 +376,12 @@
       '<div class="admin__panel-head"><div><p class="panel__label">Joueurs</p><h2>Les comptes</h2></div><span class="count" data-admin-count>—</span></div>' +
       '<div class="admin__tablewrap" data-admin-table><p class="admin__loading">Chargement des comptes…</p></div>' +
       "</section>" +
+      '<section class="admin__panel">' +
+      '<div class="admin__panel-head"><div><p class="panel__label">Suivi</p><h2>Journal des actions</h2></div>' +
+      '<span class="count" data-admin-log-count>—</span></div>' +
+      '<p class="admin__maint-txt">Chaque don, retrait, bannissement, passage en maintenance ou export est enregistré ici, avec son auteur et son heure. Seules les 100 dernières actions sont affichées.</p>' +
+      '<div data-admin-log><p class="admin__loading">Chargement du journal…</p></div>' +
+      "</section>" +
       '<p class="admin__note">' + icon("lock") + " Le serveur vérifie le compte à chaque requête : les autres joueurs reçoivent un refus et les comptes bannis sont bloqués." + "</p>" +
       "</div>"
     );
@@ -301,7 +394,7 @@
     const name = String(form.querySelector('input[name="name"]').value || "").trim();
     const tix = Math.max(0, Math.trunc(Number(form.querySelector('input[name="tix"]').value) || 0));
     const boosters = Math.max(0, Math.trunc(Number(form.querySelector('input[name="boosters"]').value) || 0));
-    const message = String(form.querySelector('input[name="message"]').value || "").trim().slice(0, 200);
+    const note = String(form.querySelector('input[name="message"]').value || "").trim().slice(0, 200);
     if (!all && !name) {
       message("Choisis un joueur.", "error");
       return;
@@ -313,7 +406,7 @@
     granting = true;
     const button = form.querySelector("[data-admin-submit]");
     if (button) button.disabled = true;
-    TCGApi.adminGrant(all ? { all: true, tix, boosters, message } : { name, tix, boosters, message })
+    TCGApi.adminGrant(all ? { all: true, tix, boosters, message: note } : { name, tix, boosters, message: note })
       .then((result) => {
         const parts = [];
         if (tix) parts.push("+" + tix + " tix");
@@ -619,6 +712,7 @@
         setTimeout(() => URL.revokeObjectURL(url), 2000);
         message("Export téléchargé : " + filename + ". Garde ce fichier privé (il contient les comptes et les mots de passe chiffrés).", "ok");
         toast("Export téléchargé.");
+        load();
       })
       .catch((err) => {
         message(err.message || "Export impossible.", "error");

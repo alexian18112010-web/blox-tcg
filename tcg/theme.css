@@ -551,6 +551,12 @@ html[data-theme="dark"] .minicard__art { background: var(--paper); }
 html[data-theme="dark"] .sheet__badge { background: var(--lime); color: #11182b; }
 html[data-theme="dark"] .admin__gift { background: #3a2f10; color: #ffd84d; }
 html[data-theme="dark"] .admin__ban { background: #3a1a1e; border-color: #f87171; color: #fca5a5; }
+html[data-theme="dark"] .admin__log-ico--grant,
+html[data-theme="dark"] .admin__log-ico--maintenance { background: #3a2f10; color: #ffd84d; }
+html[data-theme="dark"] .admin__log-ico--deduct,
+html[data-theme="dark"] .admin__log-ico--ban { background: #3a1a1e; color: #fca5a5; }
+html[data-theme="dark"] .admin__log-ico--unban { background: rgba(16, 185, 129, .16); color: #6ee7b7; }
+html[data-theme="dark"] .admin__log-ico--export { background: #1b2742; color: #a6b6ff; }
 html[data-theme="dark"] .admin__table tbody tr.is-banned { background: rgba(248, 113, 113, .1); }
 html[data-theme="dark"] .admin__form .admin__danger.is-armed { background: #dc2626; color: #fff; border-color: #fca5a5; box-shadow: 0 3px 0 #450a0a; }
 html[data-theme="dark"] .reveal__stage::before,
@@ -851,6 +857,8 @@ html[data-theme="dark"] .admin__denied-ico { background: #1b2742; color: var(--i
 html[data-theme="dark"] .admin__msg[data-tone="ok"] { background: rgba(16, 185, 129, .16); color: #6ee7b7; }
 html[data-theme="dark"] .admin__msg[data-tone="error"] { background: rgba(239, 68, 68, .16); color: #fca5a5; }
 html[data-theme="dark"] .admin__msg[data-tone="warn"] { background: rgba(245, 158, 11, .16); color: #fcd34d; }
+html[data-theme="dark"] .admin__log-row { border-color: var(--line); }
+html[data-theme="dark"] .admin__log-note { background: var(--paper-2); }
 html[data-theme="dark"] .adminchip {
   background: var(--surface);
   border-color: var(--line-strong);

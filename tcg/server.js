@@ -17,6 +17,8 @@ const USERS_FILE = path.join(DATA_DIR, "users.json");
 const SESSIONS_FILE = path.join(DATA_DIR, "sessions.json");
 const BACKUP_DIR = path.join(DATA_DIR, "backups");
 const BACKUP_KEEP = 72;
+const ADMIN_LOG_KEEP = 500;
+const ADMIN_LOG_VIEW = 100;
 const PORT = Number(process.env.PORT) || 8124;
 const HOST = process.env.HOST || "127.0.0.1";
 
@@ -401,6 +403,7 @@ async function ensureFiles() {
   await writeBackup();
   if (!db.site || typeof db.site !== "object") db.site = { maintenance: false, updatedAt: 0, updatedBy: "" };
   if (typeof db.site.maintenance !== "boolean") db.site.maintenance = false;
+  if (!Array.isArray(db.adminLog)) db.adminLog = [];
   try {
     const raw = await Bun.file(SESSIONS_FILE).json();
     if (raw && typeof raw === "object") sessions = raw;
@@ -411,6 +414,10 @@ async function ensureFiles() {
     if (!db.users[sessions[token]]) delete sessions[token];
   }
   let migrated = false;
+  if (db.adminLog.length > ADMIN_LOG_KEEP) {
+    db.adminLog = db.adminLog.slice(-ADMIN_LOG_KEEP);
+    migrated = true;
+  }
   for (const account of Object.values(db.users)) {
     if (typeof account.boosters !== "number") {
       account.boosters = MAX_BOOSTERS;
@@ -682,6 +689,58 @@ function addGift(account, tix, boosters, from, message) {
   const note = String(message || "").trim().slice(0, 200);
   if (note) gift.message = note;
   account.gifts.push(gift);
+}
+
+/* ---------------- journal des actions administrateur ---------------- */
+
+/* Ajoute une ligne au journal (500 entrées gardées). La sauvegarde des comptes
+   écrit le journal en même temps que le reste. */
+function logAdmin(admin, action, details) {
+  if (!Array.isArray(db.adminLog)) db.adminLog = [];
+  const entry = Object.assign(
+    {},
+    details && typeof details === "object" ? details : {},
+    {
+      id: crypto.randomUUID(),
+      at: Date.now(),
+      by: admin && admin.name ? admin.name : "admin",
+      action: String(action || "")
+    }
+  );
+  db.adminLog.push(entry);
+  if (db.adminLog.length > ADMIN_LOG_KEEP) db.adminLog.splice(0, db.adminLog.length - ADMIN_LOG_KEEP);
+  return entry;
+}
+
+/* Entrées valides du journal (un objet avec une action). */
+function adminLogEntries() {
+  const list = Array.isArray(db.adminLog) ? db.adminLog : [];
+  return list.filter((e) => e && typeof e === "object" && typeof e.action === "string");
+}
+
+/* Les 100 dernières actions, de la plus récente à la plus ancienne. */
+function adminLogView() {
+  return adminLogEntries()
+    .slice(-ADMIN_LOG_VIEW)
+    .reverse()
+    .map((e) => ({
+      id: String(e.id || ""),
+      at: Number(e.at) || 0,
+      by: String(e.by || ""),
+      action: e.action,
+      target: e.target != null ? String(e.target) : "",
+      tix: Math.max(0, Math.trunc(Number(e.tix) || 0)),
+      boosters: Math.max(0, Math.trunc(Number(e.boosters) || 0)),
+      askedTix: Math.max(0, Math.trunc(Number(e.askedTix) || 0)),
+      askedBoosters: Math.max(0, Math.trunc(Number(e.askedBoosters) || 0)),
+      count: Math.max(0, Math.trunc(Number(e.count) || 0)),
+      message: String(e.message || "").slice(0, 200),
+      on: e.on === true
+    }));
+}
+
+function adminLogCount() {
+  return adminLogEntries().length;
 }
 
 function publicUser(user) {
@@ -1737,13 +1796,15 @@ async function handleApi(request, url) {
     totals.players = users.length;
     totals.banned = users.filter((row) => row.banned).length;
     totals.maxBoosters = MAX_BOOSTERS;
-    return json({ users, totals, online: clients.size, site: siteConfig(), backups: backupInfo() });
+    return json({ users, totals, online: clients.size, site: siteConfig(), backups: backupInfo(), log: adminLogView(), logCount: adminLogCount() });
   }
 
   /* Export complet des comptes (sauvegarde manuelle), réservé à l'admin. */
   if (request.method === "GET" && url.pathname === "/api/admin/export") {
     if (!user) return json({ error: "Connecte-toi." }, 401);
     if (!isAdmin(user)) return json({ error: "Accès réservé à l'administrateur." }, 403);
+    logAdmin(user, "export", {});
+    await saveDb().catch(() => {});
     const stamp = questDay().replace(/-/g, "");
     return new Response(JSON.stringify(db, null, 2), {
       headers: {
@@ -1772,12 +1833,14 @@ async function handleApi(request, url) {
         addGift(account, tix, boosters, user.name, message);
         count += 1;
       }
+      logAdmin(user, "grant-all", { count, tix, boosters, message });
       await saveDb();
       return json({ all: true, gift: true, count, tix, boosters });
     }
     const target = findByName(String(body.name || "").trim());
     if (!target) return json({ error: "Joueur introuvable." }, 404);
     addGift(target, tix, boosters, user.name, message);
+    logAdmin(user, "grant", { target: target.name, tix, boosters, message });
     await saveDb();
     return json({ gift: true, user: adminRow(target) });
   }
@@ -1821,6 +1884,7 @@ async function handleApi(request, url) {
         target.bannedAt = 0;
         target.bannedBy = "";
       }
+      logAdmin(user, action === "ban" ? "ban" : "unban", { target: target.name });
       await saveDb();
       return json({ action, user: adminRow(target) });
     }
@@ -1836,6 +1900,7 @@ async function handleApi(request, url) {
       target.coins = Math.max(0, coinsBefore - tix);
       target.boosters = Math.max(0, boostersBefore - boosters);
       const removed = { tix: coinsBefore - target.coins, boosters: boostersBefore - target.boosters };
+      logAdmin(user, "deduct", { target: target.name, tix: removed.tix, boosters: removed.boosters, askedTix: tix, askedBoosters: boosters });
       await saveDb();
       return json({ action, user: adminRow(target), removed, requested: { tix, boosters } });
     }
@@ -1849,6 +1914,7 @@ async function handleApi(request, url) {
     const body = await readBody(request);
     if (!body || typeof body.maintenance !== "boolean") return json({ error: "Requête invalide." }, 400);
     db.site = { maintenance: body.maintenance, updatedAt: Date.now(), updatedBy: user.name };
+    logAdmin(user, "maintenance", { on: body.maintenance });
     await saveDb();
     if (body.maintenance) {
       for (const [userId, socket] of clients) {
