@@ -233,15 +233,14 @@ function titleList(account) {
   });
 }
 
-/* Le classement se fait sur le nombre de cartes possédées ; les duels gagnés,
-   puis les victoires solo départagent les égalités. L'argent ne compte pas. */
+/* Le classement se fait sur le nombre de cartes possédées ; les victoires solo
+   départagent les égalités. Les duels et l'argent ne comptent pas. */
 function rankedUsers() {
   return Object.values(db.users)
     .filter((account) => !isBanned(account))
     .sort(
       (a, b) =>
         cardsOf(b).length - cardsOf(a).length ||
-        (Number(b.pvpWins) || 0) - (Number(a.pvpWins) || 0) ||
         (Number(b.wins) || 0) - (Number(a.wins) || 0) ||
         String(a.name).localeCompare(String(b.name), "fr")
     );
@@ -1680,8 +1679,6 @@ async function handleApi(request, url) {
         cards: cardsOf(account).length,
         wins: Number(account.wins) || 0,
         losses: Number(account.losses) || 0,
-        pvpWins: Number(account.pvpWins) || 0,
-        pvpLosses: Number(account.pvpLosses) || 0,
         createdAt: account.createdAt,
         title: account.title && titleInfo(account.title) ? account.title : "",
         titleName: titleLabel(account)

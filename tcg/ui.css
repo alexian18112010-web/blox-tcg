@@ -1265,7 +1265,7 @@ body.sheet-open { overflow: hidden; }
 /* ---------------- classement ---------------- */
 
 .rank { padding-bottom: 64px; }
-.rank__kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.rank__kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .rank__panel {
   border: 2px solid var(--ink);
   border-radius: 20px;

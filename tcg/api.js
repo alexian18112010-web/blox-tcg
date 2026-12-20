@@ -272,7 +272,7 @@
 
   async function leaderboardFull() {
     const data = await request("/api/leaderboard");
-    return { top: data.top || [], online: typeof data.online === "number" ? data.online : null };
+    return { top: data.top || [], total: typeof data.total === "number" ? data.total : null, online: typeof data.online === "number" ? data.online : null };
   }
 
   async function adminOverview() {

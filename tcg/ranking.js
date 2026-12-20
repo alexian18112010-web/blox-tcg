@@ -89,7 +89,6 @@
     return list
       .map((entry, index) => {
         const me = isMe(entry.name);
-        const pvpLosses = num(entry.pvpLosses);
         const losses = num(entry.losses);
         const cardsPct = Math.round((num(entry.cards) / TCG_SET.total) * 100);
         return (
@@ -100,7 +99,6 @@
           titleTag(entry) + (me ? '<span class="rank__me">toi</span>' : "") + "</span></td>" +
           '<td class="rank__cards"><span class="rank__coll"><b>' + num(entry.cards) + " / " + TCG_SET.total +
           '</b><span class="rank__bar" aria-hidden="true"><i style="width:' + cardsPct + '%"></i></span></span></td>' +
-          '<td><b class="rank__num">' + num(entry.pvpWins) + '</b><small class="rank__small">' + pvpLosses + " perdu" + (pvpLosses > 1 ? "s" : "") + "</small></td>" +
           '<td class="rank__wide"><b class="rank__num">' + num(entry.wins) + '</b><small class="rank__small">' + losses + " défaite" + (losses > 1 ? "s" : "") + "</small></td>" +
           "</tr>"
         );
@@ -111,7 +109,7 @@
   function tableHTML(list) {
     return (
       '<div class="rank__tablewrap"><table class="rank__table">' +
-      '<thead><tr><th class="rank__pos">#</th><th>Joueur</th><th class="rank__cards">Cartes</th><th>Duels</th><th class="rank__wide">Solo</th></tr></thead>' +
+      '<thead><tr><th class="rank__pos">#</th><th>Joueur</th><th class="rank__cards">Cartes</th><th class="rank__wide">Solo</th></tr></thead>' +
       "<tbody>" + rowsHTML(list) + "</tbody></table></div>"
     );
   }
@@ -143,11 +141,9 @@
     const list = data && data.top ? data.top : null;
     const players = data ? (typeof data.total === "number" ? data.total : list ? list.length : 0) : null;
     if (kpis) {
-      const duels = list ? list.reduce((sum, entry) => sum + num(entry.pvpWins) + num(entry.pvpLosses), 0) : 0;
       const cards = list ? list.reduce((sum, entry) => sum + num(entry.cards), 0) : 0;
       kpis.innerHTML =
         kpi("Joueurs", players == null ? "—" : players) +
-        kpi("Duels joués", list ? duels : "—") +
         kpi("Cartes en jeu", list ? cards : "—");
     }
     if (count) {
@@ -185,16 +181,16 @@
       '<header class="page-head wrap">' +
       '<p class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Classement</span></p>' +
       '<div class="page-head__row"><div><h1>Classement</h1>' +
-      "<p>Le nombre de cartes possédées fait monter. Les duels gagnés puis les victoires solo départagent les égalités. L'argent ne compte pas.</p></div>" +
+      "<p>Le nombre de cartes possédées fait monter. Les victoires solo départagent les égalités. Les duels et l'argent ne comptent pas.</p></div>" +
       '<span class="count">' + icon("trophy") + " 2 séries · " + TCG_CARDS.length + " cartes</span></div></header>" +
       '<div class="wrap rank">' +
-      '<div class="rank__kpis" data-rank-kpis>' + kpi("Joueurs", "—") + kpi("Duels joués", "—") + kpi("Cartes en jeu", "—") + "</div>" +
+      '<div class="rank__kpis" data-rank-kpis>' + kpi("Joueurs", "—") + kpi("Cartes en jeu", "—") + "</div>" +
       '<section class="rank__panel">' +
       '<div class="rank__head"><div><p class="panel__label">Classement général</p><h2>Les meilleurs joueurs</h2></div>' +
       '<span class="count" data-rank-count>Connexion…</span></div>' +
       '<div data-rank-body><p class="rank__loading">Chargement du classement…</p></div>' +
       "</section>" +
-      '<p class="rank__note">' + icon("bulb") + " Les comptes bannis n'apparaissent pas. Le classement se fait sur le nombre de cartes : les tix ne comptent pas.</p>" +
+      '<p class="rank__note">' + icon("bulb") + " Les comptes bannis n'apparaissent pas. Le classement se fait sur le nombre de cartes et les victoires solo : les duels et les tix ne comptent pas.</p>" +
       "</div>"
     );
   }
