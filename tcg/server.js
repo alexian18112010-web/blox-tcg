@@ -372,6 +372,7 @@ function questsView(user) {
 /* ---------------- stockage ---------------- */
 
 let db = { users: {} };
+let dbBlocked = false;
 let sessions = {};
 let saving = Promise.resolve();
 
@@ -379,10 +380,21 @@ async function ensureFiles() {
   await Bun.write(path.join(DATA_DIR, ".gitkeep"), "");
   try {
     const raw = await Bun.file(USERS_FILE).json();
-    if (raw && raw.users) db = raw;
+    if (raw && raw.users && typeof raw.users === "object" && !Array.isArray(raw.users)) {
+      db = raw;
+    } else if (fs.existsSync(USERS_FILE)) {
+      /* Fichier présent mais inutilisable : on garde une copie brute et on
+         bloque les écritures pour ne pas écraser les comptes. */
+      dbBlocked = true;
+      preserveUnreadableUsers();
+      db = { users: {} };
+    }
   } catch (error) {
     /* Fichier illisible : on garde une copie brute avant de repartir à vide. */
-    preserveUnreadableUsers();
+    if (fs.existsSync(USERS_FILE)) {
+      dbBlocked = true;
+      preserveUnreadableUsers();
+    }
     db = { users: {} };
   }
   /* Copie de secours avant toute migration des comptes. */
@@ -493,6 +505,10 @@ async function ensureFiles() {
 }
 
 function saveDb() {
+  if (dbBlocked) {
+    console.error("Sauvegarde refusée : users.json était illisible au démarrage. Répare le fichier puis relance le serveur.");
+    return Promise.reject(new Error("Sauvegarde des comptes impossible : users.json illisible."));
+  }
   const data = JSON.stringify(db);
   /* Écriture atomique : fichier temporaire puis renommage. Un crash pendant
      l'écriture ne peut plus laisser un users.json à moitié écrit. */
@@ -1144,7 +1160,9 @@ function handlePvpMessage(ws, msg) {
     userRoom.delete(room.hostId);
     if (room.guestId) userRoom.delete(room.guestId);
     rooms.delete(room.code);
-    saveDb();
+    saveDb().catch((error) => {
+      console.error("Sauvegarde PvP impossible :", error && error.message ? error.message : error);
+    });
     return;
   }
 
@@ -1477,6 +1495,7 @@ async function handleApi(request, url) {
     const id = String((body && body.card) || "");
     const card = TCG_BY_ID[id];
     if (!card) return json({ error: "Carte inconnue." }, 404);
+    if (card.adminOnly) return json({ error: "Les cartes Admin ne se vendent pas.", user: publicUser(user) }, 400);
     const variant = String((body && body.variant) || "") || "base";
     const bag = copiesOf(user, id);
     if ((Number(bag[variant]) || 0) < 2) {
@@ -1490,6 +1509,44 @@ async function handleApi(request, url) {
     return json({ user: publicUser(user), price, left: versionCount(user, id, variant) });
   }
 
+  /* Vente de la seule copie d'une version : la carte quitte la collection
+     (ainsi que l'équipe, la version active et les titres devenus invalides).
+     Le client n'envoie la demande qu'après deux confirmations. */
+  if (request.method === "POST" && url.pathname === "/api/cards/sell-last") {
+    if (!user) return json({ error: "Connecte-toi pour vendre une carte." }, 401);
+    const body = await readBody(request);
+    if (!body || body.confirm !== true) {
+      return json({ error: "Confirme la vente de ta seule copie." }, 400);
+    }
+    const id = String(body.card || "");
+    const card = TCG_BY_ID[id];
+    if (!card) return json({ error: "Carte inconnue." }, 404);
+    if (card.adminOnly) return json({ error: "Les cartes Admin ne se vendent pas.", user: publicUser(user) }, 400);
+    const variant = String(body.variant || "") || "base";
+    if (variant !== "base" && !TCG_VARIANTS[variant]) return json({ error: "Finition inconnue." }, 400);
+    const bag = copiesOf(user, id);
+    const count = Number(bag[variant]) || 0;
+    if (count < 1) return json({ error: "Tu ne possèdes pas cette version.", user: publicUser(user) }, 400);
+    if (count > 1) return json({ error: "Cette version a un doublon : vends un doublon.", user: publicUser(user) }, 400);
+    const price = sellPrice(card, variant);
+    delete bag[variant];
+    const left = Object.keys(bag).filter((key) => (Number(bag[key]) || 0) > 0).length;
+    const soldOut = left === 0;
+    const inTeam = Array.isArray(user.team) && user.team.indexOf(id) !== -1;
+    if (soldOut) {
+      delete user.copies[id];
+      user.owned = (Array.isArray(user.owned) ? user.owned : []).filter((ownedId) => ownedId !== id);
+      if (user.active && typeof user.active === "object") delete user.active[id];
+      if (inTeam) user.team = user.team.filter((teamId) => teamId !== id);
+      if (user.title && !titleUnlocked(user, user.title)) user.title = "";
+    } else if (user.active && user.active[id] === variant) {
+      user.active[id] = bestVersion(user, id);
+    }
+    user.coins = (Number(user.coins) || 0) + price;
+    await saveDb();
+    return json({ user: publicUser(user), price, soldOut, removedFromTeam: soldOut && inTeam });
+  }
+
   /* Vente de tous les doublons : garde une copie de chaque version possédée. */
   if (request.method === "POST" && url.pathname === "/api/cards/sell-all") {
     if (!user) return json({ error: "Connecte-toi pour vendre une carte." }, 401);
@@ -1498,7 +1555,7 @@ async function handleApi(request, url) {
     Object.keys(user.copies || {}).forEach((id) => {
       const card = TCG_BY_ID[id];
       const bag = user.copies[id];
-      if (!card || !bag || typeof bag !== "object") return;
+      if (!card || !bag || typeof bag !== "object" || card.adminOnly) return;
       Object.keys(bag).forEach((variant) => {
         const count = Number(bag[variant]) || 0;
         if (count < 2) return;
@@ -1515,7 +1572,13 @@ async function handleApi(request, url) {
   }
 
   if (request.method === "GET" && url.pathname.startsWith("/api/players/")) {
-    const wanted = decodeURIComponent(url.pathname.slice("/api/players/".length));
+    let wanted = "";
+    try {
+      wanted = decodeURIComponent(url.pathname.slice("/api/players/".length));
+    } catch (error) {
+      return json({ error: "Joueur introuvable." }, 404);
+    }
+    if (!wanted) return json({ error: "Joueur introuvable." }, 404);
     const account = findByName(wanted);
     if (!account || isBanned(account)) return json({ error: "Joueur introuvable." }, 404);
     const list = rankedUsers();
@@ -1581,7 +1644,7 @@ async function handleApi(request, url) {
     if (!Number.isFinite(amount) || amount < 1) return json({ error: "Indique un montant positif." }, 400);
     if (amount > 1000000) return json({ error: "Maximum 1 000 000 tix par envoi." }, 400);
     const target = findByName(name);
-    if (!target) return json({ error: "Joueur introuvable." }, 404);
+    if (!target || isBanned(target)) return json({ error: "Joueur introuvable." }, 404);
     if (target.id === user.id) return json({ error: "Tu ne peux pas t'envoyer des tix." }, 400);
     const balance = Number(user.coins) || 0;
     if (balance < amount) return json({ error: "Tu n'as pas assez de tix.", user: publicUser(user) }, 400);

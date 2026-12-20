@@ -311,6 +311,12 @@
     return data;
   }
 
+  async function sellLastCopy(card, variant) {
+    const data = await request("/api/cards/sell-last", { method: "POST", body: { card, variant, confirm: true } });
+    if (data.user) setUser(data.user);
+    return data;
+  }
+
   async function sellAllDuplicates() {
     const data = await request("/api/cards/sell-all", { method: "POST", body: {} });
     if (data.user) setUser(data.user);
@@ -373,6 +379,7 @@
     saveTitle: saveTitle,
     chooseVariant: chooseVariant,
     sellDuplicate: sellDuplicate,
+    sellLastCopy: sellLastCopy,
     sellAllDuplicates: sellAllDuplicates,
     player: player,
     gifts: gifts,

@@ -80,7 +80,8 @@
     const rarity = (TCG_RARITIES[card.rarity] && TCG_RARITIES[card.rarity].rank) || 1;
     let attack = 0;
     (card.attacks || []).forEach((move) => {
-      attack = Math.max(attack, Number(move.power) || 0);
+      /* Les attaques « double » montent en puissance : on les évalue au tour 2. */
+      attack = Math.max(attack, TCGEngine.attackPower(move, 2));
     });
     return rarity * 45 + (Number(card.hp) || 0) + attack * 2.2;
   }
@@ -387,11 +388,12 @@
   function moveHTML(attack, index, energy, canAct) {
     const effects = tcgEffectParts(attack).map((part) => part.tag).join(" · ") || "Dégâts purs";
     const disabled = !canAct || energy < attack.cost;
+    const power = TCGEngine.attackPower(attack, battle.round);
     return (
       '<button type="button" class="move" data-attack="' + index + '"' + (disabled ? " disabled" : "") + ">" +
       '<span class="move__cost">' + attack.cost + "</span>" +
       '<span class="move__main"><b>' + attack.name + "</b><small>" + effects + "</small></span>" +
-      '<span class="move__dmg">' + (attack.power > 0 ? attack.power : "—") + "</span>" +
+      '<span class="move__dmg">' + (power > 0 ? power : "—") + "</span>" +
       "</button>"
     );
   }
@@ -634,7 +636,7 @@
         }
         if (event.heal > 0) popOn(event.side, "+" + event.heal, "heal");
         if (event.maxHp > 0) popOn(event.side, "+" + event.maxHp + " PV max", "max");
-      } else if (event.type === "burn" || event.type === "lava") {
+      } else if (event.type === "burn" || event.type === "lava" || event.type === "aura") {
         popOn(event.side, "−" + event.amount, "dmg");
       } else if (event.type === "regen") {
         popOn(event.side, "+" + event.amount, "heal");

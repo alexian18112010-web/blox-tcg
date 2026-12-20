@@ -92,6 +92,16 @@
     return 18;
   }
 
+  /* Dégâts de base d'une attaque. Une attaque « double » multiplie ses
+     dégâts par 2 à chaque tour écoulé dans le combat (tour 1 : ×1, tour 2 : ×2…). */
+  function attackPower(attack, round) {
+    const base = Math.max(0, Number(attack && attack.power) || 0);
+    if (!base) return 0;
+    if (!attack.double) return base;
+    const elapsed = Math.max(0, Math.floor(Number(round) || 1) - 1);
+    return base * Math.pow(2, elapsed);
+  }
+
   function healUnit(state, unit, amount, sideKey) {
     const before = unit.hp;
     unit.hp = Math.min(unit.maxHp, unit.hp + amount);
@@ -130,6 +140,23 @@
     events.push({ type: "enter", side: sideKey, cardId: next.id });
     addLog(state, sideKey, next.card.name + " entre dans l'arène.");
     return false;
+  }
+
+  /* Passif « aura » : infligé à la carte adverse à la fin du tour de la carte
+     qui le porte. Comme la brûlure, il touche les PV directement. */
+  function applyAura(state, sideKey, unit, events) {
+    if (state.over) return;
+    const foeKey = other(sideKey);
+    const foe = state[foeKey];
+    const target = foe.team[foe.active];
+    const amount = Math.max(0, Number(unit.card.passive.value) || 0);
+    if (!target || !target.alive || amount <= 0) return;
+    target.hp = Math.max(0, target.hp - amount);
+    state[sideKey].dealt += amount;
+    foe.taken += amount;
+    addLog(state, sideKey, unit.card.passive.name + " inflige " + amount + " dégâts à " + target.card.name + ".");
+    events.push({ type: "aura", side: foeKey, amount: amount });
+    if (target.hp <= 0) handleKO(state, foeKey, events);
   }
 
   function startTurn(state, events) {
@@ -181,6 +208,10 @@
         const healed = healUnit(state, unit, regen, sideKey);
         if (healed) events.push({ type: "regen", side: sideKey, amount: healed });
       }
+      if (unit.card.passive.key === "aura") {
+        applyAura(state, sideKey, unit, events);
+        if (state.over) return;
+      }
       if (unit.weak) {
         unit.weak.turns -= 1;
         if (unit.weak.turns <= 0) unit.weak = null;
@@ -192,9 +223,9 @@
     startTurn(state, events);
   }
 
-  function attackDamage(attacker, attack, defender) {
-    if (!attack.power) return { damage: 0, blocked: 0 };
-    let damage = attack.power;
+  function attackDamage(attacker, attack, defender, round) {
+    let damage = attackPower(attack, round);
+    if (damage <= 0) return { damage: 0, blocked: 0 };
     damage += attacker.rage;
     if (attacker.card.passive.key === "power") damage += attacker.card.passive.value;
     if (attacker.bonus && Number(attacker.bonus.power)) damage += Number(attacker.bonus.power);
@@ -223,7 +254,7 @@
     if (!attack || side.energy < attack.cost) return false;
     side.energy -= attack.cost;
 
-    const result = attackDamage(unit, attack, target);
+    const result = attackDamage(unit, attack, target, state.round);
     let damage = result.damage;
     let blocked = result.blocked;
     let dealt = 0;
@@ -349,7 +380,8 @@
   /* ---------------- IA ---------------- */
 
   function scoreAttack(state, sideKey, attack, unit, target) {
-    let score = attack.power + unit.rage;
+    const power = attackPower(attack, state && state.round);
+    let score = power + unit.rage;
     if (unit.card.passive.key === "power") score += unit.card.passive.value;
     if (unit.bonus && Number(unit.bonus.power)) score += Number(unit.bonus.power);
     if (unit.weak) score -= unit.weak.amount;
@@ -358,9 +390,9 @@
     if (attack.weaken) score += attack.weaken[0] * attack.weaken[1] * 0.6;
     if (attack.rage) score += attack.rage * 3;
     if (attack.shield) score += attack.shield * 0.5;
-    if (attack.life) score += attack.power * 0.4;
-    if (unit.card.passive.key === "lifesteal" && attack.power > 0) {
-      const dealt = Math.max(0, attack.power + unit.rage - (attack.pierce ? 0 : target.shield));
+    if (attack.life) score += power * 0.4;
+    if (unit.card.passive.key === "lifesteal" && power > 0) {
+      const dealt = Math.max(0, power + unit.rage - (attack.pierce ? 0 : target.shield));
       score += dealt * (Math.max(0, Number(unit.card.passive.value) || 0) / 100) * (unit.hp < unit.maxHp * 0.7 ? 0.9 : 0.25);
     }
     if (attack.pierce) score += Math.min(target.shield, 10) * 0.8;
@@ -368,8 +400,8 @@
     if (attack.maxHp) score += attack.maxHp * 0.6;
 
     let lethal = false;
-    if (attack.power > 0) {
-      let damage = attack.power + unit.rage;
+    if (power > 0) {
+      let damage = power + unit.rage;
       if (unit.card.passive.key === "power") damage += unit.card.passive.value;
       if (unit.bonus && Number(unit.bonus.power)) damage += Number(unit.bonus.power);
       if (unit.weak) damage -= unit.weak.amount;
@@ -384,20 +416,21 @@
     return { score, lethal };
   }
 
-  function bestBenchValue(side) {
+  function bestBenchValue(side, round) {
     let best = { value: 0, index: -1 };
     side.team.forEach((unit, index) => {
       if (!unit.alive || index === side.active) return;
       let attackValue = 0;
       unit.card.attacks.forEach((attack) => {
         if (attack.cost <= side.energy) {
-          attackValue = Math.max(attackValue, attack.power + (attack.heal || 0) * 0.4 + (attack.maxHp || 0) * 0.4 + (attack.shield || 0) * 0.4);
+          attackValue = Math.max(attackValue, attackPower(attack, round) + (attack.heal || 0) * 0.4 + (attack.maxHp || 0) * 0.4 + (attack.shield || 0) * 0.4);
         }
       });
       const value =
         attackValue * (0.55 + 0.45 * (unit.hp / unit.maxHp)) +
         (unit.card.passive.key === "armor" ? 3 : 0) +
         (unit.card.passive.key === "lifesteal" ? 4 : 0) +
+        (unit.card.passive.key === "aura" ? (Number(unit.card.passive.value) || 0) * 3 : 0) +
         unit.shield * 0.2;
       if (value > best.value) best = { value, index };
     });
@@ -472,6 +505,7 @@
     else if (passive.key === "regen") value += Math.min(Number(passive.value) || 0, 12) * 2.5;
     else if (passive.key === "power") value += (Number(passive.value) || 0) * 3.5;
     else if (passive.key === "lifesteal") value += 8;
+    else if (passive.key === "aura") value += (Number(passive.value) || 0) * 5;
     if (unit.burn && unit.burn.turns > 0) {
       value -= Math.min(unit.burn.amount * unit.burn.turns, unit.hp) * 0.45;
     }
@@ -586,7 +620,7 @@
       });
     });
 
-    const bench = bestBenchValue(me);
+    const bench = bestBenchValue(me, state.round);
     const hasLethal = options.some((option) => option.lethal);
 
     if (skill === "easy") {
@@ -648,6 +682,7 @@
     getActive: getActive,
     activeCard: activeCard,
     lavaDamage: lavaDamage,
+    attackPower: attackPower,
     other: other
   };
 });

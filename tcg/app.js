@@ -6,6 +6,9 @@
   const main = document.getElementById("main");
   const dialog = document.getElementById("card-modal");
   const modalBody = document.getElementById("modal-body");
+  const sellDialog = document.getElementById("sell-modal");
+  const sellBody = document.getElementById("sell-body");
+  const sellBar = document.getElementById("sell-bar");
   const toastEl = document.getElementById("toast");
   const topbar = document.getElementById("topbar");
   const chromeAccount = document.getElementById("chrome-account");
@@ -40,6 +43,7 @@
   const state = {
     user: null,
     team: [],
+    sellPicks: {},
     packPick: readPackPick(),
     soloDifficulty: readSoloDifficulty(),
     teamQ: "",
@@ -60,6 +64,10 @@
   let modalVariant = "";
   let sellTimer = null;
   let sellAllTimer = null;
+  let sellLastTimer = null;
+  let sellPending = null;
+  let sellBusy = false;
+  let sellBarHTML = "";
   let toastTimer = null;
   let teamSaveTimer = null;
   let keepScroll = false;
@@ -185,7 +193,7 @@
     Object.keys(state.user.copies).forEach((id) => {
       const card = TCG_BY_ID[id];
       const bag = state.user.copies[id];
-      if (!card || !bag) return;
+      if (!card || !bag || card.adminOnly) return;
       Object.keys(bag).forEach((variant) => {
         const extra = (Number(bag[variant]) || 0) - 1;
         if (extra > 0) {
@@ -195,6 +203,54 @@
       });
     });
     return { count, total };
+  }
+
+  /* Versions dont le joueur ne possède qu'un seul exemplaire : elles peuvent
+     être vendues, mais la carte quitte alors sa collection et son équipe. */
+  function pickKey(id, variant) {
+    return id + "|" + (variant || "base");
+  }
+
+  /* Versions possédées en 1 exemplaire pour une carte (hors cartes Admin). */
+  function singleVersions(id) {
+    const list = [];
+    if (!state.user || !state.user.copies) return list;
+    const card = TCG_BY_ID[id];
+    const bag = state.user.copies[id];
+    if (!card || !bag || card.adminOnly) return list;
+    Object.keys(bag).forEach((variant) => {
+      if ((Number(bag[variant]) || 0) === 1) list.push(variant);
+    });
+    return list;
+  }
+
+  /* Retire de la sélection les versions qui ne sont plus en 1 exemplaire. */
+  function pruneSellPicks() {
+    Object.keys(state.sellPicks).forEach((key) => {
+      const parts = key.split("|");
+      if (singleVersions(parts[0]).indexOf(parts[1] || "base") === -1) delete state.sellPicks[key];
+    });
+  }
+
+  /* Copies cochées dans la grille de la page Cartes, triées par prix puis par nom. */
+  function pickedSingles() {
+    const list = [];
+    if (!state.user || !state.user.copies) return list;
+    Object.keys(state.sellPicks).forEach((key) => {
+      if (!state.sellPicks[key]) return;
+      const parts = key.split("|");
+      const id = parts[0];
+      const variant = parts[1] || "base";
+      const card = TCG_BY_ID[id];
+      if (!card || singleVersions(id).indexOf(variant) === -1) return;
+      list.push({ card, variant, price: sellPrice(card, variant), key });
+    });
+    return list.sort(
+      (a, b) =>
+        b.price - a.price ||
+        a.card.name.localeCompare(b.card.name, "fr") ||
+        variantRank(b.variant) - variantRank(a.variant)
+    );
   }
 
   function ownedCards() {
@@ -210,8 +266,11 @@
       clearTimeout(teamSaveTimer);
       teamSaveTimer = null;
       state.team = [];
+      state.sellPicks = {};
       return;
     }
+    if (previous && previous.name !== user.name) state.sellPicks = {};
+    pruneSellPicks();
     const owned = new Set(user.owned || []);
     if (previous && previous.name === user.name && state.team.length) {
       state.team = state.team.filter((id) => owned.has(id)).slice(0, 3);
@@ -392,6 +451,7 @@
       });
     }
     paintBottomNav();
+    paintSellBar();
     setNav(document.body.dataset.route || "home");
   }
 
@@ -401,10 +461,15 @@
     const locked = !!state.user && !isOwned(card.id);
     const variant = locked ? "" : cardVariant(card.id);
     const copies = locked ? 1 : cardCopies(card.id);
+    const singles = locked ? [] : singleVersions(card.id);
+    const picked = singles.length > 0 && singles.every((key) => !!state.sellPicks[pickKey(card.id, key)]);
     return (
-      '<div class="card-cell' + (locked ? " is-locked" : "") + '">' +
+      '<div class="card-cell' + (locked ? " is-locked" : "") + (singles.length ? " has-pick" : "") + (picked ? " is-selling" : "") + '">' +
       TCGUI.card(card, { variant, copies }) +
       (locked ? '<span class="card-lock">' + icon("lock") + " Dans un booster</span>" : "") +
+      (singles.length
+        ? '<button class="sellpick" type="button" data-sell-pick="' + card.id + '" aria-pressed="' + picked + '" aria-label="' + esc(sellPickLabel(card.id, picked)) + '" title="' + (picked ? "Retirer de la sélection" : "Sélectionner pour vendre") + '">' + icon("check") + "</button>"
+        : "") +
       '<button class="card-cell__hit" type="button" data-open-card="' + card.id + '" aria-label="Voir la carte ' + esc(card.name) + '"></button>' +
       "</div>"
     );
@@ -929,6 +994,7 @@
       '<div class="filter" role="group" aria-label="Filtrer par rareté"><span class="filter__k">Rareté</span><div class="chips">' + rarityChips() + "</div></div>" +
       "</div></div>" +
       '<p class="collection__count" id="collection-count" aria-live="polite"></p>' +
+      '<p class="collection__hint" id="collection-hint" hidden>' + icon("check") + " Coche la case en haut à droite d'une carte en 1 exemplaire pour la sélectionner, puis clique sur « Vendre la sélection » en bas de l'écran.</p>" +
       '<div class="catalog" id="collection-grid"></div>' +
       '<div class="empty" id="collection-empty" hidden><p>Aucune carte ne correspond. Essaie un autre mot ou efface les filtres.</p>' +
       '<button type="button" class="btn btn--ghost btn--sm" data-reset-filters>Effacer les filtres</button></div>' +
@@ -951,6 +1017,8 @@
           ? totalCards + " cartes"
           : list.length + " carte" + (list.length > 1 ? "s" : "") + " sur " + totalCards;
     }
+    const hint = document.getElementById("collection-hint");
+    if (hint) hint.hidden = !list.some((card) => singleVersions(card.id).length > 0);
     document.querySelectorAll("[data-series-filter]").forEach((button) => {
       const on = button.dataset.seriesFilter === state.series;
       button.classList.toggle("is-on", on);
@@ -1391,12 +1459,12 @@
       "<p>Le bouclier absorbe les dégâts avant les PV. Il reste jusqu'à être épuisé. Certaines attaques l'ignorent.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("flame") + " Brûlure</span><h2>Des dégâts qui reviennent</h2>" +
       "<p>La brûlure touche les PV directement au début des tours de la carte touchée, pendant le nombre de tours indiqué (2 ou 3).</p></section>" +
-      '<section class="rule"><span class="rule__k">' + icon("sparkles") + " Passifs</span><h2>Cinq styles de carte</h2>" +
-      "<p><b>Puissance</b> ajoute des dégâts, <b>armure</b> en retire, <b>régénération</b> soigne, <b>bouclier de départ</b> protège dès le premier tour et <b>vol de vie</b> récupère une partie des dégâts infligés.</p></section>" +
+      '<section class="rule"><span class="rule__k">' + icon("sparkles") + " Passifs</span><h2>Six styles de carte</h2>" +
+      "<p><b>Puissance</b> ajoute des dégâts, <b>armure</b> en retire, <b>régénération</b> soigne, <b>bouclier de départ</b> protège dès le premier tour, <b>vol de vie</b> récupère une partie des dégâts infligés et <b>dégâts automatiques</b> blessent la carte adverse à la fin du tour.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("trophy") + " La lave</span><h2>Le terrain se referme</h2>" +
       "<p>À partir du tour 20, la carte active perd 5 PV au début de son tour. Au tour 30, 10 PV. Au tour 40, 18 PV. Personne ne joue éternellement.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("box") + " Boosters</span><h2>Agrandis ta collection</h2>" +
-      "<p>Les cartes sont rangées en deux séries séparées : la Série 1 (Lobby, 182 cartes) et la Série 2 (250 cartes). Deux boosters existent : le booster Série 1 et le booster Série 2, chacun avec sa propre liste de cartes. Chaque booster donne 6 cartes de sa série, dont une rare minimum, et chaque booster ouvert a 1 chance sur 3 500 d'être un god pack : 5 cartes légendaires ou mythiques et 1 carte promo en Série 1, ou 1 carte mythique en Série 2. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2, MeepCity, Epic Minigames, Jailbreak) existent en plus de leur carte de base et sortent dans les boosters de la Série 1. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Chaque version garde toujours un exemplaire, et le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster en plus (200 tix), tant que ta réserve n'est pas pleine (six boosters maximum), ou ouvrir le pack ×10 (3 000 tix) d'une série qui ouvre 10 boosters d'un coup. Les boosters reçus en cadeau respectent aussi la limite de six : le reste est gardé dans le cadeau. « Tout ouvrir » ouvre toute ta réserve d'un coup dans la série choisie, sans tix (30 boosters maximum par clic). Trois quêtes du jour donnent jusqu'à 300 tix par jour, à récupérer sur l'accueil : ouvrir 2 boosters (80 tix), gagner 1 combat solo ou un duel (100 tix) et ouvrir 1 booster Série 2 (120 tix). Un titre spécial, Légende des séries, se débloque quand tu possèdes toutes les cartes des Séries 1 et 2 (432 cartes). Le titre Gardien des promos récompense les 6 cartes promo OG. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
+      "<p>Les cartes sont rangées en deux séries séparées : la Série 1 (Lobby, 182 cartes) et la Série 2 (250 cartes). Deux boosters existent : le booster Série 1 et le booster Série 2, chacun avec sa propre liste de cartes. Chaque booster donne 6 cartes de sa série, dont une rare minimum, et chaque booster ouvert a 1 chance sur 3 500 d'être un god pack : 5 cartes légendaires ou mythiques et 1 carte promo en Série 1, ou 1 carte mythique en Série 2. Les 6 cartes promo OG (Pizza Place, Natural Disaster Survival, Murder Mystery 2, MeepCity, Epic Minigames, Jailbreak) existent en plus de leur carte de base et sortent dans les boosters de la Série 1. Un doublon reste dans ta collection : tu peux le vendre depuis la fiche de la carte ou avec « Vendre tous les doublons ». Tu peux aussi vendre ta seule copie d'une version depuis la fiche de la carte, ou cocher des cartes en 1 exemplaire dans la page Cartes puis cliquer sur « Vendre la sélection » : la vente demande une confirmation définitive et chaque exemplaire vendu quitte ta collection et ton équipe. Le prix dépend de la rareté et de la finition. Tu disposes de six boosters à la création, puis d'un nouveau toutes les heures, avec six en réserve maximum. Avec des tix, tu peux aussi acheter un booster en plus (200 tix), tant que ta réserve n'est pas pleine (six boosters maximum), ou ouvrir le pack ×10 (3 000 tix) d'une série qui ouvre 10 boosters d'un coup. Les boosters reçus en cadeau respectent aussi la limite de six : le reste est gardé dans le cadeau. « Tout ouvrir » ouvre toute ta réserve d'un coup dans la série choisie, sans tix (30 boosters maximum par clic). Trois quêtes du jour donnent jusqu'à 300 tix par jour, à récupérer sur l'accueil : ouvrir 2 boosters (80 tix), gagner 1 combat solo ou un duel (100 tix) et ouvrir 1 booster Série 2 (120 tix). Un titre spécial, Légende des séries, se débloque quand tu possèdes toutes les cartes des Séries 1 et 2 (432 cartes). Le titre Gardien des promos récompense les 6 cartes promo OG. La boutique permet de passer l'attente d'un booster pour 200 tix.</p></section>" +
       '<section class="rule"><span class="rule__k">' + icon("users") + " Duels</span><h2>Défie un joueur en ligne</h2>" +
       "<p>Appuie sur Défier quelqu'un : le serveur te met face à un autre joueur connecté. Chacun joue avec sa propre équipe. Un duel gagné rapporte 75 tix, un duel perdu 25.</p></section>" +
       "</div>" +
@@ -1453,7 +1521,9 @@
     if (!owned.length) return "";
     const current = modalVariant || "base";
     const count = versionCount(card.id, current);
-    const canSell = count > 1;
+    const price = sellPrice(card, current);
+    const canSell = count > 1 && !card.adminOnly;
+    const canSellLast = count === 1 && !card.adminOnly;
     return (
       '<div class="modal__versions">' +
       '<p class="modal__versions-k">Tes versions</p>' +
@@ -1471,11 +1541,14 @@
         })
         .join("") +
       "</div>" +
-      '<div class="modal__sell' + (canSell ? "" : " is-off") + '">' +
+      '<div class="modal__sell' + (canSell || canSellLast ? "" : " is-off") + '">' +
       (canSell
-        ? "<p>Vendre 1 doublon de " + versionName(current) + " : <b>+" + sellPrice(card, current) + " tix</b></p>" +
-          '<button type="button" class="btn btn--ghost btn--sm" data-sell-card="' + card.id + '" data-sell-variant="' + current + '" data-sell-price="' + sellPrice(card, current) + '">Vendre un doublon</button>'
-        : "<p>Une seule copie de cette version. La vente garde toujours un exemplaire.</p>") +
+        ? "<p>Vendre 1 doublon de " + versionName(current) + " : <b>+" + price + " tix</b></p>" +
+          '<button type="button" class="btn btn--ghost btn--sm" data-sell-card="' + card.id + '" data-sell-variant="' + current + '" data-sell-price="' + price + '">Vendre un doublon</button>'
+        : canSellLast
+        ? "<p>Tu n'as qu'une copie de la version " + versionName(current) + ". La vendre la retire de ta collection : <b>+" + price + " tix</b></p>" +
+          '<button type="button" class="btn btn--ghost btn--sm" data-sell-last="' + card.id + '" data-sell-variant="' + current + '" data-sell-price="' + price + '">Vendre ma seule copie</button>'
+        : "<p>Les cartes Admin ne se vendent pas.</p>") +
       "</div></div>"
     );
   }
@@ -1506,6 +1579,79 @@
     if (!dialog.open) dialog.showModal();
   }
 
+  /* ---------------- sélection des jeux en 1 exemplaire ---------------- */
+
+  /* Barre fixe en bas de l'écran Cartes : résumé et vente de la sélection. */
+  function paintSellBar() {
+    if (!sellBar) return;
+    const onCollection = (document.body.dataset.route || "") === "collection";
+    const entries = state.user && onCollection ? pickedSingles() : [];
+    const show = entries.length > 0;
+    sellBar.hidden = !show;
+    document.body.classList.toggle("has-sellbar", show);
+    if (!show) {
+      if (sellBarHTML) {
+        sellBarHTML = "";
+        sellBar.innerHTML = "";
+      }
+      return;
+    }
+    const total = entries.reduce((sum, entry) => sum + entry.price, 0);
+    const several = entries.length > 1;
+    const html =
+      '<p class="sellbar__sum"><b>' + entries.length + " jeu" + (several ? "x" : "") + " sélectionné" + (several ? "s" : "") + "</b><span>+" + total + " tix</span></p>" +
+      '<div class="sellbar__actions">' +
+      '<button type="button" class="btn btn--ghost btn--sm" data-sell-clear>Tout désélectionner</button>' +
+      '<button type="button" class="btn btn--danger btn--sm" data-sell-picked>Vendre la sélection</button>' +
+      "</div>";
+    if (sellBarHTML !== html) {
+      sellBarHTML = html;
+      sellBar.innerHTML = html;
+    }
+  }
+
+  function sellPickLabel(id, picked) {
+    const card = TCG_BY_ID[id];
+    const name = card ? card.name : "";
+    return (picked ? "Retirer " : "Sélectionner ") + name + (picked ? " de la sélection" : " pour vendre");
+  }
+
+  /* Coche ou décoche une carte sans reconstruire la grille : toutes ses
+     versions possédées en 1 exemplaire sont sélectionnées ensemble. */
+  function toggleSellPick(button) {
+    const id = button.dataset.sellPick;
+    const card = TCG_BY_ID[id];
+    if (!card || !state.user) return;
+    const versions = singleVersions(id);
+    if (!versions.length) return;
+    const picked = !versions.every((variant) => !!state.sellPicks[pickKey(id, variant)]);
+    versions.forEach((variant) => {
+      if (picked) state.sellPicks[pickKey(id, variant)] = true;
+      else delete state.sellPicks[pickKey(id, variant)];
+    });
+    button.setAttribute("aria-pressed", String(picked));
+    button.setAttribute("aria-label", sellPickLabel(id, picked));
+    button.title = picked ? "Retirer de la sélection" : "Sélectionner pour vendre";
+    const cell = button.closest(".card-cell");
+    if (cell) cell.classList.toggle("is-selling", picked);
+    paintSellBar();
+  }
+
+  function clearSellPicks() {
+    state.sellPicks = {};
+    document.querySelectorAll("[data-sell-pick]").forEach((button) => {
+      const id = button.dataset.sellPick;
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-label", sellPickLabel(id, false));
+      button.title = "Sélectionner pour vendre";
+      const cell = button.closest(".card-cell");
+      if (cell) cell.classList.remove("is-selling");
+    });
+    paintSellBar();
+    const next = document.querySelector("[data-sell-pick]");
+    if (next) next.focus({ preventScroll: true });
+  }
+
   function armSell(button) {
     const price = Number(button.dataset.sellPrice) || 0;
     button.dataset.armed = "1";
@@ -1518,6 +1664,170 @@
       button.textContent = "Vendre un doublon";
       button.classList.remove("is-armed");
     }, 4000);
+  }
+
+  function resetSellLast(button) {
+    if (!button) return;
+    button.dataset.armed = "";
+    button.classList.remove("is-armed");
+    button.textContent = "Vendre ma seule copie";
+  }
+
+  /* Première confirmation : le bouton demande un second clic. */
+  function armSellLast(button) {
+    const price = Number(button.dataset.sellPrice) || 0;
+    /* Un seul bouton armé à la fois : armer une autre ligne désarme la précédente. */
+    document.querySelectorAll('[data-sell-last][data-armed="1"]').forEach((other) => {
+      if (other !== button) resetSellLast(other);
+    });
+    button.dataset.armed = "1";
+    button.textContent = "Confirmer · +" + price + " tix";
+    button.classList.add("is-armed");
+    clearTimeout(sellLastTimer);
+    sellLastTimer = setTimeout(() => {
+      if (button.isConnected) resetSellLast(button);
+    }, 4000);
+  }
+
+  function sellConfirmHTML(entries) {
+    const total = entries.reduce((sum, entry) => sum + entry.price, 0);
+    if (entries.length === 1) {
+      const entry = entries[0];
+      const inTeam = state.team.indexOf(entry.card.id) !== -1;
+      return (
+        '<div class="sellconfirm">' +
+        '<p class="sellconfirm__k">Vente définitive</p>' +
+        '<h2 class="sellconfirm__title">Vendre ta seule copie de « ' + esc(entry.card.name) + " » ?</h2>" +
+        '<p class="sellconfirm__text">Tu ne possèdes qu\'un exemplaire de cette carte en version <b>' + esc(versionName(entry.variant)) + "</b>. En confirmant, il quitte définitivement ta collection et tu reçois <b>+" + entry.price + " tix</b>.</p>" +
+        (inTeam ? '<p class="sellconfirm__warn">' + icon("users") + "<span>Cette carte est dans ton équipe : elle en sera retirée.</span></p>" : "") +
+        '<p class="sellconfirm__warn">' + icon("lock") + "<span>Cette vente ne peut pas être annulée.</span></p>" +
+        '<div class="sellconfirm__actions">' +
+        '<button type="button" class="btn btn--ghost" data-sell-cancel>Annuler</button>' +
+        '<button type="button" class="btn btn--danger" data-sell-confirm>Vendre définitivement · +' + entry.price + " tix</button>" +
+        "</div></div>"
+      );
+    }
+    const teamCount = entries.filter((entry) => state.team.indexOf(entry.card.id) !== -1).length;
+    return (
+      '<div class="sellconfirm">' +
+      '<p class="sellconfirm__k">Vente définitive</p>' +
+      '<h2 class="sellconfirm__title">Vendre tes ' + entries.length + " jeux sélectionnés ?</h2>" +
+      '<p class="sellconfirm__text">Tu n\'as qu\'un seul exemplaire de chacun. En confirmant, ils quittent définitivement ta collection et tu reçois <b>+' + total + " tix</b>.</p>" +
+      '<ul class="sellconfirm__list">' +
+      entries
+        .map(
+          (entry) =>
+            "<li><span><b>" + esc(entry.card.name) + "</b>" + (entry.variant !== "base" ? " · " + esc(versionName(entry.variant)) : "") + "</span><em>+" + entry.price + " tix</em></li>"
+        )
+        .join("") +
+      "</ul>" +
+      (teamCount
+        ? '<p class="sellconfirm__warn">' + icon("users") + "<span>" + (teamCount === 1 ? "Cette carte est dans ton équipe : elle en sera retirée." : "Ces " + teamCount + " cartes sont dans ton équipe : elles en seront retirées.") + "</span></p>"
+        : "") +
+      '<p class="sellconfirm__warn">' + icon("lock") + "<span>Cette vente ne peut pas être annulée.</span></p>" +
+      '<div class="sellconfirm__actions">' +
+      '<button type="button" class="btn btn--ghost" data-sell-cancel>Annuler</button>' +
+      '<button type="button" class="btn btn--danger" data-sell-confirm>Vendre définitivement · +' + total + " tix</button>" +
+      "</div></div>"
+    );
+  }
+
+  /* Ouvre la confirmation pour une ou plusieurs ventes de seule copie. */
+  function openSellConfirmFor(entries) {
+    if (!sellDialog || !sellBody || !entries.length) return;
+    sellPending = entries.map((entry) => ({ id: entry.card.id, variant: entry.variant, price: entry.price }));
+    sellBusy = false;
+    clearTimeout(sellLastTimer);
+    sellBody.innerHTML = sellConfirmHTML(entries);
+    sellDialog.setAttribute("aria-label", entries.length === 1 ? "Vendre ta seule copie de " + entries[0].card.name : "Vendre " + entries.length + " jeux sélectionnés");
+    if (!sellDialog.open) sellDialog.showModal();
+  }
+
+  /* Seconde confirmation depuis la fiche d'une carte : le premier clic est
+     consommé, après une annulation il faut recommencer. */
+  function openSellConfirm(button) {
+    const id = button.dataset.sellLast;
+    const card = TCG_BY_ID[id];
+    if (!card) return;
+    const variant = button.dataset.sellVariant || "base";
+    const price = Number(button.dataset.sellPrice) || sellPrice(card, variant);
+    resetSellLast(button);
+    openSellConfirmFor([{ card, variant, price }]);
+  }
+
+  /* Confirmation de la vente des jeux cochés dans la grille. */
+  function openPickedConfirm() {
+    const entries = pickedSingles();
+    if (!entries.length) {
+      paintSellBar();
+      return;
+    }
+    openSellConfirmFor(entries);
+  }
+
+  function closeSellConfirm() {
+    sellPending = null;
+    sellBusy = false;
+    if (sellDialog && sellDialog.open) sellDialog.close();
+  }
+
+  /* Vend les unes après les autres les copies confirmées : si une vente
+     échoue, les suivantes restent sélectionnées pour réessayer. */
+  async function sellPendingCopies(button) {
+    if (sellBusy || !sellPending || !sellPending.length || !window.TCGApi || !state.user) return;
+    const entries = sellPending.slice();
+    sellBusy = true;
+    button.disabled = true;
+    button.textContent = entries.length > 1 ? "Vente en cours… (0/" + entries.length + ")" : "Vente en cours…";
+    const done = [];
+    let failure = null;
+    for (let index = 0; index < entries.length; index += 1) {
+      const entry = entries[index];
+      try {
+        const data = await TCGApi.sellLastCopy(entry.id, entry.variant);
+        done.push({
+          id: entry.id,
+          variant: entry.variant,
+          price: Number(data.price) || entry.price,
+          removed: !!data.removedFromTeam
+        });
+        if (entries.length > 1) button.textContent = "Vente en cours… (" + done.length + "/" + entries.length + ")";
+      } catch (error) {
+        failure = error;
+        break;
+      }
+    }
+    const fresh = failure && failure.data && failure.data.user;
+    if (fresh && window.TCGApi && typeof TCGApi.setUser === "function") TCGApi.setUser(fresh);
+    done.forEach((entry) => {
+      delete state.sellPicks[pickKey(entry.id, entry.variant)];
+    });
+    pruneSellPicks();
+    closeSellConfirm();
+    repaintKeepScroll();
+    const total = done.reduce((sum, entry) => sum + entry.price, 0);
+    const teamRemoved = done.filter((entry) => entry.removed).length;
+    if (done.length === 1 && !failure) {
+      const only = done[0];
+      const card = TCG_BY_ID[only.id];
+      toast(
+        (card ? "« " + card.name + " » vendue" : "Carte vendue") +
+          " · +" + only.price + " tix" +
+          (only.removed ? " · retirée de l'équipe" : "")
+      );
+    } else if (done.length) {
+      const left = entries.length - done.length;
+      toast(
+        done.length + " jeu" + (done.length > 1 ? "x" : "") + " vendu" + (done.length > 1 ? "s" : "") +
+          " · +" + total + " tix" +
+          (teamRemoved ? " · " + teamRemoved + " retiré" + (teamRemoved > 1 ? "s" : "") + " de l'équipe" : "") +
+          (failure ? " · " + left + " non vendu" + (left > 1 ? "s" : "") + (failure.message ? " : " + failure.message : "") : "")
+      );
+    } else {
+      toast((failure && failure.message) || "Vente impossible.");
+    }
+    const next = document.querySelector("[data-sell-pick]");
+    if (next) next.focus({ preventScroll: true });
   }
 
   function repaintKeepScroll() {
@@ -1630,6 +1940,7 @@
     const route = segments[0] || "home";
     closeCard();
     closeSheet();
+    if (sellDialog && sellDialog.open) closeSellConfirm();
     if (maintenanceActive()) {
       if (window.TCGAccount && TCGAccount.closePack) TCGAccount.closePack();
       if (TCGBattle.hasBattle()) TCGBattle.leave();
@@ -1691,7 +2002,17 @@
       main.innerHTML = window.TCGRanking ? TCGRanking.view() : '<p class="wrap">Classement indisponible.</p>';
       if (window.TCGRanking) TCGRanking.mount();
     } else if (route === "joueur") {
-      const who = decodeURIComponent(segments.slice(1).join("/"));
+      let who = "";
+      try {
+        who = decodeURIComponent(segments.slice(1).join("/"));
+      } catch (error) {
+        who = "";
+      }
+      if (!who) {
+        toast("Joueur introuvable.");
+        location.hash = "#/classement";
+        return;
+      }
       main.innerHTML = window.TCGRanking && TCGRanking.profileView ? TCGRanking.profileView(who) : '<p class="wrap">Profil indisponible.</p>';
       if (window.TCGRanking && TCGRanking.mountProfile) TCGRanking.mountProfile(who);
     } else if (route === "cadeau") {
@@ -1791,6 +2112,19 @@
       pickVariant(modalCardId, varPick.dataset.varPick);
       return;
     }
+    const sellPick = event.target.closest("[data-sell-pick]");
+    if (sellPick) {
+      toggleSellPick(sellPick);
+      return;
+    }
+    if (event.target.closest("[data-sell-clear]")) {
+      clearSellPicks();
+      return;
+    }
+    if (event.target.closest("[data-sell-picked]")) {
+      openPickedConfirm();
+      return;
+    }
     const sellAll = event.target.closest("[data-sell-all]");
     if (sellAll) {
       if (sellAll.dataset.armed !== "1") armSellAll(sellAll);
@@ -1801,6 +2135,21 @@
     if (sell) {
       if (sell.dataset.armed !== "1") armSell(sell);
       else sellCard(sell.dataset.sellCard, sell.dataset.sellVariant);
+      return;
+    }
+    const sellLast = event.target.closest("[data-sell-last]");
+    if (sellLast) {
+      if (sellLast.dataset.armed !== "1") armSellLast(sellLast);
+      else openSellConfirm(sellLast);
+      return;
+    }
+    if (event.target.closest("[data-sell-cancel]")) {
+      if (!sellBusy) closeSellConfirm();
+      return;
+    }
+    const sellConfirm = event.target.closest("[data-sell-confirm]");
+    if (sellConfirm) {
+      sellPendingCopies(sellConfirm);
       return;
     }
     const open = event.target.closest("[data-open-card]");
@@ -1960,6 +2309,19 @@
     }
   });
 
+  if (sellDialog) {
+    sellDialog.addEventListener("click", (event) => {
+      if (event.target === sellDialog && !sellBusy) closeSellConfirm();
+    });
+    sellDialog.addEventListener("cancel", (event) => {
+      if (sellBusy) event.preventDefault();
+    });
+    sellDialog.addEventListener("close", () => {
+      sellPending = null;
+      sellBusy = false;
+    });
+  }
+
   document.addEventListener("keydown", (event) => {
     /* Flèches du clavier : passer d'un booster à l'autre dans le choix. */
     const radio = event.target && event.target.closest ? event.target.closest("[data-pack-pick]") : null;
@@ -1989,6 +2351,7 @@
       return;
     }
     if (event.key !== "Escape") return;
+    if (sellDialog && sellDialog.open) return;
     if (dialog.open) closeCard();
     else closeSheet();
   });

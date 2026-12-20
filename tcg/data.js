@@ -557,10 +557,10 @@ const TCG_PROMO_CARDS = [
     hp: 118,
     tagline: "La recette originale, version collector.",
     quote: "La toute première pizza ne se rate pas.",
-    passive: { key: "armor", value: 4, name: "Four d'origine", text: "Subit 4 dégâts de moins sur chaque attaque." },
+    passive: { key: "armor", value: 6, name: "Four d'origine", text: "Subit 6 dégâts de moins sur chaque attaque." },
     attacks: [
-      { name: "Pizza OG", cost: 1, power: 15, burn: [5, 2] },
-      { name: "Livraison express", cost: 2, power: 33, heal: 6 }
+      { name: "Pizza OG", cost: 1, power: 30, burn: [10, 3] },
+      { name: "Livraison express", cost: 2, power: 43, heal: 11 }
     ],
     art: { scene: "pizza", bg: ["#FFE8CC", "#FFB27A"], accent: "#FF3D00", skin: "#8D5524", shirt: "#FF3D00", pants: "#1E293B", hair: "#2B1B12", hat: "chef", prop: "pizza", face: "grin" }
   },
@@ -573,10 +573,10 @@ const TCG_PROMO_CARDS = [
     hp: 130,
     tagline: "Le classique des catastrophes, en édition collector.",
     quote: "Le toit tient toujours. Lui.",
-    passive: { key: "shieldStart", value: 18, name: "Abri d'origine", text: "Commence le combat avec 18 de bouclier." },
+    passive: { key: "aura", value: 2, name: "Intempéries", text: "Inflige 2 dégâts à la carte adverse à la fin de ton tour." },
     attacks: [
-      { name: "Secousse", cost: 1, power: 15, weaken: [5, 2] },
-      { name: "Éruption", cost: 3, power: 41, shield: 8 }
+      { name: "Secousse", cost: 1, power: 30, weaken: [10, 3] },
+      { name: "Éruption", cost: 3, power: 43, burn: [8, 2] }
     ],
     art: { scene: "storm", bg: ["#DBEAFE", "#64748B"], accent: "#F97316", skin: "#C98B62", shirt: "#16A34A", pants: "#334155", hair: "#1F2937", hat: "helmet", prop: "none", face: "scared" }
   },
@@ -589,10 +589,10 @@ const TCG_PROMO_CARDS = [
     hp: 112,
     tagline: "Soixante secondes, version collector.",
     quote: "Il reste 5 secondes. Cours !",
-    passive: { key: "power", value: 5, name: "Chance du mini-jeu", text: "+5 dégâts sur chaque attaque." },
+    passive: { key: "power", value: 9, name: "Chance du mini-jeu", text: "+9 dégâts sur chaque attaque." },
     attacks: [
-      { name: "Sprint final", cost: 1, power: 17 },
-      { name: "Dernier mini-jeu", cost: 2, power: 29, heal: 8 }
+      { name: "Sprint final", cost: 1, power: 35 },
+      { name: "Dernier mini-jeu", cost: 2, power: 39, double: true }
     ],
     art: { scene: "confetti", bg: ["#FFF3C4", "#FFD166"], accent: "#FFB703", skin: "#F3C29B", shirt: "#FFD23F", pants: "#2F4BFF", hair: "#7C3AED", hat: "party", prop: "balloon", face: "grin" }
   },
@@ -752,6 +752,7 @@ function tcgEffectParts(attack) {
   if (attack.maxHp) parts.push({ tag: "+" + attack.maxHp + " PV max", long: "Augmente ses PV max de " + attack.maxHp + " et récupère autant de PV." });
   if (attack.burn) parts.push({ tag: "Brûlure " + attack.burn[0] + "×" + attack.burn[1], long: "Brûle la cible : " + attack.burn[0] + " dégâts pendant " + attack.burn[1] + " tours." });
   if (attack.weaken) parts.push({ tag: "−" + attack.weaken[0] + " ATQ", long: "Affaiblit la cible : −" + attack.weaken[0] + " dégâts pendant " + attack.weaken[1] + " tours." });
+  if (attack.double) parts.push({ tag: "×2 par tour", long: "Double ses dégâts à chaque tour écoulé dans le combat." });
   if (attack.rage) parts.push({ tag: "+" + attack.rage + " rage", long: "Gagne +" + attack.rage + " dégâts pour le reste du combat." });
   if (attack.life) parts.push({ tag: "Vole 50 %", long: "Récupère la moitié des dégâts infligés." });
   if (attack.pierce) parts.push({ tag: "Perce-bouclier", long: "Ignore le bouclier de la cible." });
