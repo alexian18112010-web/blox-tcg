@@ -1,5 +1,6 @@
 /* Blox TCG — cartes générées depuis l'API publique de Roblox (150 jeux).
    Fichier produit par tcg/tools/make-cards.mjs et tcg/tools/add-cards.mjs. Ne pas modifier à la main.
+   Les statistiques (PV, attaques, passifs) sont rééquilibrées par tcg/tools/rebalance-cards.mjs.
    Les images restent sur le CDN de Roblox : rien n'est stocké ici. */
 (function (root, list) {
   if (typeof module === "object" && module.exports) {
@@ -14,25 +15,25 @@
     "name": "Steal An Egg",
     "family": "simu",
     "rarity": "commune",
-    "hp": 100,
+    "hp": 106,
     "tagline": "Une récolte, un empire.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
       "key": "regen",
-      "value": 5,
+      "value": 7,
       "name": "Rendement",
-      "text": "Soigne 5 PV à la fin de ton tour."
+      "text": "Soigne 7 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Automatisation",
         "cost": 1,
-        "power": 18
+        "power": 27
       },
       {
         "name": "Achat en gros",
         "cost": 3,
-        "power": 21,
+        "power": 31,
         "pierce": true
       }
     ],
@@ -63,27 +64,27 @@
     "name": "99 Nights in the Forest",
     "family": "survie",
     "rarity": "commune",
-    "hp": 104,
+    "hp": 106,
     "tagline": "Le refuge est loin.",
     "quote": "Le dernier round est le plus long.",
     "passive": {
       "key": "shieldStart",
-      "value": 11,
+      "value": 14,
       "name": "Abri",
-      "text": "Commence le combat avec 11 de bouclier."
+      "text": "Commence le combat avec 14 de bouclier."
     },
     "attacks": [
       {
         "name": "Signal de détresse",
         "cost": 1,
-        "power": 15,
-        "shield": 6
+        "power": 19,
+        "shield": 8
       },
       {
         "name": "Dernier souffle",
         "cost": 3,
-        "power": 25,
-        "shield": 9
+        "power": 32,
+        "shield": 11
       }
     ],
     "art": {
@@ -113,7 +114,7 @@
     "name": "RIVALS",
     "family": "combat",
     "rarity": "commune",
-    "hp": 97,
+    "hp": 101,
     "tagline": "La pression monte vite ici.",
     "quote": "Chaque duel laisse une marque.",
     "passive": {
@@ -126,13 +127,13 @@
       {
         "name": "Assaut",
         "cost": 1,
-        "power": 15,
+        "power": 17,
         "heal": 4
       },
       {
         "name": "Lame croisée",
         "cost": 3,
-        "power": 23,
+        "power": 25,
         "rage": 4
       }
     ],
@@ -163,26 +164,26 @@
     "name": "Hyper Realistic Ragdoll",
     "family": "combat",
     "rarity": "commune",
-    "hp": 101,
+    "hp": 92,
     "tagline": "Ta lame ne tremble pas.",
     "quote": "Frappe le premier, frappe fort.",
     "passive": {
       "key": "power",
-      "value": 4,
+      "value": 3,
       "name": "Acharnement",
-      "text": "+4 dégâts sur chaque attaque."
+      "text": "+3 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Contre-attaque",
         "cost": 1,
-        "power": 13,
-        "heal": 7
+        "power": 11,
+        "heal": 6
       },
       {
         "name": "Blocage",
         "cost": 2,
-        "power": 28,
+        "power": 24,
         "burn": [
           3,
           2
@@ -216,27 +217,27 @@
     "name": "Jujutsu Shenanigans",
     "family": "combat",
     "rarity": "commune",
-    "hp": 100,
+    "hp": 92,
     "tagline": "Un seul tour peut tout changer.",
     "quote": "La victoire ne se partage pas.",
     "passive": {
       "key": "power",
-      "value": 3,
+      "value": 2,
       "name": "Acharnement",
-      "text": "+3 dégâts sur chaque attaque."
+      "text": "+2 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Frappe rapide",
         "cost": 1,
-        "power": 18,
-        "shield": 8
+        "power": 15,
+        "shield": 7
       },
       {
         "name": "Coup critique",
         "cost": 2,
-        "power": 25,
-        "rage": 4
+        "power": 21,
+        "rage": 3
       }
     ],
     "art": {
@@ -266,14 +267,14 @@
     "name": "Toilet Tower Defense",
     "family": "simu",
     "rarity": "commune",
-    "hp": 103,
+    "hp": 105,
     "tagline": "Encore un coup, tu es riche.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
       "key": "regen",
-      "value": 5,
+      "value": 4,
       "name": "Rendement",
-      "text": "Soigne 5 PV à la fin de ton tour."
+      "text": "Soigne 4 PV à la fin de ton tour."
     },
     "attacks": [
       {
@@ -284,7 +285,7 @@
       {
         "name": "Boost",
         "cost": 2,
-        "power": 20,
+        "power": 21,
         "shield": 10
       }
     ],
@@ -315,25 +316,25 @@
     "name": "Throw Food For Animals",
     "family": "simu",
     "rarity": "commune",
-    "hp": 103,
+    "hp": 106,
     "tagline": "Farm, farm, encore farm.",
     "quote": "Encore une seconde de farm.",
     "passive": {
       "key": "regen",
-      "value": 5,
+      "value": 6,
       "name": "Rendement",
-      "text": "Soigne 5 PV à la fin de ton tour."
+      "text": "Soigne 6 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Automatisation",
         "cost": 1,
-        "power": 13
+        "power": 16
       },
       {
         "name": "Coffre",
         "cost": 3,
-        "power": 20,
+        "power": 25,
         "life": true
       }
     ],
@@ -364,25 +365,25 @@
     "name": "Catalog Avatar Creator",
     "family": "creatif",
     "rarity": "commune",
-    "hp": 100,
+    "hp": 105,
     "tagline": "Ta maison, ton style.",
     "quote": "Une ville ne se construit pas seule.",
     "passive": {
       "key": "shieldStart",
-      "value": 10,
+      "value": 13,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 10 de bouclier."
+      "text": "Commence le combat avec 13 de bouclier."
     },
     "attacks": [
       {
         "name": "Toit solide",
         "cost": 1,
-        "power": 19
+        "power": 24
       },
       {
         "name": "Clôture",
         "cost": 2,
-        "power": 21,
+        "power": 27,
         "pierce": true
       }
     ],
@@ -413,26 +414,26 @@
     "name": "Half Punch",
     "family": "combat",
     "rarity": "commune",
-    "hp": 96,
+    "hp": 93,
     "tagline": "Un seul tour peut tout changer.",
     "quote": "Chaque duel laisse une marque.",
     "passive": {
       "key": "power",
-      "value": 5,
+      "value": 4,
       "name": "Acharnement",
-      "text": "+5 dégâts sur chaque attaque."
+      "text": "+4 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Lame croisée",
         "cost": 1,
-        "power": 17
+        "power": 15
       },
       {
         "name": "Contre-attaque",
         "cost": 2,
-        "power": 25,
-        "shield": 10
+        "power": 22,
+        "shield": 9
       }
     ],
     "art": {
@@ -462,7 +463,7 @@
     "name": "Horror Stories",
     "family": "horreur",
     "rarity": "commune",
-    "hp": 98,
+    "hp": 106,
     "tagline": "Le bruit vient de ta gauche.",
     "quote": "La lampe ne suffit pas.",
     "passive": {
@@ -475,12 +476,12 @@
       {
         "name": "Sursaut",
         "cost": 1,
-        "power": 15
+        "power": 16
       },
       {
         "name": "Traque",
         "cost": 2,
-        "power": 23,
+        "power": 25,
         "burn": [
           3,
           2
@@ -514,7 +515,7 @@
     "name": "The Strongest Battlegrounds",
     "family": "combat",
     "rarity": "commune",
-    "hp": 98,
+    "hp": 100,
     "tagline": "La pression monte vite ici.",
     "quote": "Frappe le premier, frappe fort.",
     "passive": {
@@ -532,7 +533,7 @@
       {
         "name": "Frappe rapide",
         "cost": 2,
-        "power": 21,
+        "power": 22,
         "burn": [
           3,
           2
@@ -566,28 +567,28 @@
     "name": "Build an AI",
     "family": "creatif",
     "rarity": "commune",
-    "hp": 100,
+    "hp": 106,
     "tagline": "Ici, tout se construit.",
     "quote": "Ma base, ma loi.",
     "passive": {
       "key": "shieldStart",
-      "value": 11,
+      "value": 14,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 11 de bouclier."
+      "text": "Commence le combat avec 14 de bouclier."
     },
     "attacks": [
       {
         "name": "Plan de la ville",
         "cost": 1,
-        "power": 14,
-        "shield": 5
+        "power": 18,
+        "shield": 6
       },
       {
         "name": "Décoration",
         "cost": 3,
-        "power": 22,
+        "power": 28,
         "burn": [
-          5,
+          6,
           2
         ]
       }
@@ -619,26 +620,26 @@
     "name": "Berry Avenue RP",
     "family": "creatif",
     "rarity": "commune",
-    "hp": 104,
+    "hp": 106,
     "tagline": "Ta ville, tes règles.",
     "quote": "Ma base, ma loi.",
     "passive": {
       "key": "shieldStart",
-      "value": 10,
+      "value": 14,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 10 de bouclier."
+      "text": "Commence le combat avec 14 de bouclier."
     },
     "attacks": [
       {
         "name": "Clôture",
         "cost": 1,
-        "power": 16,
-        "shield": 7
+        "power": 20,
+        "shield": 9
       },
       {
         "name": "Plan de la ville",
         "cost": 3,
-        "power": 20,
+        "power": 24,
         "life": true
       }
     ],
@@ -669,25 +670,25 @@
     "name": "Murderers VS Sheriffs",
     "family": "combat",
     "rarity": "commune",
-    "hp": 96,
+    "hp": 106,
     "tagline": "Vise juste avant l'autre.",
     "quote": "La victoire ne se partage pas.",
     "passive": {
       "key": "power",
-      "value": 5,
+      "value": 6,
       "name": "Acharnement",
-      "text": "+5 dégâts sur chaque attaque."
+      "text": "+6 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Assaut",
         "cost": 1,
-        "power": 18
+        "power": 19
       },
       {
         "name": "Charge",
         "cost": 3,
-        "power": 25,
+        "power": 28,
         "pierce": true
       }
     ],
@@ -718,26 +719,26 @@
     "name": "Grow Wings!",
     "family": "simu",
     "rarity": "commune",
-    "hp": 95,
+    "hp": 92,
     "tagline": "Farm, farm, encore farm.",
     "quote": "Encore une seconde de farm.",
     "passive": {
       "key": "regen",
-      "value": 6,
+      "value": 5,
       "name": "Rendement",
-      "text": "Soigne 6 PV à la fin de ton tour."
+      "text": "Soigne 5 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Achat en gros",
         "cost": 1,
-        "power": 11,
-        "heal": 6
+        "power": 10,
+        "heal": 5
       },
       {
         "name": "Boost",
         "cost": 2,
-        "power": 25,
+        "power": 23,
         "burn": [
           5,
           2
@@ -771,7 +772,7 @@
     "name": "100 Miles Down the River",
     "family": "aventure",
     "rarity": "commune",
-    "hp": 95,
+    "hp": 105,
     "tagline": "Un saut de plus et tu y es.",
     "quote": "Un saut raté et tout s'arrête.",
     "passive": {
@@ -784,12 +785,12 @@
       {
         "name": "Ascension",
         "cost": 1,
-        "power": 18
+        "power": 20
       },
       {
         "name": "Rebond",
         "cost": 2,
-        "power": 25,
+        "power": 28,
         "pierce": true
       }
     ],
@@ -820,7 +821,7 @@
     "name": "Driving Empire",
     "family": "creatif",
     "rarity": "commune",
-    "hp": 102,
+    "hp": 105,
     "tagline": "Un bloc après l'autre.",
     "quote": "Une ville ne se construit pas seule.",
     "passive": {
@@ -833,13 +834,13 @@
       {
         "name": "Mobilier",
         "cost": 1,
-        "power": 16,
+        "power": 17,
         "shield": 7
       },
       {
         "name": "Plan de la ville",
         "cost": 3,
-        "power": 24,
+        "power": 25,
         "rage": 4
       }
     ],
@@ -889,7 +890,7 @@
       {
         "name": "Toit solide",
         "cost": 3,
-        "power": 21,
+        "power": 22,
         "rage": 5
       }
     ],
@@ -920,27 +921,27 @@
     "name": "Voxel Wars",
     "family": "combat",
     "rarity": "commune",
-    "hp": 101,
+    "hp": 92,
     "tagline": "Le dernier debout gagne.",
     "quote": "Chaque duel laisse une marque.",
     "passive": {
       "key": "power",
-      "value": 3,
+      "value": 1,
       "name": "Acharnement",
-      "text": "+3 dégâts sur chaque attaque."
+      "text": "+1 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Blocage",
         "cost": 1,
-        "power": 16,
-        "heal": 5
+        "power": 11,
+        "heal": 4
       },
       {
         "name": "Frappe rapide",
         "cost": 2,
-        "power": 25,
-        "rage": 5
+        "power": 18,
+        "rage": 4
       }
     ],
     "art": {
@@ -970,7 +971,7 @@
     "name": "Silent Killer Simulator",
     "family": "simu",
     "rarity": "commune",
-    "hp": 104,
+    "hp": 99,
     "tagline": "Encore un coup, tu es riche.",
     "quote": "Encore une seconde de farm.",
     "passive": {
@@ -983,12 +984,12 @@
       {
         "name": "Mutation",
         "cost": 1,
-        "power": 17
+        "power": 16
       },
       {
         "name": "Boost",
         "cost": 2,
-        "power": 22,
+        "power": 21,
         "burn": [
           5,
           2
@@ -1022,7 +1023,7 @@
     "name": "Huss Valley",
     "family": "combat",
     "rarity": "commune",
-    "hp": 105,
+    "hp": 103,
     "tagline": "Vise juste avant l'autre.",
     "quote": "La victoire ne se partage pas.",
     "passive": {
@@ -1035,12 +1036,12 @@
       {
         "name": "Blocage",
         "cost": 1,
-        "power": 17
+        "power": 18
       },
       {
         "name": "Combo",
         "cost": 3,
-        "power": 24,
+        "power": 23,
         "life": true
       }
     ],
@@ -1071,25 +1072,25 @@
     "name": "Stay the Night",
     "family": "survie",
     "rarity": "commune",
-    "hp": 101,
+    "hp": 106,
     "tagline": "Cours, il arrive.",
     "quote": "Le dernier round est le plus long.",
     "passive": {
       "key": "shieldStart",
-      "value": 11,
+      "value": 13,
       "name": "Abri",
-      "text": "Commence le combat avec 11 de bouclier."
+      "text": "Commence le combat avec 13 de bouclier."
     },
     "attacks": [
       {
         "name": "Appel à l'aide",
         "cost": 1,
-        "power": 18
+        "power": 22
       },
       {
         "name": "Barricade",
         "cost": 3,
-        "power": 21,
+        "power": 26,
         "life": true
       }
     ],
@@ -1120,7 +1121,7 @@
     "name": "Hideout",
     "family": "aventure",
     "rarity": "commune",
-    "hp": 105,
+    "hp": 103,
     "tagline": "Chaque plateforme est un piège.",
     "quote": "Un saut raté et tout s'arrête.",
     "passive": {
@@ -1139,7 +1140,7 @@
       {
         "name": "Rebond",
         "cost": 3,
-        "power": 28,
+        "power": 27,
         "life": true
       }
     ],
@@ -1170,26 +1171,26 @@
     "name": "Block Building Sandbox",
     "family": "creatif",
     "rarity": "commune",
-    "hp": 100,
+    "hp": 106,
     "tagline": "Construis, décore, recommence.",
     "quote": "Ma base, ma loi.",
     "passive": {
       "key": "shieldStart",
-      "value": 11,
+      "value": 12,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 11 de bouclier."
+      "text": "Commence le combat avec 12 de bouclier."
     },
     "attacks": [
       {
         "name": "Mur de briques",
         "cost": 1,
-        "power": 16,
+        "power": 17,
         "heal": 7
       },
       {
         "name": "Décoration",
         "cost": 2,
-        "power": 28,
+        "power": 29,
         "pierce": true
       }
     ],
@@ -1220,7 +1221,7 @@
     "name": "Cross Country",
     "family": "aventure",
     "rarity": "commune",
-    "hp": 102,
+    "hp": 99,
     "tagline": "Chaque plateforme est un piège.",
     "quote": "Le temps est ton seul ennemi.",
     "passive": {
@@ -1238,7 +1239,7 @@
       {
         "name": "Chute contrôlée",
         "cost": 2,
-        "power": 23,
+        "power": 22,
         "life": true
       }
     ],
@@ -1269,25 +1270,25 @@
     "name": "Lifeguard Sim",
     "family": "simu",
     "rarity": "commune",
-    "hp": 103,
+    "hp": 106,
     "tagline": "Les chiffres montent vite.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
       "key": "regen",
-      "value": 6,
+      "value": 8,
       "name": "Rendement",
-      "text": "Soigne 6 PV à la fin de ton tour."
+      "text": "Soigne 8 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Achat en gros",
         "cost": 1,
-        "power": 15
+        "power": 20
       },
       {
         "name": "Coffre",
         "cost": 3,
-        "power": 25,
+        "power": 34,
         "pierce": true
       }
     ],
@@ -1323,21 +1324,21 @@
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
       "key": "regen",
-      "value": 5,
+      "value": 6,
       "name": "Rendement",
-      "text": "Soigne 5 PV à la fin de ton tour."
+      "text": "Soigne 6 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Achat en gros",
         "cost": 1,
-        "power": 13,
-        "shield": 7
+        "power": 15,
+        "shield": 8
       },
       {
         "name": "Coffre",
         "cost": 2,
-        "power": 24,
+        "power": 27,
         "pierce": true
       }
     ],
@@ -1368,7 +1369,7 @@
     "name": "Build Outdoor Houses!",
     "family": "simu",
     "rarity": "commune",
-    "hp": 105,
+    "hp": 103,
     "tagline": "Le compteur ne s'arrête jamais.",
     "quote": "Encore une seconde de farm.",
     "passive": {
@@ -1386,7 +1387,7 @@
       {
         "name": "Boost",
         "cost": 3,
-        "power": 27,
+        "power": 26,
         "shield": 12
       }
     ],
@@ -1417,7 +1418,7 @@
     "name": "Blade Ball",
     "family": "combat",
     "rarity": "commune",
-    "hp": 101,
+    "hp": 99,
     "tagline": "Ta lame ne tremble pas.",
     "quote": "Chaque duel laisse une marque.",
     "passive": {
@@ -1435,7 +1436,7 @@
       {
         "name": "Contre-attaque",
         "cost": 3,
-        "power": 23,
+        "power": 22,
         "life": true
       }
     ],
@@ -1466,25 +1467,25 @@
     "name": "Block PVP",
     "family": "combat",
     "rarity": "commune",
-    "hp": 103,
+    "hp": 92,
     "tagline": "Vise juste avant l'autre.",
     "quote": "Frappe le premier, frappe fort.",
     "passive": {
       "key": "power",
-      "value": 5,
+      "value": 4,
       "name": "Acharnement",
-      "text": "+5 dégâts sur chaque attaque."
+      "text": "+4 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Frappe rapide",
         "cost": 1,
-        "power": 13
+        "power": 12
       },
       {
         "name": "Combo",
         "cost": 3,
-        "power": 29,
+        "power": 26,
         "life": true
       }
     ],
@@ -1515,26 +1516,26 @@
     "name": "Dubai RP",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 111,
+    "hp": 112,
     "tagline": "Un bloc après l'autre.",
     "quote": "Ma base, ma loi.",
     "passive": {
       "key": "shieldStart",
-      "value": 12,
+      "value": 14,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 12 de bouclier."
+      "text": "Commence le combat avec 14 de bouclier."
     },
     "attacks": [
       {
         "name": "Toit solide",
         "cost": 1,
-        "power": 16
+        "power": 19
       },
       {
         "name": "Plan de la ville",
         "cost": 3,
-        "power": 30,
-        "shield": 13
+        "power": 35,
+        "shield": 15
       }
     ],
     "art": {
@@ -1564,7 +1565,7 @@
     "name": "One Tap",
     "family": "combat",
     "rarity": "rare",
-    "hp": 103,
+    "hp": 100,
     "tagline": "Le dernier debout gagne.",
     "quote": "Frappe le premier, frappe fort.",
     "passive": {
@@ -1577,13 +1578,13 @@
       {
         "name": "Lame croisée",
         "cost": 1,
-        "power": 21
+        "power": 18
       },
       {
         "name": "Coup critique",
         "cost": 2,
-        "power": 30,
-        "shield": 13
+        "power": 24,
+        "shield": 11
       }
     ],
     "art": {
@@ -1613,7 +1614,7 @@
     "name": "The Forge",
     "family": "combat",
     "rarity": "legendaire",
-    "hp": 106,
+    "hp": 110,
     "tagline": "Ta lame ne tremble pas.",
     "quote": "La victoire ne se partage pas.",
     "passive": {
@@ -1626,12 +1627,12 @@
       {
         "name": "Combo",
         "cost": 1,
-        "power": 18
+        "power": 16
       },
       {
         "name": "Assaut",
         "cost": 2,
-        "power": 29,
+        "power": 25,
         "life": true
       }
     ],
@@ -1662,25 +1663,25 @@
     "name": "FERAL Animal Survival",
     "family": "simu",
     "rarity": "rare",
-    "hp": 106,
+    "hp": 99,
     "tagline": "Le compteur ne s'arrête jamais.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
       "key": "regen",
-      "value": 6,
+      "value": 5,
       "name": "Rendement",
-      "text": "Soigne 6 PV à la fin de ton tour."
+      "text": "Soigne 5 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Mutation",
         "cost": 1,
-        "power": 20
+        "power": 16
       },
       {
         "name": "Bonus d'xp",
         "cost": 2,
-        "power": 28,
+        "power": 22,
         "life": true
       }
     ],
@@ -1711,7 +1712,7 @@
     "name": "Hypershot",
     "family": "combat",
     "rarity": "rare",
-    "hp": 102,
+    "hp": 98,
     "tagline": "Ta lame ne tremble pas.",
     "quote": "La victoire ne se partage pas.",
     "passive": {
@@ -1724,13 +1725,13 @@
       {
         "name": "Combo",
         "cost": 1,
-        "power": 15,
-        "shield": 7
+        "power": 12,
+        "shield": 6
       },
       {
         "name": "Lame croisée",
         "cost": 2,
-        "power": 27,
+        "power": 22,
         "life": true
       }
     ],
@@ -1761,7 +1762,7 @@
     "name": "a dusty trip",
     "family": "aventure",
     "rarity": "rare",
-    "hp": 102,
+    "hp": 98,
     "tagline": "Le parcours ne pardonne pas.",
     "quote": "Le temps est ton seul ennemi.",
     "passive": {
@@ -1774,13 +1775,13 @@
       {
         "name": "Glissade",
         "cost": 1,
-        "power": 19,
-        "heal": 6
+        "power": 17,
+        "heal": 5
       },
       {
         "name": "Ascension",
         "cost": 2,
-        "power": 33,
+        "power": 29,
         "pierce": true
       }
     ],
@@ -1811,26 +1812,26 @@
     "name": "My Avatar!",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 103,
+    "hp": 99,
     "tagline": "Un bloc après l'autre.",
     "quote": "Une ville ne se construit pas seule.",
     "passive": {
       "key": "shieldStart",
-      "value": 10,
+      "value": 8,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 10 de bouclier."
+      "text": "Commence le combat avec 8 de bouclier."
     },
     "attacks": [
       {
         "name": "Décoration",
         "cost": 1,
-        "power": 19
+        "power": 16
       },
       {
         "name": "Plan de la ville",
         "cost": 2,
-        "power": 33,
-        "shield": 13
+        "power": 27,
+        "shield": 11
       }
     ],
     "art": {
@@ -1860,7 +1861,7 @@
     "name": "Cheat During The Test",
     "family": "aventure",
     "rarity": "rare",
-    "hp": 110,
+    "hp": 112,
     "tagline": "Le bout du chemin se mérite.",
     "quote": "Le temps est ton seul ennemi.",
     "passive": {
@@ -1873,13 +1874,13 @@
       {
         "name": "Chute contrôlée",
         "cost": 1,
-        "power": 18
+        "power": 21
       },
       {
         "name": "Rebond",
         "cost": 3,
-        "power": 32,
-        "shield": 9
+        "power": 37,
+        "shield": 11
       }
     ],
     "art": {
@@ -1909,7 +1910,7 @@
     "name": "BARRY'S PRISON RUN!",
     "family": "aventure",
     "rarity": "rare",
-    "hp": 101,
+    "hp": 112,
     "tagline": "Le bout du chemin se mérite.",
     "quote": "Personne ne t'attend en haut.",
     "passive": {
@@ -1922,12 +1923,12 @@
       {
         "name": "Glissade",
         "cost": 1,
-        "power": 15
+        "power": 18
       },
       {
         "name": "Plateforme piégée",
         "cost": 3,
-        "power": 25,
+        "power": 29,
         "life": true
       }
     ],
@@ -1958,7 +1959,7 @@
     "name": "MM2 of The Monsters",
     "family": "horreur",
     "rarity": "rare",
-    "hp": 107,
+    "hp": 108,
     "tagline": "Il connaît le chemin.",
     "quote": "La lampe ne suffit pas.",
     "passive": {
@@ -2007,26 +2008,26 @@
     "name": "Slay or Nay AI Fashion Judges",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 107,
+    "hp": 111,
     "tagline": "Construis, décore, recommence.",
     "quote": "Une ville ne se construit pas seule.",
     "passive": {
       "key": "shieldStart",
-      "value": 11,
+      "value": 15,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 11 de bouclier."
+      "text": "Commence le combat avec 15 de bouclier."
     },
     "attacks": [
       {
         "name": "Construction",
         "cost": 1,
-        "power": 17
+        "power": 23
       },
       {
         "name": "Toit solide",
         "cost": 3,
-        "power": 27,
-        "shield": 11
+        "power": 37,
+        "shield": 15
       }
     ],
     "art": {
@@ -2056,26 +2057,26 @@
     "name": "Can You Pass A Driving Test?",
     "family": "simu",
     "rarity": "rare",
-    "hp": 107,
+    "hp": 111,
     "tagline": "Les chiffres montent vite.",
     "quote": "Un de plus et j'arrête.",
     "passive": {
       "key": "regen",
-      "value": 6,
+      "value": 7,
       "name": "Rendement",
-      "text": "Soigne 6 PV à la fin de ton tour."
+      "text": "Soigne 7 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Coffre",
         "cost": 1,
-        "power": 14
+        "power": 15
       },
       {
         "name": "Click rapide",
         "cost": 3,
-        "power": 25,
-        "shield": 13
+        "power": 27,
+        "shield": 14
       }
     ],
     "art": {
@@ -2105,26 +2106,26 @@
     "name": "Ragdoll MMA Club",
     "family": "combat",
     "rarity": "rare",
-    "hp": 105,
+    "hp": 98,
     "tagline": "La pression monte vite ici.",
     "quote": "Frappe le premier, frappe fort.",
     "passive": {
       "key": "power",
-      "value": 5,
+      "value": 3,
       "name": "Acharnement",
-      "text": "+5 dégâts sur chaque attaque."
+      "text": "+3 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Combo",
         "cost": 1,
-        "power": 14,
-        "heal": 7
+        "power": 9,
+        "heal": 4
       },
       {
         "name": "Frappe rapide",
         "cost": 2,
-        "power": 32,
+        "power": 21,
         "life": true
       }
     ],
@@ -2155,7 +2156,7 @@
     "name": "Raise a Baby Family RP",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 105,
+    "hp": 102,
     "tagline": "Ta maison, ton style.",
     "quote": "Ma base, ma loi.",
     "passive": {
@@ -2168,12 +2169,12 @@
       {
         "name": "Toit solide",
         "cost": 1,
-        "power": 14
+        "power": 13
       },
       {
         "name": "Coup de peinture",
         "cost": 3,
-        "power": 31,
+        "power": 30,
         "life": true
       }
     ],
@@ -2204,26 +2205,26 @@
     "name": "Horror One Block",
     "family": "combat",
     "rarity": "rare",
-    "hp": 110,
+    "hp": 98,
     "tagline": "Un seul tour peut tout changer.",
     "quote": "Frappe le premier, frappe fort.",
     "passive": {
       "key": "power",
-      "value": 3,
+      "value": 2,
       "name": "Acharnement",
-      "text": "+3 dégâts sur chaque attaque."
+      "text": "+2 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Assaut",
         "cost": 1,
-        "power": 16,
-        "heal": 7
+        "power": 13,
+        "heal": 6
       },
       {
         "name": "Lame croisée",
         "cost": 3,
-        "power": 33,
+        "power": 27,
         "life": true
       }
     ],
@@ -2254,26 +2255,26 @@
     "name": "Animal Hospital",
     "family": "simu",
     "rarity": "rare",
-    "hp": 103,
+    "hp": 111,
     "tagline": "Encore un coup, tu es riche.",
     "quote": "Encore une seconde de farm.",
     "passive": {
       "key": "regen",
-      "value": 4,
+      "value": 5,
       "name": "Rendement",
-      "text": "Soigne 4 PV à la fin de ton tour."
+      "text": "Soigne 5 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Achat en gros",
         "cost": 1,
-        "power": 17,
-        "heal": 6
+        "power": 23,
+        "heal": 8
       },
       {
         "name": "Coffre",
         "cost": 3,
-        "power": 28,
+        "power": 39,
         "pierce": true
       }
     ],
@@ -2304,25 +2305,25 @@
     "name": "Fatal Baboons",
     "family": "survie",
     "rarity": "rare",
-    "hp": 105,
+    "hp": 99,
     "tagline": "Le refuge est loin.",
     "quote": "Survivre, c'est déjà gagner.",
     "passive": {
       "key": "shieldStart",
-      "value": 11,
+      "value": 10,
       "name": "Abri",
-      "text": "Commence le combat avec 11 de bouclier."
+      "text": "Commence le combat avec 10 de bouclier."
     },
     "attacks": [
       {
         "name": "Dernier souffle",
         "cost": 1,
-        "power": 17
+        "power": 16
       },
       {
         "name": "Abri de fortune",
         "cost": 2,
-        "power": 32,
+        "power": 30,
         "burn": [
           3,
           2
@@ -2356,26 +2357,26 @@
     "name": "Dreamville RP",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 110,
+    "hp": 112,
     "tagline": "Ta ville, tes règles.",
     "quote": "Ici, je décide de tout.",
     "passive": {
       "key": "shieldStart",
-      "value": 11,
+      "value": 14,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 11 de bouclier."
+      "text": "Commence le combat avec 14 de bouclier."
     },
     "attacks": [
       {
         "name": "Toit solide",
         "cost": 1,
-        "power": 14,
+        "power": 15,
         "heal": 6
       },
       {
         "name": "Mobilier",
         "cost": 2,
-        "power": 25,
+        "power": 26,
         "burn": [
           3,
           2
@@ -2409,7 +2410,7 @@
     "name": "MOUSE",
     "family": "horreur",
     "rarity": "rare",
-    "hp": 103,
+    "hp": 98,
     "tagline": "Il connaît le chemin.",
     "quote": "Il te suit depuis le début.",
     "passive": {
@@ -2422,12 +2423,12 @@
       {
         "name": "Sursaut",
         "cost": 1,
-        "power": 14
+        "power": 13
       },
       {
         "name": "Couloir sombre",
         "cost": 2,
-        "power": 29,
+        "power": 26,
         "life": true
       }
     ],
@@ -2458,26 +2459,26 @@
     "name": "Tower Defense Simulator",
     "family": "simu",
     "rarity": "rare",
-    "hp": 108,
+    "hp": 99,
     "tagline": "Encore un coup, tu es riche.",
     "quote": "Un de plus et j'arrête.",
     "passive": {
       "key": "regen",
-      "value": 5,
+      "value": 4,
       "name": "Rendement",
-      "text": "Soigne 5 PV à la fin de ton tour."
+      "text": "Soigne 4 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Boost",
         "cost": 1,
-        "power": 20
+        "power": 17
       },
       {
         "name": "Click rapide",
         "cost": 2,
-        "power": 32,
-        "shield": 10
+        "power": 27,
+        "shield": 9
       }
     ],
     "art": {
@@ -2507,27 +2508,27 @@
     "name": "Farm Egg Evolution",
     "family": "simu",
     "rarity": "rare",
-    "hp": 108,
+    "hp": 98,
     "tagline": "Farm, farm, encore farm.",
     "quote": "Encore une seconde de farm.",
     "passive": {
       "key": "regen",
-      "value": 6,
+      "value": 5,
       "name": "Rendement",
-      "text": "Soigne 6 PV à la fin de ton tour."
+      "text": "Soigne 5 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Achat en gros",
         "cost": 1,
-        "power": 21,
-        "shield": 9
+        "power": 17,
+        "shield": 7
       },
       {
         "name": "Récolte",
         "cost": 2,
-        "power": 32,
-        "shield": 11
+        "power": 27,
+        "shield": 9
       }
     ],
     "art": {
@@ -2557,7 +2558,7 @@
     "name": "Be a Sniper!",
     "family": "combat",
     "rarity": "rare",
-    "hp": 111,
+    "hp": 112,
     "tagline": "Vise juste avant l'autre.",
     "quote": "La victoire ne se partage pas.",
     "passive": {
@@ -2570,14 +2571,14 @@
       {
         "name": "Frappe rapide",
         "cost": 1,
-        "power": 17,
+        "power": 18,
         "shield": 8
       },
       {
         "name": "Lame croisée",
         "cost": 3,
-        "power": 26,
-        "shield": 9
+        "power": 28,
+        "shield": 10
       }
     ],
     "art": {
@@ -2607,25 +2608,25 @@
     "name": "100 Days at Sea",
     "family": "aventure",
     "rarity": "rare",
-    "hp": 101,
+    "hp": 98,
     "tagline": "Chaque plateforme est un piège.",
     "quote": "Un saut raté et tout s'arrête.",
     "passive": {
       "key": "armor",
-      "value": 3,
+      "value": 2,
       "name": "Agilité",
-      "text": "Subit 3 dégâts de moins sur chaque attaque."
+      "text": "Subit 2 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Glissade",
         "cost": 1,
-        "power": 21
+        "power": 17
       },
       {
         "name": "Rebond",
         "cost": 2,
-        "power": 31,
+        "power": 26,
         "life": true
       }
     ],
@@ -2656,7 +2657,7 @@
     "name": "In This World",
     "family": "aventure",
     "rarity": "rare",
-    "hp": 108,
+    "hp": 98,
     "tagline": "Le parcours ne pardonne pas.",
     "quote": "Un saut raté et tout s'arrête.",
     "passive": {
@@ -2669,14 +2670,14 @@
       {
         "name": "Ligne d'arrivée",
         "cost": 1,
-        "power": 21,
-        "heal": 7
+        "power": 18,
+        "heal": 6
       },
       {
         "name": "Glissade",
         "cost": 3,
-        "power": 31,
-        "rage": 5
+        "power": 26,
+        "rage": 4
       }
     ],
     "art": {
@@ -2706,28 +2707,28 @@
     "name": "Gacha Online RP",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 108,
+    "hp": 99,
     "tagline": "Ta maison, ton style.",
     "quote": "Une ville ne se construit pas seule.",
     "passive": {
       "key": "shieldStart",
-      "value": 10,
+      "value": 9,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 10 de bouclier."
+      "text": "Commence le combat avec 9 de bouclier."
     },
     "attacks": [
       {
         "name": "Plan de la ville",
         "cost": 1,
-        "power": 18,
-        "shield": 9
+        "power": 16,
+        "shield": 8
       },
       {
         "name": "Construction",
         "cost": 2,
-        "power": 33,
+        "power": 28,
         "burn": [
-          4,
+          3,
           2
         ]
       }
@@ -2759,26 +2760,26 @@
     "name": "Build A Boat For Treasure",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 107,
+    "hp": 112,
     "tagline": "Ta maison, ton style.",
     "quote": "Ma base, ma loi.",
     "passive": {
       "key": "shieldStart",
-      "value": 10,
+      "value": 11,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 10 de bouclier."
+      "text": "Commence le combat avec 11 de bouclier."
     },
     "attacks": [
       {
         "name": "Mur de briques",
         "cost": 1,
-        "power": 20,
+        "power": 21,
         "heal": 6
       },
       {
         "name": "Construction",
         "cost": 3,
-        "power": 24,
+        "power": 26,
         "life": true
       }
     ],
@@ -2809,26 +2810,26 @@
     "name": "Build Your Pixel World!",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 103,
+    "hp": 112,
     "tagline": "Ta maison, ton style.",
     "quote": "Ici, je décide de tout.",
     "passive": {
       "key": "shieldStart",
-      "value": 11,
+      "value": 12,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 11 de bouclier."
+      "text": "Commence le combat avec 12 de bouclier."
     },
     "attacks": [
       {
         "name": "Construction",
         "cost": 1,
-        "power": 20
+        "power": 23
       },
       {
         "name": "Toit solide",
         "cost": 3,
-        "power": 33,
-        "shield": 11
+        "power": 37,
+        "shield": 12
       }
     ],
     "art": {
@@ -2858,27 +2859,27 @@
     "name": "Catalog Avatar Runway",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 110,
+    "hp": 112,
     "tagline": "Ta ville, tes règles.",
     "quote": "Une ville ne se construit pas seule.",
     "passive": {
       "key": "shieldStart",
-      "value": 12,
+      "value": 14,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 12 de bouclier."
+      "text": "Commence le combat avec 14 de bouclier."
     },
     "attacks": [
       {
         "name": "Plan de la ville",
         "cost": 1,
-        "power": 19
+        "power": 23
       },
       {
         "name": "Toit solide",
         "cost": 3,
-        "power": 29,
+        "power": 34,
         "burn": [
-          4,
+          5,
           2
         ]
       }
@@ -2923,12 +2924,12 @@
       {
         "name": "Automatisation",
         "cost": 1,
-        "power": 18
+        "power": 19
       },
       {
         "name": "Click rapide",
         "cost": 3,
-        "power": 24,
+        "power": 25,
         "life": true
       }
     ],
@@ -2959,7 +2960,7 @@
     "name": "Jupiter Incident: 2011",
     "family": "survie",
     "rarity": "rare",
-    "hp": 101,
+    "hp": 103,
     "tagline": "Un abri, et tu survis.",
     "quote": "Le danger ne dort jamais.",
     "passive": {
@@ -2972,12 +2973,12 @@
       {
         "name": "Signal de détresse",
         "cost": 1,
-        "power": 21
+        "power": 22
       },
       {
         "name": "Barricade",
         "cost": 3,
-        "power": 29,
+        "power": 30,
         "life": true
       }
     ],
@@ -3008,7 +3009,7 @@
     "name": "Tap Simulator REBORN",
     "family": "simu",
     "rarity": "epique",
-    "hp": 111,
+    "hp": 104,
     "tagline": "Une récolte, un empire.",
     "quote": "Encore une seconde de farm.",
     "passive": {
@@ -3021,13 +3022,13 @@
       {
         "name": "Coffre",
         "cost": 1,
-        "power": 24,
-        "heal": 5
+        "power": 19,
+        "heal": 4
       },
       {
         "name": "Achat en gros",
         "cost": 2,
-        "power": 31,
+        "power": 24,
         "life": true
       }
     ],
@@ -3058,7 +3059,7 @@
     "name": "NewSmith RP",
     "family": "creatif",
     "rarity": "epique",
-    "hp": 111,
+    "hp": 110,
     "tagline": "Construis, décore, recommence.",
     "quote": "Ici, je décide de tout.",
     "passive": {
@@ -3077,7 +3078,7 @@
       {
         "name": "Plan de la ville",
         "cost": 3,
-        "power": 37,
+        "power": 36,
         "rage": 3
       }
     ],
@@ -3108,7 +3109,7 @@
     "name": "DONT SPLASH",
     "family": "horreur",
     "rarity": "epique",
-    "hp": 110,
+    "hp": 117,
     "tagline": "Le bruit vient de ta gauche.",
     "quote": "La lampe ne suffit pas.",
     "passive": {
@@ -3121,12 +3122,12 @@
       {
         "name": "Cri dans le noir",
         "cost": 1,
-        "power": 23
+        "power": 24
       },
       {
         "name": "Porte claquée",
         "cost": 2,
-        "power": 30,
+        "power": 31,
         "pierce": true
       }
     ],
@@ -3157,25 +3158,25 @@
     "name": "Survive Your Ideas",
     "family": "survie",
     "rarity": "epique",
-    "hp": 104,
+    "hp": 112,
     "tagline": "Cours, il arrive.",
     "quote": "Le dernier round est le plus long.",
     "passive": {
       "key": "shieldStart",
-      "value": 12,
+      "value": 13,
       "name": "Abri",
-      "text": "Commence le combat avec 12 de bouclier."
+      "text": "Commence le combat avec 13 de bouclier."
     },
     "attacks": [
       {
         "name": "Ration",
         "cost": 1,
-        "power": 23
+        "power": 25
       },
       {
         "name": "Signal de détresse",
         "cost": 3,
-        "power": 32,
+        "power": 35,
         "rage": 4
       }
     ],
@@ -3206,7 +3207,7 @@
     "name": "fight in a town",
     "family": "combat",
     "rarity": "epique",
-    "hp": 113,
+    "hp": 104,
     "tagline": "Un seul tour peut tout changer.",
     "quote": "La victoire ne se partage pas.",
     "passive": {
@@ -3219,13 +3220,13 @@
       {
         "name": "Frappe rapide",
         "cost": 1,
-        "power": 21,
-        "heal": 7
+        "power": 19,
+        "heal": 6
       },
       {
         "name": "Blocage",
         "cost": 3,
-        "power": 30,
+        "power": 26,
         "life": true
       }
     ],
@@ -3256,25 +3257,25 @@
     "name": "Cameraman Tower Defense",
     "family": "simu",
     "rarity": "epique",
-    "hp": 106,
+    "hp": 118,
     "tagline": "Les chiffres montent vite.",
     "quote": "Encore une seconde de farm.",
     "passive": {
       "key": "regen",
-      "value": 7,
+      "value": 9,
       "name": "Rendement",
-      "text": "Soigne 7 PV à la fin de ton tour."
+      "text": "Soigne 9 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Récolte",
         "cost": 1,
-        "power": 24
+        "power": 30
       },
       {
         "name": "Achat en gros",
         "cost": 3,
-        "power": 29,
+        "power": 37,
         "pierce": true
       }
     ],
@@ -3305,26 +3306,26 @@
     "name": "San Diego Roleplay",
     "family": "creatif",
     "rarity": "epique",
-    "hp": 113,
+    "hp": 118,
     "tagline": "Ta maison, ton style.",
     "quote": "Une ville ne se construit pas seule.",
     "passive": {
       "key": "shieldStart",
-      "value": 11,
+      "value": 14,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 11 de bouclier."
+      "text": "Commence le combat avec 14 de bouclier."
     },
     "attacks": [
       {
         "name": "Mobilier",
         "cost": 1,
-        "power": 17
+        "power": 20
       },
       {
         "name": "Plan de la ville",
         "cost": 3,
-        "power": 35,
-        "shield": 11
+        "power": 41,
+        "shield": 13
       }
     ],
     "art": {
@@ -3354,26 +3355,26 @@
     "name": "Troll Grab Tower",
     "family": "simu",
     "rarity": "epique",
-    "hp": 115,
+    "hp": 105,
     "tagline": "Les chiffres montent vite.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
       "key": "regen",
-      "value": 7,
+      "value": 6,
       "name": "Rendement",
-      "text": "Soigne 7 PV à la fin de ton tour."
+      "text": "Soigne 6 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Mutation",
         "cost": 1,
-        "power": 21,
-        "shield": 8
+        "power": 18,
+        "shield": 7
       },
       {
         "name": "Automatisation",
         "cost": 3,
-        "power": 33,
+        "power": 27,
         "life": true
       }
     ],
@@ -3404,7 +3405,7 @@
     "name": "KILLSTREAK",
     "family": "combat",
     "rarity": "epique",
-    "hp": 115,
+    "hp": 112,
     "tagline": "La pression monte vite ici.",
     "quote": "La victoire ne se partage pas.",
     "passive": {
@@ -3417,13 +3418,13 @@
       {
         "name": "Coup critique",
         "cost": 1,
-        "power": 21,
+        "power": 20,
         "shield": 6
       },
       {
         "name": "Combo",
         "cost": 3,
-        "power": 29,
+        "power": 28,
         "rage": 4
       }
     ],
@@ -3454,27 +3455,27 @@
     "name": "KNIFE DUELS",
     "family": "combat",
     "rarity": "epique",
-    "hp": 111,
+    "hp": 104,
     "tagline": "Un seul tour peut tout changer.",
     "quote": "La victoire ne se partage pas.",
     "passive": {
       "key": "power",
-      "value": 6,
+      "value": 4,
       "name": "Acharnement",
-      "text": "+6 dégâts sur chaque attaque."
+      "text": "+4 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Combo",
         "cost": 1,
-        "power": 24,
-        "shield": 8
+        "power": 15,
+        "shield": 5
       },
       {
         "name": "Coup critique",
         "cost": 2,
-        "power": 38,
-        "rage": 4
+        "power": 23,
+        "rage": 3
       }
     ],
     "art": {
@@ -3504,25 +3505,25 @@
     "name": "War Tycoon",
     "family": "simu",
     "rarity": "epique",
-    "hp": 113,
+    "hp": 118,
     "tagline": "Farm, farm, encore farm.",
     "quote": "Encore une seconde de farm.",
     "passive": {
       "key": "regen",
-      "value": 6,
+      "value": 7,
       "name": "Rendement",
-      "text": "Soigne 6 PV à la fin de ton tour."
+      "text": "Soigne 7 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Click rapide",
         "cost": 1,
-        "power": 18
+        "power": 22
       },
       {
         "name": "Boost",
         "cost": 3,
-        "power": 36,
+        "power": 44,
         "pierce": true
       }
     ],
@@ -3553,7 +3554,7 @@
     "name": "Deagle Arena",
     "family": "combat",
     "rarity": "epique",
-    "hp": 114,
+    "hp": 108,
     "tagline": "Un seul tour peut tout changer.",
     "quote": "Chaque duel laisse une marque.",
     "passive": {
@@ -3566,12 +3567,12 @@
       {
         "name": "Charge",
         "cost": 1,
-        "power": 18
+        "power": 16
       },
       {
         "name": "Frappe rapide",
         "cost": 3,
-        "power": 30,
+        "power": 27,
         "life": true
       }
     ],
@@ -3602,7 +3603,7 @@
     "name": "Metro Life City RP",
     "family": "creatif",
     "rarity": "epique",
-    "hp": 107,
+    "hp": 111,
     "tagline": "Un bloc après l'autre.",
     "quote": "Ici, je décide de tout.",
     "passive": {
@@ -3615,13 +3616,13 @@
       {
         "name": "Toit solide",
         "cost": 1,
-        "power": 24,
+        "power": 25,
         "heal": 4
       },
       {
         "name": "Clôture",
         "cost": 3,
-        "power": 38,
+        "power": 39,
         "shield": 11
       }
     ],
@@ -3652,25 +3653,25 @@
     "name": "Gym Star Simulator",
     "family": "simu",
     "rarity": "epique",
-    "hp": 104,
+    "hp": 105,
     "tagline": "Les chiffres montent vite.",
     "quote": "Un de plus et j'arrête.",
     "passive": {
       "key": "regen",
-      "value": 6,
+      "value": 5,
       "name": "Rendement",
-      "text": "Soigne 6 PV à la fin de ton tour."
+      "text": "Soigne 5 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Mutation",
         "cost": 1,
-        "power": 20
+        "power": 19
       },
       {
         "name": "Coffre",
         "cost": 3,
-        "power": 34,
+        "power": 32,
         "life": true
       }
     ],
@@ -3701,25 +3702,25 @@
     "name": "My Gun Store",
     "family": "combat",
     "rarity": "epique",
-    "hp": 107,
+    "hp": 104,
     "tagline": "Ta lame ne tremble pas.",
     "quote": "Chaque duel laisse une marque.",
     "passive": {
       "key": "power",
-      "value": 5,
+      "value": 3,
       "name": "Acharnement",
-      "text": "+5 dégâts sur chaque attaque."
+      "text": "+3 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Coup critique",
         "cost": 1,
-        "power": 22
+        "power": 13
       },
       {
         "name": "Lame croisée",
         "cost": 2,
-        "power": 38,
+        "power": 23,
         "life": true
       }
     ],
@@ -3750,26 +3751,26 @@
     "name": "LifeSteal PVP!",
     "family": "combat",
     "rarity": "epique",
-    "hp": 112,
+    "hp": 104,
     "tagline": "Ta lame ne tremble pas.",
     "quote": "Chaque duel laisse une marque.",
     "passive": {
       "key": "power",
-      "value": 6,
+      "value": 5,
       "name": "Acharnement",
-      "text": "+6 dégâts sur chaque attaque."
+      "text": "+5 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Blocage",
         "cost": 1,
-        "power": 18,
-        "shield": 8
+        "power": 16,
+        "shield": 7
       },
       {
         "name": "Coup critique",
         "cost": 2,
-        "power": 30,
+        "power": 28,
         "burn": [
           3,
           2
@@ -3803,7 +3804,7 @@
     "name": "Fake Sick!",
     "family": "survie",
     "rarity": "epique",
-    "hp": 112,
+    "hp": 114,
     "tagline": "Le refuge est loin.",
     "quote": "Survivre, c'est déjà gagner.",
     "passive": {
@@ -3816,12 +3817,12 @@
       {
         "name": "Abri de fortune",
         "cost": 1,
-        "power": 22
+        "power": 23
       },
       {
         "name": "Ration",
         "cost": 3,
-        "power": 31,
+        "power": 33,
         "rage": 5
       }
     ],
@@ -3852,27 +3853,27 @@
     "name": "Realistic Climbing Game",
     "family": "aventure",
     "rarity": "epique",
-    "hp": 111,
+    "hp": 118,
     "tagline": "Le parcours ne pardonne pas.",
     "quote": "Personne ne t'attend en haut.",
     "passive": {
       "key": "armor",
-      "value": 5,
+      "value": 6,
       "name": "Agilité",
-      "text": "Subit 5 dégâts de moins sur chaque attaque."
+      "text": "Subit 6 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Saut périlleux",
         "cost": 1,
-        "power": 19
+        "power": 21
       },
       {
         "name": "Glissade",
         "cost": 3,
-        "power": 29,
+        "power": 32,
         "burn": [
-          5,
+          6,
           2
         ]
       }
@@ -3904,26 +3905,26 @@
     "name": "Pixel Arena",
     "family": "combat",
     "rarity": "epique",
-    "hp": 114,
+    "hp": 118,
     "tagline": "La pression monte vite ici.",
     "quote": "Chaque duel laisse une marque.",
     "passive": {
       "key": "power",
-      "value": 5,
+      "value": 6,
       "name": "Acharnement",
-      "text": "+5 dégâts sur chaque attaque."
+      "text": "+6 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Blocage",
         "cost": 1,
-        "power": 20,
-        "heal": 6
+        "power": 22,
+        "heal": 7
       },
       {
         "name": "Charge",
         "cost": 3,
-        "power": 28,
+        "power": 30,
         "pierce": true
       }
     ],
@@ -3959,21 +3960,21 @@
     "quote": "Un de plus et j'arrête.",
     "passive": {
       "key": "regen",
-      "value": 5,
+      "value": 4,
       "name": "Rendement",
-      "text": "Soigne 5 PV à la fin de ton tour."
+      "text": "Soigne 4 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Automatisation",
         "cost": 1,
-        "power": 22
+        "power": 18
       },
       {
         "name": "Récolte",
         "cost": 2,
-        "power": 37,
-        "shield": 13
+        "power": 29,
+        "shield": 10
       }
     ],
     "art": {
@@ -4003,7 +4004,7 @@
     "name": "Ragdoll City",
     "family": "creatif",
     "rarity": "legendaire",
-    "hp": 112,
+    "hp": 110,
     "tagline": "Ici, tout se construit.",
     "quote": "Ma base, ma loi.",
     "passive": {
@@ -4016,13 +4017,13 @@
       {
         "name": "Construction",
         "cost": 1,
-        "power": 27,
+        "power": 26,
         "shield": 8
       },
       {
         "name": "Plan de la ville",
         "cost": 2,
-        "power": 36,
+        "power": 34,
         "shield": 9
       }
     ],
@@ -4053,7 +4054,7 @@
     "name": "Kitten Game",
     "family": "simu",
     "rarity": "legendaire",
-    "hp": 118,
+    "hp": 119,
     "tagline": "Les chiffres montent vite.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
@@ -4072,7 +4073,7 @@
       {
         "name": "Click rapide",
         "cost": 3,
-        "power": 37,
+        "power": 38,
         "shield": 12
       }
     ],
@@ -4103,28 +4104,28 @@
     "name": "Greenville RP",
     "family": "creatif",
     "rarity": "legendaire",
-    "hp": 112,
+    "hp": 110,
     "tagline": "Un bloc après l'autre.",
     "quote": "Ma base, ma loi.",
     "passive": {
       "key": "shieldStart",
-      "value": 15,
+      "value": 8,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 15 de bouclier."
+      "text": "Commence le combat avec 8 de bouclier."
     },
     "attacks": [
       {
         "name": "Décoration",
         "cost": 1,
-        "power": 24,
-        "heal": 4
+        "power": 18,
+        "heal": 3
       },
       {
         "name": "Construction",
         "cost": 2,
-        "power": 43,
+        "power": 33,
         "burn": [
-          4,
+          3,
           2
         ]
       }
@@ -4156,26 +4157,26 @@
     "name": "Realistic Ragdoll MMA",
     "family": "combat",
     "rarity": "legendaire",
-    "hp": 113,
+    "hp": 111,
     "tagline": "Le dernier debout gagne.",
     "quote": "Frappe le premier, frappe fort.",
     "passive": {
       "key": "power",
-      "value": 7,
+      "value": 6,
       "name": "Acharnement",
-      "text": "+7 dégâts sur chaque attaque."
+      "text": "+6 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Combo",
         "cost": 1,
-        "power": 24
+        "power": 21
       },
       {
         "name": "Coup critique",
         "cost": 3,
-        "power": 42,
-        "rage": 5
+        "power": 37,
+        "rage": 4
       }
     ],
     "art": {
@@ -4210,21 +4211,21 @@
     "quote": "Chaque duel laisse une marque.",
     "passive": {
       "key": "power",
-      "value": 7,
+      "value": 5,
       "name": "Acharnement",
-      "text": "+7 dégâts sur chaque attaque."
+      "text": "+5 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Coup critique",
         "cost": 1,
-        "power": 22
+        "power": 16
       },
       {
         "name": "Contre-attaque",
         "cost": 2,
-        "power": 43,
-        "shield": 11
+        "power": 30,
+        "shield": 8
       }
     ],
     "art": {
@@ -4254,26 +4255,26 @@
     "name": "Button Battles",
     "family": "combat",
     "rarity": "legendaire",
-    "hp": 114,
+    "hp": 111,
     "tagline": "Un seul tour peut tout changer.",
     "quote": "La victoire ne se partage pas.",
     "passive": {
       "key": "power",
-      "value": 7,
+      "value": 6,
       "name": "Acharnement",
-      "text": "+7 dégâts sur chaque attaque."
+      "text": "+6 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Charge",
         "cost": 1,
-        "power": 27,
+        "power": 25,
         "heal": 4
       },
       {
         "name": "Lame croisée",
         "cost": 2,
-        "power": 35,
+        "power": 32,
         "pierce": true
       }
     ],
@@ -4304,26 +4305,26 @@
     "name": "Jutsu Evolution",
     "family": "simu",
     "rarity": "legendaire",
-    "hp": 116,
+    "hp": 110,
     "tagline": "Une récolte, un empire.",
     "quote": "Un de plus et j'arrête.",
     "passive": {
       "key": "regen",
-      "value": 9,
+      "value": 6,
       "name": "Rendement",
-      "text": "Soigne 9 PV à la fin de ton tour."
+      "text": "Soigne 6 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Bonus d'xp",
         "cost": 1,
-        "power": 22,
-        "shield": 6
+        "power": 14,
+        "shield": 4
       },
       {
         "name": "Achat en gros",
         "cost": 2,
-        "power": 41,
+        "power": 26,
         "life": true
       }
     ],
@@ -4359,21 +4360,21 @@
     "quote": "Le dernier round est le plus long.",
     "passive": {
       "key": "shieldStart",
-      "value": 13,
+      "value": 12,
       "name": "Abri",
-      "text": "Commence le combat avec 13 de bouclier."
+      "text": "Commence le combat avec 12 de bouclier."
     },
     "attacks": [
       {
         "name": "Dernier souffle",
         "cost": 1,
-        "power": 22,
-        "shield": 7
+        "power": 19,
+        "shield": 6
       },
       {
         "name": "Signal de détresse",
         "cost": 3,
-        "power": 40,
+        "power": 35,
         "life": true
       }
     ],
@@ -4404,26 +4405,26 @@
     "name": "Ability Arena",
     "family": "combat",
     "rarity": "legendaire",
-    "hp": 116,
+    "hp": 111,
     "tagline": "Ta lame ne tremble pas.",
     "quote": "Frappe le premier, frappe fort.",
     "passive": {
       "key": "power",
-      "value": 6,
+      "value": 5,
       "name": "Acharnement",
-      "text": "+6 dégâts sur chaque attaque."
+      "text": "+5 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Frappe rapide",
         "cost": 1,
-        "power": 20
+        "power": 18
       },
       {
         "name": "Lame croisée",
         "cost": 3,
-        "power": 43,
-        "rage": 5
+        "power": 39,
+        "rage": 4
       }
     ],
     "art": {
@@ -4453,7 +4454,7 @@
     "name": "Escape Running Head",
     "family": "aventure",
     "rarity": "legendaire",
-    "hp": 116,
+    "hp": 110,
     "tagline": "Chaque plateforme est un piège.",
     "quote": "Le temps est ton seul ennemi.",
     "passive": {
@@ -4466,13 +4467,13 @@
       {
         "name": "Rebond",
         "cost": 1,
-        "power": 21,
-        "heal": 7
+        "power": 19,
+        "heal": 6
       },
       {
         "name": "Course en avant",
         "cost": 3,
-        "power": 36,
+        "power": 32,
         "life": true
       }
     ],
@@ -4503,26 +4504,26 @@
     "name": "Destroy SCP Monsters",
     "family": "combat",
     "rarity": "legendaire",
-    "hp": 119,
+    "hp": 110,
     "tagline": "Le dernier debout gagne.",
     "quote": "La victoire ne se partage pas.",
     "passive": {
       "key": "power",
-      "value": 7,
+      "value": 5,
       "name": "Acharnement",
-      "text": "+7 dégâts sur chaque attaque."
+      "text": "+5 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Coup critique",
         "cost": 1,
-        "power": 26
+        "power": 19
       },
       {
         "name": "Assaut",
         "cost": 2,
-        "power": 41,
-        "shield": 13
+        "power": 30,
+        "shield": 9
       }
     ],
     "art": {
@@ -4552,25 +4553,25 @@
     "name": "Survive the Apocalypse",
     "family": "survie",
     "rarity": "legendaire",
-    "hp": 108,
+    "hp": 120,
     "tagline": "Cours, il arrive.",
     "quote": "Le dernier round est le plus long.",
     "passive": {
       "key": "shieldStart",
-      "value": 12,
+      "value": 13,
       "name": "Abri",
-      "text": "Commence le combat avec 12 de bouclier."
+      "text": "Commence le combat avec 13 de bouclier."
     },
     "attacks": [
       {
         "name": "Ration",
         "cost": 1,
-        "power": 26
+        "power": 29
       },
       {
         "name": "Abri de fortune",
         "cost": 3,
-        "power": 40,
+        "power": 45,
         "burn": [
           4,
           2
@@ -4604,25 +4605,25 @@
     "name": "Unseen Liminality",
     "family": "horreur",
     "rarity": "legendaire",
-    "hp": 112,
+    "hp": 121,
     "tagline": "Le bruit vient de ta gauche.",
     "quote": "La lampe ne suffit pas.",
     "passive": {
       "key": "armor",
-      "value": 5,
+      "value": 6,
       "name": "Sang-froid",
-      "text": "Subit 5 dégâts de moins sur chaque attaque."
+      "text": "Subit 6 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Cri dans le noir",
         "cost": 1,
-        "power": 23
+        "power": 25
       },
       {
         "name": "Sursaut",
         "cost": 3,
-        "power": 34,
+        "power": 36,
         "rage": 3
       }
     ],
@@ -4653,7 +4654,7 @@
     "name": "Phonk Edit Tower",
     "family": "aventure",
     "rarity": "legendaire",
-    "hp": 109,
+    "hp": 110,
     "tagline": "Un saut de plus et tu y es.",
     "quote": "Le temps est ton seul ennemi.",
     "passive": {
@@ -4706,25 +4707,25 @@
     "name": "Climb Scary Santa Tower",
     "family": "horreur",
     "rarity": "mythique",
-    "hp": 114,
+    "hp": 116,
     "tagline": "Le bruit vient de ta gauche.",
     "quote": "Il te suit depuis le début.",
     "passive": {
       "key": "armor",
-      "value": 7,
+      "value": 6,
       "name": "Sang-froid",
-      "text": "Subit 7 dégâts de moins sur chaque attaque."
+      "text": "Subit 6 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Cri dans le noir",
         "cost": 1,
-        "power": 24
+        "power": 23
       },
       {
         "name": "Sursaut",
         "cost": 3,
-        "power": 40,
+        "power": 37,
         "rage": 5
       }
     ],
@@ -4755,26 +4756,26 @@
     "name": "Anime Ability Arena",
     "family": "combat",
     "rarity": "mythique",
-    "hp": 115,
+    "hp": 116,
     "tagline": "La pression monte vite ici.",
     "quote": "Chaque duel laisse une marque.",
     "passive": {
       "key": "power",
-      "value": 7,
+      "value": 5,
       "name": "Acharnement",
-      "text": "+7 dégâts sur chaque attaque."
+      "text": "+5 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Assaut",
         "cost": 1,
-        "power": 24,
-        "heal": 7
+        "power": 18,
+        "heal": 5
       },
       {
         "name": "Combo",
         "cost": 3,
-        "power": 41,
+        "power": 32,
         "life": true
       }
     ],
@@ -4805,25 +4806,25 @@
     "name": "Would You Rather: Boys",
     "family": "creatif",
     "rarity": "mythique",
-    "hp": 111,
+    "hp": 128,
     "tagline": "Un bloc après l'autre.",
     "quote": "Une ville ne se construit pas seule.",
     "passive": {
       "key": "shieldStart",
-      "value": 14,
+      "value": 16,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 14 de bouclier."
+      "text": "Commence le combat avec 16 de bouclier."
     },
     "attacks": [
       {
         "name": "Plan de la ville",
         "cost": 1,
-        "power": 31
+        "power": 36
       },
       {
         "name": "Mur de briques",
         "cost": 3,
-        "power": 43,
+        "power": 50,
         "pierce": true
       }
     ],
@@ -4854,26 +4855,26 @@
     "name": "Toilet World Roleplay 2",
     "family": "creatif",
     "rarity": "mythique",
-    "hp": 112,
+    "hp": 117,
     "tagline": "Ta ville, tes règles.",
     "quote": "Ici, je décide de tout.",
     "passive": {
       "key": "shieldStart",
-      "value": 15,
+      "value": 14,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 15 de bouclier."
+      "text": "Commence le combat avec 14 de bouclier."
     },
     "attacks": [
       {
         "name": "Mobilier",
         "cost": 1,
-        "power": 24,
+        "power": 23,
         "heal": 6
       },
       {
         "name": "Plan de la ville",
         "cost": 3,
-        "power": 40,
+        "power": 38,
         "life": true
       }
     ],
@@ -4904,26 +4905,26 @@
     "name": "Team School Breakout!",
     "family": "aventure",
     "rarity": "mythique",
-    "hp": 112,
+    "hp": 116,
     "tagline": "Le parcours ne pardonne pas.",
     "quote": "Personne ne t'attend en haut.",
     "passive": {
       "key": "armor",
-      "value": 8,
+      "value": 6,
       "name": "Agilité",
-      "text": "Subit 8 dégâts de moins sur chaque attaque."
+      "text": "Subit 6 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Course en avant",
         "cost": 1,
-        "power": 30
+        "power": 24
       },
       {
         "name": "Rebond",
         "cost": 2,
-        "power": 46,
-        "shield": 9
+        "power": 36,
+        "shield": 7
       }
     ],
     "art": {
@@ -4953,25 +4954,25 @@
     "name": "Build and Survive",
     "family": "creatif",
     "rarity": "mythique",
-    "hp": 122,
+    "hp": 116,
     "tagline": "Construis, décore, recommence.",
     "quote": "Ici, je décide de tout.",
     "passive": {
       "key": "shieldStart",
-      "value": 15,
+      "value": 13,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 15 de bouclier."
+      "text": "Commence le combat avec 13 de bouclier."
     },
     "attacks": [
       {
         "name": "Mobilier",
         "cost": 1,
-        "power": 28
+        "power": 25
       },
       {
         "name": "Clôture",
         "cost": 3,
-        "power": 43,
+        "power": 39,
         "life": true
       }
     ],
@@ -5002,27 +5003,27 @@
     "name": "Vox Seas",
     "family": "aventure",
     "rarity": "legendaire",
-    "hp": 126,
+    "hp": 124,
     "tagline": "Prends le large, deviens une légende.",
     "quote": "Chaque légende commence en mer.",
     "passive": {
       "key": "power",
-      "value": 4,
+      "value": 5,
       "name": "Lame des mers",
-      "text": "+4 dégâts sur chaque attaque."
+      "text": "+5 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Sabre de bord",
         "cost": 1,
-        "power": 17,
-        "heal": 6
+        "power": 19,
+        "heal": 7
       },
       {
         "name": "Bordée de canon",
         "cost": 3,
-        "power": 42,
-        "shield": 8
+        "power": 47,
+        "shield": 9
       }
     ],
     "art": {
@@ -5052,20 +5053,20 @@
     "name": "The Corner",
     "family": "creatif",
     "rarity": "epique",
-    "hp": 106,
+    "hp": 104,
     "tagline": "Pose-toi, discute, refais le monde.",
     "quote": "Le coin des bonnes soirées.",
     "passive": {
       "key": "shieldStart",
-      "value": 12,
+      "value": 11,
       "name": "Coin à l'abri",
-      "text": "Commence le combat avec 12 de bouclier."
+      "text": "Commence le combat avec 11 de bouclier."
     },
     "attacks": [
       {
         "name": "Potins",
         "cost": 1,
-        "power": 15,
+        "power": 14,
         "weaken": [
           3,
           2
@@ -5074,7 +5075,7 @@
       {
         "name": "Soirée au corner",
         "cost": 2,
-        "power": 30,
+        "power": 28,
         "heal": 9
       }
     ],
@@ -5105,7 +5106,7 @@
     "name": "Akayuki",
     "family": "combat",
     "rarity": "mythique",
-    "hp": 72,
+    "hp": 116,
     "tagline": "Une seule frappe suffit.",
     "quote": "La lame ne pardonne pas.",
     "passive": {
@@ -5123,7 +5124,7 @@
       {
         "name": "Floraison d'acier",
         "cost": 3,
-        "power": 48,
+        "power": 49,
         "pierce": true
       }
     ],
@@ -5154,7 +5155,7 @@
     "name": "Anime Pixel Legends",
     "family": "aventure",
     "rarity": "commune",
-    "hp": 99,
+    "hp": 98,
     "tagline": "Cours, saute, recommence.",
     "quote": "Personne ne t'attend en haut.",
     "passive": {
@@ -5203,26 +5204,26 @@
     "name": "Snipe For Animals",
     "family": "simu",
     "rarity": "commune",
-    "hp": 98,
+    "hp": 92,
     "tagline": "Le compteur ne s'arrête jamais.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
       "key": "regen",
-      "value": 5,
+      "value": 4,
       "name": "Rendement",
-      "text": "Soigne 5 PV à la fin de ton tour."
+      "text": "Soigne 4 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Click rapide",
         "cost": 1,
-        "power": 12,
-        "heal": 5
+        "power": 10,
+        "heal": 4
       },
       {
         "name": "Bonus d'xp",
         "cost": 2,
-        "power": 24,
+        "power": 20,
         "life": true
       }
     ],
@@ -5253,7 +5254,7 @@
     "name": "Chop a Tree and Grow an Egg",
     "family": "simu",
     "rarity": "commune",
-    "hp": 100,
+    "hp": 105,
     "tagline": "Farm, farm, encore farm.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
@@ -5266,13 +5267,13 @@
       {
         "name": "Récolte",
         "cost": 1,
-        "power": 13
+        "power": 14
       },
       {
         "name": "Click rapide",
         "cost": 3,
-        "power": 29,
-        "shield": 11
+        "power": 30,
+        "shield": 12
       }
     ],
     "art": {
@@ -5320,7 +5321,7 @@
       {
         "name": "Plateforme piégée",
         "cost": 3,
-        "power": 28,
+        "power": 27,
         "rage": 3
       }
     ],
@@ -5370,7 +5371,7 @@
       {
         "name": "Click rapide",
         "cost": 3,
-        "power": 25,
+        "power": 26,
         "rage": 3
       }
     ],
@@ -5401,7 +5402,7 @@
     "name": "Anime Crusaders X",
     "family": "simu",
     "rarity": "commune",
-    "hp": 104,
+    "hp": 105,
     "tagline": "Le compteur ne s'arrête jamais.",
     "quote": "Un de plus et j'arrête.",
     "passive": {
@@ -5414,13 +5415,13 @@
       {
         "name": "Automatisation",
         "cost": 1,
-        "power": 17,
-        "shield": 8
+        "power": 18,
+        "shield": 9
       },
       {
         "name": "Boost",
         "cost": 3,
-        "power": 20,
+        "power": 21,
         "life": true
       }
     ],
@@ -5451,7 +5452,7 @@
     "name": "Obby but You Shrink",
     "family": "aventure",
     "rarity": "commune",
-    "hp": 95,
+    "hp": 94,
     "tagline": "Chaque plateforme est un piège.",
     "quote": "Le temps est ton seul ennemi.",
     "passive": {
@@ -5470,7 +5471,7 @@
       {
         "name": "Course en avant",
         "cost": 2,
-        "power": 24,
+        "power": 23,
         "life": true
       }
     ],
@@ -5501,7 +5502,7 @@
     "name": "Steal an Anime Pack",
     "family": "combat",
     "rarity": "commune",
-    "hp": 99,
+    "hp": 92,
     "tagline": "Le dernier debout gagne.",
     "quote": "Frappe le premier, frappe fort.",
     "passive": {
@@ -5514,12 +5515,12 @@
       {
         "name": "Combo",
         "cost": 1,
-        "power": 13
+        "power": 12
       },
       {
         "name": "Lame croisée",
         "cost": 3,
-        "power": 29,
+        "power": 26,
         "life": true
       }
     ],
@@ -5550,25 +5551,25 @@
     "name": "Patrol Sim",
     "family": "simu",
     "rarity": "commune",
-    "hp": 104,
+    "hp": 96,
     "tagline": "Une récolte, un empire.",
     "quote": "Encore une seconde de farm.",
     "passive": {
       "key": "regen",
-      "value": 6,
+      "value": 5,
       "name": "Rendement",
-      "text": "Soigne 6 PV à la fin de ton tour."
+      "text": "Soigne 5 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Bonus d'xp",
         "cost": 1,
-        "power": 18
+        "power": 16
       },
       {
         "name": "Mutation",
         "cost": 3,
-        "power": 29,
+        "power": 26,
         "rage": 4
       }
     ],
@@ -5599,7 +5600,7 @@
     "name": "Dead Rails",
     "family": "aventure",
     "rarity": "commune",
-    "hp": 95,
+    "hp": 106,
     "tagline": "Cours, saute, recommence.",
     "quote": "Le temps est ton seul ennemi.",
     "passive": {
@@ -5612,13 +5613,13 @@
       {
         "name": "Ligne d'arrivée",
         "cost": 1,
-        "power": 15,
-        "shield": 5
+        "power": 18,
+        "shield": 6
       },
       {
         "name": "Saut périlleux",
         "cost": 3,
-        "power": 21,
+        "power": 23,
         "rage": 4
       }
     ],
@@ -5649,7 +5650,7 @@
     "name": "DON'T TRUST YOUR FRIENDS",
     "family": "horreur",
     "rarity": "rare",
-    "hp": 103,
+    "hp": 104,
     "tagline": "Le bruit vient de ta gauche.",
     "quote": "Le silence n'est pas bon signe.",
     "passive": {
@@ -5698,26 +5699,26 @@
     "name": "Build a Bakery",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 110,
+    "hp": 98,
     "tagline": "Ta ville, tes règles.",
     "quote": "Ma base, ma loi.",
     "passive": {
       "key": "shieldStart",
-      "value": 11,
+      "value": 9,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 11 de bouclier."
+      "text": "Commence le combat avec 9 de bouclier."
     },
     "attacks": [
       {
         "name": "Mur de briques",
         "cost": 1,
-        "power": 16
+        "power": 14
       },
       {
         "name": "Décoration",
         "cost": 2,
-        "power": 33,
-        "shield": 12
+        "power": 28,
+        "shield": 10
       }
     ],
     "art": {
@@ -5747,7 +5748,7 @@
     "name": "Creatures of Sonaria Survive",
     "family": "aventure",
     "rarity": "rare",
-    "hp": 100,
+    "hp": 112,
     "tagline": "Le parcours ne pardonne pas.",
     "quote": "Personne ne t'attend en haut.",
     "passive": {
@@ -5760,14 +5761,14 @@
       {
         "name": "Chute contrôlée",
         "cost": 1,
-        "power": 16,
-        "shield": 6
+        "power": 19,
+        "shield": 7
       },
       {
         "name": "Glissade",
         "cost": 3,
-        "power": 29,
-        "shield": 12
+        "power": 35,
+        "shield": 14
       }
     ],
     "art": {
@@ -5797,7 +5798,7 @@
     "name": "Attack on Titan Revolution",
     "family": "aventure",
     "rarity": "rare",
-    "hp": 101,
+    "hp": 112,
     "tagline": "Le parcours ne pardonne pas.",
     "quote": "Personne ne t'attend en haut.",
     "passive": {
@@ -5810,14 +5811,14 @@
       {
         "name": "Chute contrôlée",
         "cost": 1,
-        "power": 21
+        "power": 26
       },
       {
         "name": "Rebond",
         "cost": 3,
-        "power": 26,
+        "power": 32,
         "burn": [
-          3,
+          4,
           2
         ]
       }
@@ -5849,27 +5850,27 @@
     "name": "13 Days to Escape",
     "family": "aventure",
     "rarity": "rare",
-    "hp": 100,
+    "hp": 99,
     "tagline": "Chaque plateforme est un piège.",
     "quote": "Le temps est ton seul ennemi.",
     "passive": {
       "key": "armor",
-      "value": 4,
+      "value": 3,
       "name": "Agilité",
-      "text": "Subit 4 dégâts de moins sur chaque attaque."
+      "text": "Subit 3 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Ascension",
         "cost": 1,
-        "power": 17,
-        "heal": 5
+        "power": 15,
+        "heal": 4
       },
       {
         "name": "Chute contrôlée",
         "cost": 2,
-        "power": 30,
-        "shield": 12
+        "power": 26,
+        "shield": 10
       }
     ],
     "art": {
@@ -5899,7 +5900,7 @@
     "name": "Reverse Tower Defense",
     "family": "simu",
     "rarity": "rare",
-    "hp": 100,
+    "hp": 99,
     "tagline": "Encore un coup, tu es riche.",
     "quote": "Encore une seconde de farm.",
     "passive": {
@@ -5912,12 +5913,12 @@
       {
         "name": "Achat en gros",
         "cost": 1,
-        "power": 14
+        "power": 13
       },
       {
         "name": "Bonus d'xp",
         "cost": 2,
-        "power": 25,
+        "power": 24,
         "burn": [
           5,
           2
@@ -5951,7 +5952,7 @@
     "name": "DONT SLIP",
     "family": "aventure",
     "rarity": "rare",
-    "hp": 100,
+    "hp": 111,
     "tagline": "Le bout du chemin se mérite.",
     "quote": "Un saut raté et tout s'arrête.",
     "passive": {
@@ -5964,13 +5965,13 @@
       {
         "name": "Ascension",
         "cost": 1,
-        "power": 18
+        "power": 20
       },
       {
         "name": "Saut périlleux",
         "cost": 3,
-        "power": 30,
-        "shield": 13
+        "power": 33,
+        "shield": 15
       }
     ],
     "art": {
@@ -6000,7 +6001,7 @@
     "name": "Ability Craft",
     "family": "aventure",
     "rarity": "rare",
-    "hp": 104,
+    "hp": 101,
     "tagline": "Chaque plateforme est un piège.",
     "quote": "Personne ne t'attend en haut.",
     "passive": {
@@ -6013,12 +6014,12 @@
       {
         "name": "Glissade",
         "cost": 1,
-        "power": 16
+        "power": 15
       },
       {
         "name": "Plateforme piégée",
         "cost": 2,
-        "power": 28,
+        "power": 27,
         "burn": [
           3,
           2
@@ -6052,25 +6053,25 @@
     "name": "Build Your Dreams",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 102,
+    "hp": 110,
     "tagline": "Ta maison, ton style.",
     "quote": "Ici, je décide de tout.",
     "passive": {
       "key": "shieldStart",
-      "value": 10,
+      "value": 11,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 10 de bouclier."
+      "text": "Commence le combat avec 11 de bouclier."
     },
     "attacks": [
       {
         "name": "Coup de peinture",
         "cost": 1,
-        "power": 17
+        "power": 19
       },
       {
         "name": "Mur de briques",
         "cost": 2,
-        "power": 24,
+        "power": 27,
         "burn": [
           3,
           2
@@ -6104,7 +6105,7 @@
     "name": "Emergency Hamburg",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 111,
+    "hp": 106,
     "tagline": "Un bloc après l'autre.",
     "quote": "Une ville ne se construit pas seule.",
     "passive": {
@@ -6117,12 +6118,12 @@
       {
         "name": "Clôture",
         "cost": 1,
-        "power": 18
+        "power": 17
       },
       {
         "name": "Mur de briques",
         "cost": 3,
-        "power": 31,
+        "power": 29,
         "life": true
       }
     ],
@@ -6153,7 +6154,7 @@
     "name": "Ragdoll Restaurant",
     "family": "simu",
     "rarity": "rare",
-    "hp": 110,
+    "hp": 112,
     "tagline": "Les chiffres montent vite.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
@@ -6166,13 +6167,13 @@
       {
         "name": "Coffre",
         "cost": 1,
-        "power": 21
+        "power": 23
       },
       {
         "name": "Mutation",
         "cost": 3,
-        "power": 28,
-        "shield": 9
+        "power": 31,
+        "shield": 10
       }
     ],
     "art": {
@@ -6202,7 +6203,7 @@
     "name": "Anime Pixel Defense",
     "family": "simu",
     "rarity": "rare",
-    "hp": 108,
+    "hp": 98,
     "tagline": "Farm, farm, encore farm.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
@@ -6215,14 +6216,14 @@
       {
         "name": "Boost",
         "cost": 1,
-        "power": 18
+        "power": 16
       },
       {
         "name": "Bonus d'xp",
         "cost": 2,
-        "power": 29,
+        "power": 26,
         "burn": [
-          5,
+          4,
           2
         ]
       }
@@ -6254,7 +6255,7 @@
     "name": "Realistic Bike Crashes",
     "family": "simu",
     "rarity": "rare",
-    "hp": 103,
+    "hp": 107,
     "tagline": "Une récolte, un empire.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
@@ -6267,12 +6268,12 @@
       {
         "name": "Achat en gros",
         "cost": 1,
-        "power": 19
+        "power": 20
       },
       {
         "name": "Mutation",
         "cost": 3,
-        "power": 33,
+        "power": 36,
         "burn": [
           5,
           2
@@ -6306,7 +6307,7 @@
     "name": "Mukbang Game",
     "family": "creatif",
     "rarity": "rare",
-    "hp": 104,
+    "hp": 112,
     "tagline": "Un bloc après l'autre.",
     "quote": "Une ville ne se construit pas seule.",
     "passive": {
@@ -6319,13 +6320,13 @@
       {
         "name": "Coup de peinture",
         "cost": 1,
-        "power": 15,
-        "shield": 8
+        "power": 17,
+        "shield": 9
       },
       {
         "name": "Clôture",
         "cost": 3,
-        "power": 25,
+        "power": 28,
         "rage": 4
       }
     ],
@@ -6356,7 +6357,7 @@
     "name": "Advanced Engine Simulator",
     "family": "simu",
     "rarity": "epique",
-    "hp": 114,
+    "hp": 118,
     "tagline": "Farm, farm, encore farm.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
@@ -6369,14 +6370,14 @@
       {
         "name": "Achat en gros",
         "cost": 1,
-        "power": 16,
+        "power": 17,
         "heal": 5
       },
       {
         "name": "Récolte",
         "cost": 3,
-        "power": 34,
-        "shield": 12
+        "power": 35,
+        "shield": 13
       }
     ],
     "art": {
@@ -6406,27 +6407,27 @@
     "name": "Flood a House",
     "family": "survie",
     "rarity": "epique",
-    "hp": 105,
+    "hp": 111,
     "tagline": "Le refuge est loin.",
     "quote": "Survivre, c'est déjà gagner.",
     "passive": {
       "key": "shieldStart",
-      "value": 11,
+      "value": 12,
       "name": "Abri",
-      "text": "Commence le combat avec 11 de bouclier."
+      "text": "Commence le combat avec 12 de bouclier."
     },
     "attacks": [
       {
         "name": "Barricade",
         "cost": 1,
-        "power": 20,
+        "power": 21,
         "shield": 6
       },
       {
         "name": "Dernier souffle",
         "cost": 3,
-        "power": 38,
-        "shield": 13
+        "power": 40,
+        "shield": 14
       }
     ],
     "art": {
@@ -6456,26 +6457,26 @@
     "name": "BloxStrike",
     "family": "combat",
     "rarity": "epique",
-    "hp": 114,
+    "hp": 105,
     "tagline": "Ta lame ne tremble pas.",
     "quote": "La victoire ne se partage pas.",
     "passive": {
       "key": "power",
-      "value": 6,
+      "value": 5,
       "name": "Acharnement",
-      "text": "+6 dégâts sur chaque attaque."
+      "text": "+5 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Lame croisée",
         "cost": 1,
-        "power": 21,
-        "heal": 4
+        "power": 16,
+        "heal": 3
       },
       {
         "name": "Contre-attaque",
         "cost": 3,
-        "power": 37,
+        "power": 28,
         "life": true
       }
     ],
@@ -6506,25 +6507,25 @@
     "name": "King Legacy",
     "family": "aventure",
     "rarity": "epique",
-    "hp": 112,
+    "hp": 104,
     "tagline": "Cours, saute, recommence.",
     "quote": "Personne ne t'attend en haut.",
     "passive": {
       "key": "armor",
-      "value": 4,
+      "value": 3,
       "name": "Agilité",
-      "text": "Subit 4 dégâts de moins sur chaque attaque."
+      "text": "Subit 3 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Ligne d'arrivée",
         "cost": 1,
-        "power": 23
+        "power": 20
       },
       {
         "name": "Course en avant",
         "cost": 2,
-        "power": 31,
+        "power": 27,
         "life": true
       }
     ],
@@ -6560,22 +6561,22 @@
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
       "key": "regen",
-      "value": 7,
+      "value": 6,
       "name": "Rendement",
-      "text": "Soigne 7 PV à la fin de ton tour."
+      "text": "Soigne 6 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Boost",
         "cost": 1,
-        "power": 22,
-        "heal": 6
+        "power": 18,
+        "heal": 5
       },
       {
         "name": "Achat en gros",
         "cost": 3,
-        "power": 38,
-        "rage": 5
+        "power": 32,
+        "rage": 4
       }
     ],
     "art": {
@@ -6605,26 +6606,26 @@
     "name": "Cat Evolution",
     "family": "simu",
     "rarity": "epique",
-    "hp": 108,
+    "hp": 104,
     "tagline": "Une récolte, un empire.",
     "quote": "Un de plus et j'arrête.",
     "passive": {
       "key": "regen",
-      "value": 7,
+      "value": 6,
       "name": "Rendement",
-      "text": "Soigne 7 PV à la fin de ton tour."
+      "text": "Soigne 6 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Achat en gros",
         "cost": 1,
-        "power": 17,
+        "power": 15,
         "heal": 5
       },
       {
         "name": "Click rapide",
         "cost": 2,
-        "power": 36,
+        "power": 33,
         "pierce": true
       }
     ],
@@ -6655,26 +6656,26 @@
     "name": "Survive Your Drawing",
     "family": "survie",
     "rarity": "epique",
-    "hp": 111,
+    "hp": 118,
     "tagline": "Un abri, et tu survis.",
     "quote": "Le dernier round est le plus long.",
     "passive": {
       "key": "shieldStart",
-      "value": 10,
+      "value": 12,
       "name": "Abri",
-      "text": "Commence le combat avec 10 de bouclier."
+      "text": "Commence le combat avec 12 de bouclier."
     },
     "attacks": [
       {
         "name": "Dernier souffle",
         "cost": 1,
-        "power": 23
+        "power": 26
       },
       {
         "name": "Campement",
         "cost": 3,
-        "power": 36,
-        "shield": 10
+        "power": 42,
+        "shield": 12
       }
     ],
     "art": {
@@ -6704,7 +6705,7 @@
     "name": "Bubble Gum Simulator INFINITY",
     "family": "simu",
     "rarity": "epique",
-    "hp": 108,
+    "hp": 104,
     "tagline": "Encore un coup, tu es riche.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
@@ -6717,15 +6718,15 @@
       {
         "name": "Bonus d'xp",
         "cost": 1,
-        "power": 24,
-        "shield": 8
+        "power": 20,
+        "shield": 7
       },
       {
         "name": "Click rapide",
         "cost": 2,
-        "power": 36,
+        "power": 30,
         "burn": [
-          4,
+          3,
           2
         ]
       }
@@ -6770,13 +6771,13 @@
       {
         "name": "Frappe rapide",
         "cost": 1,
-        "power": 20,
-        "heal": 7
+        "power": 19,
+        "heal": 6
       },
       {
         "name": "Coup critique",
         "cost": 3,
-        "power": 29,
+        "power": 26,
         "life": true
       }
     ],
@@ -6807,25 +6808,25 @@
     "name": "Kamehameha Simulator",
     "family": "simu",
     "rarity": "epique",
-    "hp": 110,
+    "hp": 104,
     "tagline": "Une récolte, un empire.",
     "quote": "Encore une seconde de farm.",
     "passive": {
       "key": "regen",
-      "value": 5,
+      "value": 3,
       "name": "Rendement",
-      "text": "Soigne 5 PV à la fin de ton tour."
+      "text": "Soigne 3 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Achat en gros",
         "cost": 1,
-        "power": 23
+        "power": 18
       },
       {
         "name": "Coffre",
         "cost": 2,
-        "power": 31,
+        "power": 25,
         "life": true
       }
     ],
@@ -6856,25 +6857,25 @@
     "name": "A desrt",
     "family": "aventure",
     "rarity": "legendaire",
-    "hp": 109,
+    "hp": 118,
     "tagline": "Cours, saute, recommence.",
     "quote": "Un saut raté et tout s'arrête.",
     "passive": {
       "key": "armor",
-      "value": 7,
+      "value": 8,
       "name": "Agilité",
-      "text": "Subit 7 dégâts de moins sur chaque attaque."
+      "text": "Subit 8 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Ligne d'arrivée",
         "cost": 1,
-        "power": 22
+        "power": 24
       },
       {
         "name": "Saut périlleux",
         "cost": 3,
-        "power": 35,
+        "power": 37,
         "burn": [
           5,
           2
@@ -6908,27 +6909,27 @@
     "name": "Catalog Emote Tester",
     "family": "creatif",
     "rarity": "legendaire",
-    "hp": 118,
+    "hp": 124,
     "tagline": "Construis, décore, recommence.",
     "quote": "Ici, je décide de tout.",
     "passive": {
       "key": "shieldStart",
-      "value": 15,
+      "value": 18,
       "name": "Bâtisseur",
-      "text": "Commence le combat avec 15 de bouclier."
+      "text": "Commence le combat avec 18 de bouclier."
     },
     "attacks": [
       {
         "name": "Construction",
         "cost": 1,
-        "power": 23,
-        "heal": 7
+        "power": 28,
+        "heal": 9
       },
       {
         "name": "Mobilier",
         "cost": 3,
-        "power": 35,
-        "shield": 9
+        "power": 43,
+        "shield": 11
       }
     ],
     "art": {
@@ -6958,26 +6959,26 @@
     "name": "Chicken Farm",
     "family": "simu",
     "rarity": "legendaire",
-    "hp": 115,
+    "hp": 123,
     "tagline": "Une récolte, un empire.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
       "key": "regen",
-      "value": 7,
+      "value": 8,
       "name": "Rendement",
-      "text": "Soigne 7 PV à la fin de ton tour."
+      "text": "Soigne 8 PV à la fin de ton tour."
     },
     "attacks": [
       {
         "name": "Boost",
         "cost": 1,
-        "power": 23,
-        "shield": 6
+        "power": 25,
+        "shield": 7
       },
       {
         "name": "Coffre",
         "cost": 3,
-        "power": 43,
+        "power": 48,
         "pierce": true
       }
     ],
@@ -7008,7 +7009,7 @@
     "name": "Ghost Driver",
     "family": "simu",
     "rarity": "legendaire",
-    "hp": 116,
+    "hp": 121,
     "tagline": "Encore un coup, tu es riche.",
     "quote": "Un de plus et j'arrête.",
     "passive": {
@@ -7021,14 +7022,14 @@
       {
         "name": "Achat en gros",
         "cost": 1,
-        "power": 21,
+        "power": 22,
         "heal": 4
       },
       {
         "name": "Automatisation",
         "cost": 3,
-        "power": 39,
-        "shield": 12
+        "power": 41,
+        "shield": 13
       }
     ],
     "art": {
@@ -7058,28 +7059,28 @@
     "name": "Survive the Liminal Train",
     "family": "horreur",
     "rarity": "legendaire",
-    "hp": 109,
+    "hp": 112,
     "tagline": "Il connaît le chemin.",
     "quote": "Le silence n'est pas bon signe.",
     "passive": {
       "key": "armor",
-      "value": 5,
+      "value": 4,
       "name": "Sang-froid",
-      "text": "Subit 5 dégâts de moins sur chaque attaque."
+      "text": "Subit 4 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Couloir sombre",
         "cost": 1,
-        "power": 24,
-        "shield": 7
+        "power": 17,
+        "shield": 5
       },
       {
         "name": "Sursaut",
         "cost": 2,
-        "power": 42,
+        "power": 29,
         "burn": [
-          5,
+          4,
           2
         ]
       }
@@ -7111,27 +7112,27 @@
     "name": "Anime Dimensions",
     "family": "aventure",
     "rarity": "legendaire",
-    "hp": 108,
+    "hp": 110,
     "tagline": "Le bout du chemin se mérite.",
     "quote": "Un saut raté et tout s'arrête.",
     "passive": {
       "key": "armor",
-      "value": 5,
+      "value": 4,
       "name": "Agilité",
-      "text": "Subit 5 dégâts de moins sur chaque attaque."
+      "text": "Subit 4 dégâts de moins sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Course en avant",
         "cost": 1,
-        "power": 26,
-        "shield": 9
+        "power": 18,
+        "shield": 6
       },
       {
         "name": "Chute contrôlée",
         "cost": 2,
-        "power": 37,
-        "rage": 5
+        "power": 24,
+        "rage": 4
       }
     ],
     "art": {
@@ -7161,7 +7162,7 @@
     "name": "Unstable SMP FFA",
     "family": "combat",
     "rarity": "legendaire",
-    "hp": 112,
+    "hp": 113,
     "tagline": "Vise juste avant l'autre.",
     "quote": "Chaque duel laisse une marque.",
     "passive": {
@@ -7180,7 +7181,7 @@
       {
         "name": "Charge",
         "cost": 3,
-        "power": 39,
+        "power": 40,
         "shield": 8
       }
     ],
@@ -7211,26 +7212,26 @@
     "name": "Bed Brawl",
     "family": "combat",
     "rarity": "legendaire",
-    "hp": 108,
+    "hp": 110,
     "tagline": "Vise juste avant l'autre.",
     "quote": "Frappe le premier, frappe fort.",
     "passive": {
       "key": "power",
-      "value": 6,
+      "value": 5,
       "name": "Acharnement",
-      "text": "+6 dégâts sur chaque attaque."
+      "text": "+5 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Contre-attaque",
         "cost": 1,
-        "power": 24
+        "power": 22
       },
       {
         "name": "Blocage",
         "cost": 3,
-        "power": 43,
-        "rage": 5
+        "power": 39,
+        "rage": 4
       }
     ],
     "art": {
@@ -7260,7 +7261,7 @@
     "name": "Ride Storm",
     "family": "simu",
     "rarity": "legendaire",
-    "hp": 118,
+    "hp": 119,
     "tagline": "Encore un coup, tu es riche.",
     "quote": "Le temps, c'est de l'argent.",
     "passive": {
@@ -7278,7 +7279,7 @@
       {
         "name": "Mutation",
         "cost": 3,
-        "power": 38,
+        "power": 39,
         "rage": 3
       }
     ],
@@ -7309,7 +7310,7 @@
     "name": "Baddies",
     "family": "combat",
     "rarity": "mythique",
-    "hp": 119,
+    "hp": 122,
     "tagline": "Ta lame ne tremble pas.",
     "quote": "Chaque duel laisse une marque.",
     "passive": {
@@ -7322,13 +7323,13 @@
       {
         "name": "Coup critique",
         "cost": 1,
-        "power": 27,
+        "power": 28,
         "heal": 4
       },
       {
         "name": "Contre-attaque",
         "cost": 3,
-        "power": 40,
+        "power": 41,
         "pierce": true
       }
     ],
@@ -7359,7 +7360,7 @@
     "name": "Gyeonil School",
     "family": "creatif",
     "rarity": "mythique",
-    "hp": 111,
+    "hp": 116,
     "tagline": "Un bloc après l'autre.",
     "quote": "Ici, je décide de tout.",
     "passive": {
@@ -7372,12 +7373,12 @@
       {
         "name": "Construction",
         "cost": 1,
-        "power": 28
+        "power": 27
       },
       {
         "name": "Toit solide",
         "cost": 2,
-        "power": 41,
+        "power": 40,
         "pierce": true
       }
     ],
@@ -7408,26 +7409,26 @@
     "name": "COVERFALL",
     "family": "combat",
     "rarity": "mythique",
-    "hp": 112,
+    "hp": 116,
     "tagline": "Ta lame ne tremble pas.",
     "quote": "La victoire ne se partage pas.",
     "passive": {
       "key": "power",
-      "value": 9,
+      "value": 8,
       "name": "Acharnement",
-      "text": "+9 dégâts sur chaque attaque."
+      "text": "+8 dégâts sur chaque attaque."
     },
     "attacks": [
       {
         "name": "Coup critique",
         "cost": 1,
-        "power": 24,
+        "power": 23,
         "shield": 7
       },
       {
         "name": "Frappe rapide",
         "cost": 3,
-        "power": 46,
+        "power": 43,
         "burn": [
           3,
           2
@@ -7461,7 +7462,7 @@
     "name": "Scary Shawarma Kiosk",
     "family": "horreur",
     "rarity": "mythique",
-    "hp": 121,
+    "hp": 116,
     "tagline": "Il connaît le chemin.",
     "quote": "Il te suit depuis le début.",
     "passive": {
@@ -7474,14 +7475,14 @@
       {
         "name": "Cache-cache",
         "cost": 1,
-        "power": 30,
+        "power": 28,
         "heal": 7
       },
       {
         "name": "Ombre",
         "cost": 3,
-        "power": 42,
-        "shield": 13
+        "power": 40,
+        "shield": 12
       }
     ],
     "art": {

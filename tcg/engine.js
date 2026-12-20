@@ -93,13 +93,15 @@
   }
 
   /* Dégâts de base d'une attaque. Une attaque « double » multiplie ses
-     dégâts par 2 à chaque tour écoulé dans le combat (tour 1 : ×1, tour 2 : ×2…). */
+     dégâts par 2 à chaque tour écoulé dans le combat, sans dépasser ×8
+     (tour 1 : ×1, tour 2 : ×2, tour 3 : ×4, tour 4 et après : ×8). */
+  const DOUBLE_MAX = 8;
   function attackPower(attack, round) {
     const base = Math.max(0, Number(attack && attack.power) || 0);
     if (!base) return 0;
     if (!attack.double) return base;
     const elapsed = Math.max(0, Math.floor(Number(round) || 1) - 1);
-    return base * Math.pow(2, elapsed);
+    return base * Math.min(DOUBLE_MAX, Math.pow(2, elapsed));
   }
 
   function healUnit(state, unit, amount, sideKey) {

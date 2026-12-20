@@ -272,7 +272,7 @@ const PACKS = [
     count: 6,
     guarantee: "rare",
     accent: "#2F4BFF",
-    odds: { commune: 54.5, rare: 30, epique: 12, legendaire: 2.6, mythique: 0.4, promo: 0.5 }
+    odds: { commune: 54.85, rare: 30, epique: 12, legendaire: 2.6, mythique: 0.4, promo: 0.15 }
   },
   {
     id: "serie2",
